@@ -3201,8 +3201,6 @@ An optional partial method shall have a `void` return type, and shall not declar
 
 The implementing member for an optional partial method shall not be an external method (§15.6.8).
 
-> *Note*: Because an optional partial method always returns `void`, such invocation expressions will always be expression statements. Furthermore, because an optional partial method is implicitly `private`, such statements will always occur within one of the parts of the type declaration within which the partial method is declared. *end note*
-
 If an optional partial method has no implementation, any expression statement invoking it is removed from the combined type declaration. Thus, the invocation expression, including any subexpressions, has no effect at run-time. The partial method itself is also removed and will not be a member of the combined type declaration.
 
 If a defining declaration but not an implementing declaration is given for an optional partial method `M`, the following restrictions apply:
