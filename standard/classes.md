@@ -3212,7 +3212,7 @@ If a defining declaration but not an implementing declaration is given for an op
 
 #### §required-partial-methods Required partial methods
 
-A required partial method declaration includes an explicit access modifier. There shall be exactly one implementing partial method declaration.
+A required partial method declaration includes an explicit access modifier. There shall be exactly one implementing partial method declaration. The access modifiers on the defining and implementing declarations shall be the same.
 
 The implementing declaration for a required partial method may be an external method (§15.6.8). The `extern` modifier is allowed on an implementing partial declaration. It shall not be present on a defining partial declaration.
 
