@@ -510,7 +510,7 @@ A number of attributes affect the language in some way. These attributes include
 - `System.Runtime.CompilerServices.EnumeratorCancellationAttribute` ([§23.5.10](attributes.md#23510-the-enumeratorcancellation-attribute)), which is used to specify parameter for the cancellation token in an asynchronous iterator.
 - `System.Runtime.CompilerServices.ModuleInitializerAttribute` ([§23.5.11](attributes.md#23511-the-moduleinitializer-attribute)), which is used to mark a method as a module initializer.
 - `System.Runtime.CompilerServices.InterpolatedStringHandlerAttribute` and `System.Runtime.CompilerServices.InterpolatedStringHandlerArgumentAttribute`, which are used to declare a custom interpolated string expression handler ([§23.5.11.1](attributes.md#235111-custom-interpolated-string-expression-handlers)) and to call one of its constructors, respectively.
-- System.Diagnostics.CodeAnalysis.UnscopedRefAttribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)), which allows an otherwise implicitly scoped ref to be treated as not being scoped.
+- System.Diagnostics.CodeAnalysis.UnscopedRefAttribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)), which can widen the scope of an implicitly scoped reference or value parameter.
 - `System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute` ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)) and `System.Runtime.CompilerServices.RequiredMemberAttribute` ([§23.5.12.2](attributes.md#235122-the-requiredmember-attribute)), which are used in required-member contexts ([§15.7.1](classes.md#1571-general)).
 - `System.Runtime.CompilerServices.CollectionBuilderAttribute` ([§23.5.13](attributes.md#23513-the-collectionbuilder-attribute)), which designates a collection type as having a collection-creation method.
 - `System.Runtime.CompilerServices.InlineArrayAttribute` ([§23.5.14](attributes.md#23514-the-inlinearray-attribute)), which marks a struct type as an inline array type ([§16.6](structs.md#166-inline-arrays)).
@@ -1327,15 +1327,18 @@ Specifies that a nullable argument will not be `null` when the method returns th
 
 ### 23.5.8 The UnscopedRef attribute
 
-There are several cases in which a ref is treated as being implicitly scoped ([§9.7.3](variables.md#973-the-scoped-modifier)); that is, the ref is not allowed to escape a method. For example:
+There are several cases in which a reference or value parameter is treated as being implicitly scoped ([§9.7.3](variables.md#973-the-scoped-modifier)); that is, the reference or value is not allowed to escape a method. For example:
 
 - `this` for struct instance methods.
 - ref parameters that refer to ref struct types.
 - out parameters.
+- value parameters declared with `params` whose type is a ref struct.
 
-This attribute is used in those situations where the ref should be allowed to escape.
+This attribute is used in those situations where the reference or value should be allowed to escape.
 
-This attribute may can be applied to any `ref` and it changes the ref-safe-context to be one level wider than its default. For example:
+On a value parameter declared with `params` whose type is a ref struct, `UnscopedRefAttribute` removes the implicit scoping and gives the parameter the safe-context of an ordinary unscoped value parameter. This does not change its ref-safe-context. The parameter shall not also have an explicit `scoped` modifier.
+
+For the by-reference cases, the attribute changes the ref-safe-context to be one level wider than its default. For example:
 
 | UnscopedRef applied to | Original ref-safe-context | New ref-safe-context |
 | --- | --- | --- |
@@ -1353,8 +1356,8 @@ It is an error to use `UnscopedRefAttribute` on
 
 - A member that is not declared on a `struct`.
 - A `static` member, `init` member, or constructor on a `struct`.
-- A parameter marked `scoped`.
-- A parameter passed by value.
+- A parameter explicitly marked `scoped`.
+- A parameter passed by value, unless it is declared with `params` and its type is a ref struct.
 - A parameter passed by reference that is not implicitly scoped.
 
 See [§9.7.3](variables.md#973-the-scoped-modifier) for more information.

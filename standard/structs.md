@@ -1125,7 +1125,7 @@ There are four different safe-context values, the same as the ref-safe-context v
 
 #### 16.8.15.2 Parameter safe context
 
-A parameter of a ref struct type, including the `this` parameter of an instance method, has a safe-context of caller-context.
+A value parameter of a ref struct type that is explicitly or implicitly `scoped` ([§9.7.3](variables.md#973-the-scoped-modifier)) has a safe-context of function-member. Otherwise, a parameter of a ref struct type, including the `this` parameter of an instance method, has a safe-context of caller-context.
 
 An `out` parameter of a ref struct type has a safe-context of return-only.
 

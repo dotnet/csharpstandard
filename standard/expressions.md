@@ -671,7 +671,7 @@ During the run-time processing of a function member invocation ([§12.6.6](expre
 Methods, indexers, and instance constructors may declare their right-most parameter to be a parameter collection ([§15.6.2.4](classes.md#15624-parameter-collections)). Such function members are invoked either in their normal form or in their expanded form depending on which is applicable ([§12.6.4.2](expressions.md#12642-applicable-function-member)):
 
 - When a function member with a parameter collection is invoked in its normal form, the argument given for the parameter collection shall be a single expression that is implicitly convertible ([§10.2](conversions.md#102-implicit-conversions)) to the parameter collection type. In this case, the parameter collection acts precisely like a value parameter.
-- When a function member with a parameter collection is invoked in its expanded form, the invocation shall specify zero or more positional arguments for the parameter collection, where each argument is an expression that is implicitly convertible ([§10.2](conversions.md#102-implicit-conversions)) to the element type of the parameter collection. In this case, the invocation creates an instance of the parameter collection type with a length corresponding to the number of arguments, initializes the elements of the array instance with the given argument values, and uses the newly created array instance as the actual argument.
+- When a function member with a parameter collection is invoked in its expanded form, the invocation shall specify zero or more positional arguments for the parameter collection, where each argument is an expression that is implicitly convertible ([§10.2](conversions.md#102-implicit-conversions)) to the element type of the parameter collection. The actual argument is constructed from the original unconverted expressions according to [§15.6.2.4](classes.md#15624-parameter-collections), including when there are no such arguments. No `Count` or `Length` member is required on the parameter collection type.
 
 The expressions of an argument list are always evaluated in textual order.
 
@@ -702,7 +702,9 @@ The expressions of an argument list are always evaluated in textual order.
 >
 > *end example*
 
-When a function member with a parameter collection is invoked in its expanded form with at least one expanded argument, the invocation is processed as if the expanded arguments were the *collection_element*s of a *collection_expression* ([§12.8.25](expressions.md#12825-collection-expressions)). An empty collection is passed when there are no arguments for the parameter collection; it is unspecified whether the reference passed is to a newly allocated or existing empty collection.
+For a non-array parameter collection in expanded form, the corresponding collection expression is evaluated after any lexically preceding argument and before any lexically following argument. With no expanded arguments, it is evaluated after the other arguments. For an array parameter collection, the element expressions are evaluated in textual order with the other arguments, and the array is supplied before the invocation. An empty array may be newly allocated or reused. This permission does not extend to an arbitrary empty non-array collection; construction, reuse, and elision are governed by the collection-expression rules for its target type ([§15.17.2](classes.md#15172-collection-construction)).
+
+When an expanded non-array parameter collection is used in an indexer access that is part of a compound assignment, an increment or decrement operation, or an initializer target with a nested object or collection initializer, the constructed collection value is saved and reused for all accessor invocations generated for that operation or initializer target. This includes construction from zero expanded arguments, and construction for an empty nested initializer even if no accessor is invoked. It does not imply reuse across separate indexer accesses or function member invocations. For an array parameter collection in a nested initializer target, instead the expanded element values are saved; each generated accessor invocation may receive a fresh array populated with those saved values.
 
 > *Example*: Given the declaration
 >
@@ -3007,7 +3009,7 @@ The run-time processing of a postfix increment or decrement operation of the for
   - The value returned by the operator is converted to the type of `x` and stored in the location given by the earlier evaluation of `x`.
   - The saved value of `x` becomes the result of the operation.
 - If `x` is classified as a property or indexer access:
-  - The instance expression (if `x` is not `static`) and the argument list (if `x` is an indexer access) associated with `x` are evaluated, and the results are used in the subsequent get and set or init accessor invocations.
+  - The instance expression (if `x` is not `static`) and the argument list (if `x` is an indexer access) associated with `x` are evaluated, and the results are used in the subsequent get and set or init accessor invocations. This includes saving and reusing a constructed non-array parameter collection as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
   - The get accessor of `x` is invoked and the returned value is saved.
   - The saved value of `x` is converted to the operand type of the selected operator and the operator is invoked with this value as its argument.
   - The value returned by the operator is converted to the type of `x` and the set or init accessor of `x` is invoked with this value as its value argument.
@@ -3141,6 +3143,68 @@ A member initializer that specifies a collection initializer after the equals si
 
 When an initializer target refers to an indexer, the arguments to the indexer shall always be evaluated exactly once. Thus, even if the arguments end up never getting used (e.g., because of an empty nested initializer), they are evaluated for their side effects.
 
+For an expanded non-array parameter collection, this evaluation includes constructing and saving the collection even if there are no expanded arguments or the nested initializer is empty. The saved collection is reused for every accessor invocation generated for this initializer target. Array parameter collections instead save the expanded element values, as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
+
+> *Example*: A non-array parameter collection is constructed once for a nested initializer target, including an empty nested initializer:
+>
+> <!-- Example: {template:"standalone-console-without-using", name:"ParamsIndexerCollectionCaching", inferOutput:true} -->
+> ```csharp
+> using System;
+> using System.Collections;
+> using System.Collections.Generic;
+>
+> class Elements : IEnumerable<int>
+> {
+>     private static int nextId;
+>     public int Id { get; } = ++nextId;
+>
+>     public Elements() => Console.WriteLine($"Create {Id}");
+>     public void Add(int value) => Console.WriteLine($"Add {value}");
+>     public IEnumerator<int> GetEnumerator() => throw null;
+>     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+> }
+>
+> class Item
+> {
+>     public int A { get; set; }
+>     public int B { get; set; }
+> }
+>
+> class C
+> {
+>     public Item this[int key, params Elements values]
+>     {
+>         get
+>         {
+>             Console.WriteLine($"Get {values.Id}");
+>             return new Item();
+>         }
+>     }
+>
+>     static void Main()
+>     {
+>         _ = new C { [1, 2] = { A = 3, B = 4 } };
+>         _ = new C { [1] = { } };
+>     }
+> }
+> ```
+>
+> produces the output:
+>
+> ```console
+> Create 1
+> Add 2
+> Get 1
+> Get 1
+> Create 2
+> ```
+>
+> `Elements` has no `Count` or `Length` member. The empty nested initializer still constructs an empty `Elements`, but does not invoke the getter.
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
 > *Example*: The following class represents a point with two coordinates:
 >
 > <!-- Example: {template:"standalone-lib-without-using", name:"ObjectInitializers1"} -->
@@ -4142,7 +4206,7 @@ The *expression* of a *collection_element* need not be a constant. A *collection
 >
 > In the case of `colors`, the collection expression is converted to a `string[]` having `Length` 3. For `counts`, the collection expression is converted to a `List<int>` having `Count` 4. For `list`, the collection expression is converted to a `Span<double>` having `Length` 4, with the *expression*s being converted implicitly to `double`, as necessary. For `items`, the collection expression is converted to a `ReadOnlySpan<object>` having `Length` 4, with the *expression*s being boxed. *end example*
 
-The *collection_expression* `[]` represents an empty collection. The conversion of such an expression results in a collection having a `Count` or `Length` of 0, with any property `isEmpty` returning `true`.
+The *collection_expression* `[]` represents an empty collection. The conversion of such an expression results in a collection with no elements. No `Count` or `Length` member is required; where such a member is present, it reports 0, and any property `IsEmpty` reports `true`.
 
 A *spread_element* causes the set of *collection_element*s designated by *expression* to be copied to the new collection starting at the location of that *spread_element*. *expression* shall designate an entity that is enumerable using a `foreach` statement.
 
@@ -4340,7 +4404,7 @@ The run-time processing of a prefix increment or decrement operation of the form
   - The value of `x` is converted to the operand type of the selected operator and the operator is invoked with this value as its argument.
   - The value returned by the operator is converted to the type of `x`. The resulting value is stored in the location given by the evaluation of `x` and becomes the result of the operation.
 - If `x` is classified as a property or indexer access:
-  - The instance expression (if `x` is not `static`) and the argument list (if `x` is an indexer access) associated with `x` are evaluated, and the results are used in the subsequent get and set or init accessor invocations.
+  - The instance expression (if `x` is not `static`) and the argument list (if `x` is an indexer access) associated with `x` are evaluated, and the results are used in the subsequent get and set or init accessor invocations. This includes saving and reusing a constructed non-array parameter collection as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
   - The get accessor of `x` is invoked.
   - The value returned by the get accessor is converted to the operand type of the selected operator and operator is invoked with this value as its argument.
   - The value returned by the operator is converted to the type of `x`. The set or init accessor of `x` is invoked with this value as its value argument.
@@ -8047,7 +8111,7 @@ Otherwise, an operation of the form `x «op»= y` is processed by applying bin
 - Otherwise, if the selected operator is a predefined operator, if the return type of the selected operator is explicitly convertible to the type of `x` , and if `y` is implicitly convertible to the type of `x`  or the operator is a shift operator, then the operation is evaluated as `x = (T)(x «op» y)`, where `T` is the type of `x`, except that `x` is evaluated only once.
 - Otherwise, the compound assignment is invalid, and a binding-time error occurs.
 
-The term “evaluated only once” means that in the evaluation of `x «op» y`, the results of any constituent expressions of `x` are temporarily saved and then reused when performing the assignment to `x`.
+The term “evaluated only once” means that in the evaluation of `x «op» y`, the results of any constituent expressions of `x` are temporarily saved and then reused when performing the assignment to `x`. For an indexer access in expanded form, a constructed non-array parameter collection is also saved and reused as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
 
 > *Example*: In the assignment `A()[B()] += C()`, where `A` is a method returning `int[]`, and `B` and `C` are methods returning `int`, the methods are invoked only once, in the order `A`, `B`, `C`. *end example*
 

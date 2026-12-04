@@ -2319,7 +2319,7 @@ parameter_mode_modifier
     ;
 
 parameter_collection
-    : attributes? 'params' type identifier
+    : attributes? 'params' 'scoped'? type identifier
     ;
 ```
 
@@ -2365,7 +2365,7 @@ The *expression* shall be implicitly convertible by an identity or nullable conv
 
 If optional parameters occur in an implementing partial method declaration, a compiler should give a warning, since any default arguments are removed per [§15.6.9](classes.md#1569-partial-methods). If optional parameters occur in an explicit interface member implementation ([§19.6.2](interfaces.md#1962-explicit-interface-member-implementations)), a single-parameter indexer declaration ([§15.9](classes.md#159-indexers)), or in an operator declaration ([§15.10.1](classes.md#15101-general)) a compiler should give a warning, since these members can never be invoked in a way that permits arguments to be omitted.
 
-A *parameter_collection* consists of an optional set of *attributes* ([§23](attributes.md#23-attributes)), a `params` modifier, a *type*, and an *identifier*. A parameter collection declares a single parameter of the given array type with the given name. The *type* of a parameter collection shall be one of the following valid target types for a collection expression:
+A *parameter_collection* consists of an optional set of *attributes* ([§23](attributes.md#23-attributes)), a `params` modifier, an optional `scoped` modifier, a *type*, and an *identifier*. A parameter collection declares a single value parameter of the given type with the given name. The `scoped` modifier is permitted only when that type is a ref struct type ([§9.7.3](variables.md#973-the-scoped-modifier)). The *type* of a parameter collection shall be one of the following valid target types for a collection expression:
 
 - A single dimensional array type `T[]`, in which case the element type is `T`
 - A span type
@@ -2374,7 +2374,7 @@ A *parameter_collection* consists of an optional set of *attributes* ([§23](att
   in which cases the element type is `T`
 - A type with an appropriate collection-creation method ([§15.17.2](classes.md#15172-collection-construction)) that can be invoked with no additional arguments, which is at least as accessible as the declaring member, and with a corresponding element type resulting from that determination
 - A struct or class type that implements `System.Collections.IEnumerable` where:
-  - The type has a constructor that can be invoked with no arguments, and the constructor is at least as accessible as the declaring member.
+  - The type has a constructor that can be invoked with no arguments, and the constructor is at least as accessible as the declaring member. The required-member rules ([§15.11.1](classes.md#15111-general)) shall permit invoking this constructor without an object initializer. Otherwise, a compile-time error occurs at the parameter collection declaration, even if the member is never invoked in expanded form. Required-member checks for construction at an invocation site apply separately.
   - The type has an instance (not an extension) method `Add` where:
     - The method can be invoked with a single value argument.
     - If the method is generic, the type arguments can be inferred from the argument.
@@ -2388,10 +2388,47 @@ A *parameter_collection* consists of an optional set of *attributes* ([§23](att
   - `System.Collections.Generic.IList<T>`
   in which case the element type is `T`.
 
-In a method invocation, a parameter collection permits either a single argument of the given array type to be specified, or it permits zero or more arguments of the array element type to be specified. Parameter collections are described further in [§15.6.2.4](classes.md#15624-parameter-collections).
+In a method invocation, a parameter collection permits either a single argument implicitly convertible to the given collection type to be specified, or it permits zero or more arguments implicitly convertible to the collection's element type to be specified. Parameter collections are described further in [§15.6.2.4](classes.md#15624-parameter-collections).
 
 A *parameter_collection* may occur after an optional parameter, but cannot have a default value – the omission of arguments for a *parameter_collection* would instead result in the creation of an empty collection.
 
+> *Example*: Required members are checked at a parameter collection declaration, even without an expanded invocation:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"ParamsCollectionRequiredMembers", expectedErrors:["CS9225"]} -->
+> ```csharp
+> using System.Collections;
+> using System.Collections.Generic;
+> using System.Diagnostics.CodeAnalysis;
+>
+> class Elements : IEnumerable<int>
+> {
+>     public required int Tag { get; set; }
+>     public void Add(int value) { }
+>     public IEnumerator<int> GetEnumerator() => throw null;
+>     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+> }
+>
+> class InitializedElements : Elements
+> {
+>     [SetsRequiredMembers]
+>     public InitializedElements() { Tag = 0; }
+> }
+>
+> class C
+> {
+>     static void Bad(params Elements values) { } // Error
+>     static void Good(params InitializedElements values) { }
+>
+>     static void NormalForm() => Bad(new Elements { Tag = 1 });
+> }
+> ```
+>
+> `InitializedElements` is eligible because its constructor is annotated with `SetsRequiredMembers`; `Elements` is not, even though its only invocation supplies an initialized instance in normal form.
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
 > *Example*: The following illustrates different kinds of parameters:
 >
 > <!-- Example: {template:"standalone-console-without-using", name:"MethodParameters", ignoredWarnings:["CS8321"]} -->
@@ -2605,6 +2642,66 @@ An output parameter is implicitly `scoped` ([§9.7.3](variables.md#973-the-scope
 
 A parameter declared with a `params` modifier is a parameter collection.
 
+A value parameter of a ref struct type whose declaration explicitly specifies `params` is implicitly `scoped`, restricting its safe-context to function-member ([§9.7.3](variables.md#973-the-scoped-modifier)). The `[UnscopedRef]` attribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)) may be applied to such a parameter, if it is not explicitly declared `scoped`, to give it the safe-context of an ordinary unscoped value parameter.
+
+An overriding method or indexer inherits the parameter-collection status of the corresponding parameter of the overridden member, whether or not the override specifies `params`. This inheritance does not implicitly give the overriding parameter the `scoped` modifier. The effective scopes shall satisfy [§9.7.4](variables.md#974-parameter-scope-variance); where those rules require a scoped parameter, the overriding declaration shall explicitly specify `params`, `scoped`, or both. Interface implementations are also subject to those scope-variance rules.
+
+> *Example*: Explicit and implicit scoping have the same effect on a parameter collection:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"ParamsCollectionScope", expectedErrors:["CS8987","CS8352"]} -->
+> ```csharp
+> using System;
+> using System.Diagnostics.CodeAnalysis;
+>
+> class Base
+> {
+>     public virtual Span<int> M(params Span<int> values) => default;
+>     public virtual void A(params int[] values) { }
+> }
+>
+> class Good : Base
+> {
+>     public override Span<int> M(scoped Span<int> values) => default;
+>     public override void A(int[] values) { }
+> }
+>
+> class Bad : Base
+> {
+>     public override Span<int> M(Span<int> values) => default; // Error
+> }
+>
+> class C
+> {
+>     static Span<int> Escape(params scoped Span<int> values)
+>         => values; // Error: values is scoped
+>
+>     static Span<int> Return([UnscopedRef] params Span<int> values)
+>         => values;
+> }
+> ```
+>
+> The array parameter in `Good.A` remains a parameter collection without repeating `params`; it has no implicit scoped contract.
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
+> *Example*: `scoped` is not permitted on a reference-type parameter collection:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"InvalidScopedParamsCollection", expectedErrors:["CS9048"]} -->
+> ```csharp
+> using System.Collections.Generic;
+>
+> class C
+> {
+>     static void M(params scoped IEnumerable<int> values) { } // Error
+> }
+> ```
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
 > *Example*: The types `string[]` and `string[][]` can be used as the type of a parameter collection, but the type `string[,]` cannot. *end example*
 <!-- markdownlint-disable MD028 -->
 
@@ -2614,9 +2711,9 @@ A parameter declared with a `params` modifier is a parameter collection.
 A parameter collection permits arguments to be specified in one of two ways in a method invocation:
 
 - The argument given for a parameter collection can be a single expression that is implicitly convertible ([§10.2](conversions.md#102-implicit-conversions)) to the parameter collection type. In this case, the parameter collection acts precisely like a value parameter.
-- Alternatively, the invocation can specify zero or more arguments for the parameter collection, where each argument is an expression that is implicitly convertible ([§10.2](conversions.md#102-implicit-conversions)) to the element type of the parameter collection. In this case, the invocation creates an instance of the parameter collection type according to the rules specified in [§12.8.25](expressions.md#12825-collection-expressions) as though the arguments were used as expression elements in a collection expression in the same order, and uses the newly created collection instance as the actual argument. When constructing the collection instance, the original unconverted arguments are used.
+- Alternatively, the invocation can specify zero or more arguments for the parameter collection, where each argument is an expression that is implicitly convertible ([§10.2](conversions.md#102-implicit-conversions)) to the element type of the parameter collection. In this case, the invocation constructs the actual argument according to the collection-expression rules ([§12.8.25](expressions.md#12825-collection-expressions), [§15.17.2](classes.md#15172-collection-construction)), as though the original unconverted arguments were expression elements in a collection expression in the same order, with the parameter collection type as its target type. With no such arguments, the corresponding collection expression is `[]`. The construction, permitted reuse or elision, and ref-safety rules for that target type apply.
 
-Except for allowing a variable number of arguments in an invocation, a parameter collection is precisely equivalent to a value parameter ([§15.6.2.2](classes.md#15622-value-parameters)) of the same type.
+Except for allowing a variable number of arguments in an invocation and the implicit scoping specified above, a parameter collection is precisely equivalent to a value parameter ([§15.6.2.2](classes.md#15622-value-parameters)) of the same type.
 
 > *Example*: The example
 >
@@ -2656,7 +2753,7 @@ Except for allowing a variable number of arguments in an invocation, a parameter
 > Array contains 0 elements:
 > ```
 >
-> The first invocation of `F` simply passes the array `arr` as a value parameter. The second invocation of F automatically creates a four-element `int[]` with the given element values and passes that array instance as a value parameter. Likewise, the third invocation of `F` creates a zero-element `int[]` and passes that instance as a value parameter. The second and third invocations are precisely equivalent to writing:
+> The first invocation of `F` simply passes the array `arr` as a value parameter. The second invocation of `F` automatically creates a four-element `int[]` with the given element values and passes that array instance as a value parameter. The third invocation passes an empty `int[]`, which need not be newly allocated. Apart from this permitted reuse of an empty array, the second and third invocations are equivalent to writing:
 >
 > ```csharp
 > F(new int[] {10, 20, 30, 40});
@@ -2705,15 +2802,13 @@ A potential ambiguity arises between the normal form and the expanded form of th
 > F(object[])
 > ```
 >
-> In the example, two of the possible expanded forms of the method with a parameter collection are already included in the class as regular methods. These expanded forms are therefore not considered when performing overload resolution, and the first and third method invocations thus select the regular methods. When a class declares a method with a parameter collection, it is not uncommon to also include some of the expanded forms as regular methods. By doing so, it is possible to avoid the allocation of a collection instance that occurs when an expanded form of a method with a parameter collection is invoked.
+> In the example, two of the possible expanded forms of the method with a parameter collection are already included in the class as regular methods. These expanded forms are therefore not considered when performing overload resolution, and the first and third method invocations thus select the regular methods. When a class declares a method with an array parameter collection, it is not uncommon to also include some of the expanded forms as regular methods. By doing so, it is possible to avoid an array allocation that would otherwise be needed.
 >
 > *end example*
 <!-- markdownlint-disable MD028 -->
 
 <!-- markdownlint-enable MD028 -->
-> An array is a reference type, so the value passed for a parameter collection can be `null`.
->
-> *Example*: The example:
+> *Example*: An array is a reference type, so the value passed in normal form for an array parameter collection can be `null`. The example:
 >
 > <!-- Example: {template:"standalone-console", name:"ParameterCollections4", inferOutput:true} -->
 > ```csharp
