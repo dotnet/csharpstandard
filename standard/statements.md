@@ -1973,7 +1973,7 @@ A `lock` statement of the form
 
 `lock (x)` …
 
-where `x` is an expression of a *reference_type*, is precisely equivalent to:
+where `x` is an expression of a *reference_type* other than `System.Threading.Lock`, is precisely equivalent to:
 
 ```csharp
 bool __lockWasTaken = false;
@@ -1993,7 +1993,69 @@ finally
 
 except that `x` is only evaluated once.
 
-While a mutual-exclusion lock is held, code executing in the same execution thread can also obtain and release the lock. However, code executing in other threads is blocked from obtaining the lock until the lock is released.
+A `lock` statement of the form
+
+`lock (x)` …
+
+where `x` is an expression of type `System.Threading.Lock`, is precisely equivalent to:
+
+```csharp
+using (x.EnterScope())
+{
+    …
+}
+```
+
+For this form of `lock` statement, the synthesized `System.Threading.Lock.Scope` value obtained by the call to `EnterScope` is permitted in an async function or an iterator, notwithstanding the prohibitions on using ref struct types in those contexts ([§16.2.3](structs.md#1623-ref-modifier)). The value shall not be preserved across an `await` expression ([§12.9.9](expressions.md#1299-await-expressions)) or a `yield return` statement ([§13.15](statements.md#1315-the-yield-statement)). It is a compile-time error if such preservation would be required. The prohibition on an `await` expression in the body of a `lock` statement ([§12.9.9.1](expressions.md#12991-general)) also applies.
+
+> *Example*: A `lock` statement using `System.Threading.Lock` is permitted in an async method or anonymous function when the synthesized scope need not be preserved across a suspension.
+>
+> <!-- Example: {template:"standalone-console", name:"LockInAsyncFunction", expectedOutput:["method","lambda"]} -->
+> ```csharp
+> class Test
+> {
+>     static async Task Main()
+>     {
+>         var gate = new System.Threading.Lock();
+>         await Task.Yield();
+>         lock (gate)
+>         {
+>             Console.WriteLine("method");
+>         }
+>         await Task.Yield();
+>
+>         Func<Task> action = async () =>
+>         {
+>             await Task.Yield();
+>             lock (gate)
+>             {
+>                 Console.WriteLine("lambda");
+>             }
+>             await Task.Yield();
+>         };
+>         await action();
+>     }
+> }
+> ```
+>
+> Awaits before and after the `lock` statement do not preserve the synthesized scope. An await in the lock body is still an error:
+>
+> <!-- Example: {template:"code-in-class-lib", name:"LockWithAwait", expectedErrors:["CS1996"]} -->
+> ```csharp
+> static async Task M(System.Threading.Lock gate)
+> {
+>     lock (gate)
+>     {
+>         await Task.Yield(); // Error
+>     }
+> }
+> ```
+>
+> *end example*
+
+Note carefully that when `x` is an expression of type `System.Threading.Lock`, the statements `lock (x) …` and `lock ((object)x) …` are treated quite differently. The former uses the `Lock`/`Scope` approach described above while the latter uses the `Monitor.Enter`/`Exit` approach described earlier, as the expression does not have type `System.Threading.Lock` in the latter case. The conversion warning is specified in [§10.2.8](conversions.md#1028-implicit-reference-conversions).
+
+> *Note*: While a mutual-exclusion lock is held, code executing in the same execution thread can also obtain and release the lock. However, code executing in other threads is blocked from obtaining the lock until the lock is released. *end note*
 
 ## 13.14 The using statement
 

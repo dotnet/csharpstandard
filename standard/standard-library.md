@@ -1042,6 +1042,32 @@ namespace System.Threading
     {
         public bool IsCancellationRequested { get; }
     }
+
+    /// <summary>
+    ///    Provides mutual exclusion for the <c>lock</c> statement.
+    /// </summary>
+    public sealed class Lock
+    {
+        /// <summary>
+        ///    Initializes a new instance of the <see cref="Lock"/> class.
+        /// </summary>
+        public Lock();
+        /// <summary>
+        ///    Enters the lock and returns a scope that releases it
+        ///    when disposed.
+        /// </summary>
+        public System.Threading.Lock.Scope EnterScope();
+        /// <summary>
+        ///    Represents a lock scope returned by <see cref="Lock.EnterScope"/>.
+        /// </summary>
+        public ref struct Scope
+        {
+            /// <summary>
+            ///    Exits the lock associated with this scope.
+            /// </summary>
+            public void Dispose();
+        }
+    }
 }
 
 namespace System.Threading.Tasks
@@ -1569,6 +1595,8 @@ The following library types are referenced in this specification. The full names
 - `global::System.Runtime.CompilerServices.ValueTaskAwaiter<TResult>`
 - `global::System.Runtime.CompilerServices.Unsafe`
 - `global::System.Runtime.InteropServices.UnmanagedCallersOnlyAttribute`
+- `global::System.Threading.Lock`
+- `global::System.Threading.Lock.Scope`
 - `global::System.Threading.Monitor`
 - `global::System.Threading.Tasks.Task`
 - `global::System.Threading.Tasks.Task<TResult>`
