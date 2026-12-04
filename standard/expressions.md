@@ -3136,6 +3136,8 @@ A member initializer that specifies a collection initializer after the equals si
 
 When an initializer target refers to an indexer, the arguments to the indexer shall always be evaluated exactly once. Thus, even if the arguments end up never getting used (e.g., because of an empty nested initializer), they are evaluated for their side effects.
 
+When an initializer target uses implicit `Index` support ([§18.4.2](ranges.md#1842-implicit-index-support)), a nonempty nested initializer shall compute the integer offset passed to the `int`-based indexer once and reuse it for each indexer access required by that initializer. Any required evaluation of the countable property shall occur once, as part of that computation. For an empty nested initializer, the argument expression is evaluated, but neither the countable property nor the indexer is accessed.
+
 > *Example*: The following class represents a point with two coordinates:
 >
 > <!-- Example: {template:"standalone-lib-without-using", name:"ObjectInitializers1"} -->
