@@ -6561,7 +6561,7 @@ The natural type of an anonymous function expression or method group is called a
 
 An anonymous function expression has a ***natural type*** if its parameter list is present, its parameter types are explicit, and its return type is either explicit or can be inferred ([§12.6.3.14](expressions.md#126314-inferred-return-type)). For this purpose, a non-async anonymous function whose body is an expression classified as nothing, or a block with no `return` statements specifying expressions, has inferred return type `void`.
 
-A method group has a natural type if all candidate methods (including extension methods) in the method group have a common signature including default values and `params` modifiers.
+A method group's natural type is determined by the scope-by-scope process below. Signature comparisons in that process include default values and `params` modifiers.
 
 An anonymous function type is determined independently of a conversion. When a delegate type is needed, the corresponding delegate type is determined from this signature as specified below. In particular, that delegate type, not the anonymous function type, is used as the type of an implicitly typed local variable ([§13.6.2.2](statements.md#13622-implicitly-typed-local-variable-declarations)).
 
@@ -6591,13 +6591,14 @@ Method groups may also initialize implicitly typed local variables:
 
 The following steps are taken to determine if a method group has a natural type; they involve going scope-by-scope and eliminating candidates that cannot succeed as early as possible (just as with overload resolution):
 
-- For each scope, the set of all candidate methods is constructed:
-  - For the initial scope, methods on the relevant type with arity matching the provided type arguments and satisfying constraints with the provided type arguments are in the set if they are static and the receiver is a type, or if they are non-static and the receiver is a value.
-  - For subsequent scopes, extension methods in that scope that can be substituted with the provided type arguments and reduced using the value of the receiver while satisfying constraints are in the set:
-    1. If there are candidates in the given scope, proceed to the next scope.
-    1. If the signatures of all the candidates do not match, then the method group doesn't have a natural type.
-    1. Otherwise, the resulting signature is used as the natural type.
-- If the scopes are exhausted, then the method group doesn't have a natural type.
+1. For each scope:
+   1. Construct the set of all candidate methods:
+      - For the initial scope, methods on the relevant type with arity matching the provided type arguments and satisfying constraints with the provided type arguments are in the set if they are static and the receiver is a type, or if they are non-static and the receiver is a value.
+      - For subsequent scopes, extension methods in that scope that can be substituted with the provided type arguments and reduced using the value of the receiver while satisfying constraints are in the set.
+   1. If there are no candidates in the given scope, proceed to the next scope.
+   1. If the signatures of all the candidates do not match, then the method group doesn't have a natural type, and the process ends.
+   1. Otherwise, the method group has the natural type corresponding to the common signature, and the process ends.
+1. If the scopes are exhausted, then the method group doesn't have a natural type.
 
 ```csharp
 var read = Console.Read;   // Just one overload; Func<int> inferred
