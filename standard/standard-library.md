@@ -981,11 +981,20 @@ namespace System.Runtime.CompilerServices
         public ModuleInitializerAttribute() { }
     }
 
+    /// <summary>
+    ///    Specifies a member's priority during overload resolution.
+    /// </summary>
     [System.AttributeUsage(System.AttributeTargets.Constructor
     | System.AttributeTargets.Method | System.AttributeTargets.Property,
       AllowMultiple=false, Inherited=false)]
     public sealed class OverloadResolutionPriorityAttribute : Attribute
     {
+        /// <summary>
+        ///    Initializes the attribute with the specified priority.
+        /// </summary>
+        /// <param name="priority">
+        ///    The overload resolution priority.
+        /// </param>
         public OverloadResolutionPriorityAttribute(int priority) {}
     }
 

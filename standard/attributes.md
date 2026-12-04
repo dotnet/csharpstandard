@@ -1758,7 +1758,9 @@ This attribute is used to identify a non-record struct as an inline array type. 
 
 ### §OvrldResPriAttribute The OverloadResolutionPriority attribute
 
-The attribute `OverloadResolutionPriority` is used to specify the priority of a member during overload resolution, as an `int` argument to the constructor. The absence of this attribute is equivalent to its presence with an argument of `0`. The higher the number, the higher the priority. All overloads with a lower priority than the highest overload priority are removed from the set of applicable matches.
+The attribute `OverloadResolutionPriority` is used to specify the priority of a member during overload resolution, as an `int` argument to the constructor. The absence of this attribute is equivalent to its presence with an argument of `0`. The higher the number, the higher the priority. The use of this priority during overload resolution is specified in [§12.6.4.1](expressions.md#12641-general).
+
+It is a compile-time error to apply this attribute to a non-indexer property; a property, indexer, or event accessor; a conversion operator; a lambda expression; a local function; a finalizer; or a static constructor. It is also a compile-time error to apply this attribute in any other location where it would be ignored, such as an override or an explicit interface member implementation. If the attribute occurs at any such location in imported metadata, it is ignored by C#.
 
 A library author might use this attribute to ensure that a new, better overload is preferred over an existing one, to reduce memory allocation, for example. This attribute informs the compiler which overload should be preferred.
 
