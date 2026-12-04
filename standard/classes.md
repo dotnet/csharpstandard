@@ -4586,11 +4586,12 @@ The signature-matching requirements are as follows:
 
 1. Type and ref-kind differences between partial property declarations result in a compile-time error.
 1. Differences in tuple element names within partial property declarations result in a compile-time error.
+1. The implementing partial property declaration shall implement each accessor declared by the defining partial property declaration and shall not declare any additional accessors. Corresponding accessors shall have the same kind (`get`, `set`, or `init`).
 1. The property declarations and their accessor declarations shall have the same modifiers, though the modifiers may appear in a different order. However, this does not apply to the `extern` modifier, which may only appear on an implementing partial declaration. In the case of private accessibility on the property, both shall be implicitly private (that is, with no accessibility modifier) or both shall be explicitly `private`. Likewise, the corresponding accessors shall have the same implicit or same explicit accessibilities.
 1. All other syntactic differences in the signatures of partial property declarations result in a compile-time warning, with the following exceptions:
 
-- Attribute lists on or within partial property declarations do not need to match. Instead, merging of attributes in corresponding positions is performed in an unspecified order. Duplicates are not removed.
-- Nullable context differences do not cause warnings. In other words, a difference where one of the types is nullable-oblivious and the other type is either nullable-annotated or not-nullable-annotated does not result in any warnings.
+    - Attribute lists on or within partial property declarations do not need to match. Instead, merging of attributes in corresponding positions is performed in an unspecified order. Duplicates are not removed.
+    - Nullable context differences do not cause warnings. In other words, a difference where one of the types is nullable-oblivious and the other type is either nullable-annotated or not-nullable-annotated does not result in any warnings.
 
 1. Nullability differences that do not involve oblivious nullability result in warnings. When analyzing an accessor body, the implementation part signature is used. The definition part signature is used when analyzing use sites.
 
@@ -5185,10 +5186,12 @@ Across the parts of a type declaration, there shall be only one defining partial
 
 The signature-matching requirements are as follows:
 
-1. Type and ref-kind differences between partial indexer declarations result in a compile-time error.
+1. Type and ref-kind differences between partial indexer declarations that are significant to the runtime result in a compile-time error.
 1. Differences in tuple element names within partial indexer declarations result in a compile-time error.
-1. The property declarations and their accessor declarations shall have the same modifiers, though the modifiers may appear in a different order. However, this does not apply to the `extern` modifier, which may only appear on an implementing partial declaration. In the case of private accessibility on the indexer, both shall be implicitly private (that is, with no accessibility modifier) or both shall be explicitly `private`. Likewise, the corresponding accessors shall have the same implicit or same explicit accessibilities.
-1. All other syntactic differences in the signatures of partial property declarations result in a compile-time warning, with the following exceptions:
+1. Corresponding parameters shall have the same parameter-passing mode and ref-kind, and shall agree in the presence of the `params` and `scoped` modifiers; differences result in a compile-time error. An `[UnscopedRef]` attribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)) need not be repeated on both parts, since parameter attributes are merged as specified below.
+1. The implementing partial indexer declaration shall implement each accessor declared by the defining partial indexer declaration and shall not declare any additional accessors. Corresponding accessors shall have the same kind (`get`, `set`, or `init`).
+1. The indexer declarations and their accessor declarations shall have the same modifiers, though the modifiers may appear in a different order. However, this does not apply to the `extern` modifier, which may only appear on an implementing partial declaration. In the case of private accessibility on the indexer, both shall be implicitly private (that is, with no accessibility modifier) or both shall be explicitly `private`. Likewise, the corresponding accessors shall have the same implicit or same explicit accessibilities.
+1. All other syntactic differences in the signatures of partial indexer declarations result in a compile-time warning, with the following exceptions:
 
     - Attribute lists on or within partial indexer declarations do not need to match. Instead, merging of attributes in corresponding positions is performed in an unspecified order. Duplicates are not removed.
     - Nullable context differences do not cause warnings. In other words, a difference where one of the types is nullable-oblivious and the other type is either nullable-annotated or not-nullable-annotated does not result in any warnings.
