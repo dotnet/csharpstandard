@@ -1255,6 +1255,8 @@ Given an implicit conversion `C₁` that converts from an expression `E` to a ty
         > *Note*: This is only applicable in unsafe code. *end note*
     - `E` is a method group ([§12.2](expressions.md#122-expression-classifications)), `T₁` is compatible ([§21.4](delegates.md#214-delegate-compatibility)) with the single best method from the method group for conversion `C₁`, and `T₂` is not compatible with the single best method from the method group for conversion `C₂`.
 
+For overload resolution, an ***array or array interface type*** with element type `T` is a single-dimensional array type `T[]` or one of `System.Collections.Generic.IEnumerable<T>`, `System.Collections.Generic.IReadOnlyCollection<T>`, `System.Collections.Generic.IReadOnlyList<T>`, `System.Collections.Generic.ICollection<T>`, or `System.Collections.Generic.IList<T>`. The ***span types*** with element type `T` are `System.Span<T>` and `System.ReadOnlySpan<T>`.
+
 Given the following:
 
 - `E` is a collection expression with element expressions `[EL₁, EL₂, ..., ELₙ]`
@@ -1279,7 +1281,7 @@ Conversion comparisons are made using better conversion from expression if `EL�
 - `E₁` does not have an identity conversion to `E₂`, and the element conversions to `E₁` are ***better than the element conversions*** to `E₂`, or
 - `E₁` has an identity conversion to `E₂`, and one of the following holds:
   - `T₁` is `System.ReadOnlySpan<E₁>`, and `T₂` is `System.Span<E₂>`, or
-  - `T₁` is `System.ReadOnlySpan<E₁>` or `System.Span<E₁>`, and `T₂` is an *array_or_array_interface* with *element type* `E₂`
+  - `T₁` is `System.ReadOnlySpan<E₁>` or `System.Span<E₁>`, and `T₂` is an *array or array interface type* with *element type* `E₂`
 
 Otherwise, neither collection type is better, and the result is ambiguous.
 
