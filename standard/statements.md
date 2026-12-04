@@ -478,6 +478,8 @@ If *ref_kind* is `ref readonly`, the *identifier*s being declared are references
 
 It is a compile-time error to declare and use (even implicitly in compiler-synthesized code) a ref local variable, or a variable of a `ref struct` type across `await` expressions or `yield return` statements. More precisely, the error is driven by the following mechanism: after an `await` expression  or a `yield return` statement, all ref local variables and variables of a `ref struct` type in scope are considered definitely unassigned.
 
+These restrictions also apply to variables whose type is a type parameter that allows `ref struct` type arguments.
+
 For a discussion of `scoped`, see [§9.7.3](variables.md#973-the-scoped-modifier).
 
 ### 13.6.3 Local constant declarations
