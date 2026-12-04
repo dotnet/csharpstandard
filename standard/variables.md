@@ -1499,7 +1499,7 @@ A `new` expression that invokes a constructor obeys the same rules as a method i
 
 #### 9.7.2.9 Limitations on reference variables
 
-- Neither a reference parameter, nor an output parameter, nor an input parameter, nor a `ref` local, nor a parameter or local of a `ref struct` type shall be captured by lambda expression or local function.
+- Neither a reference parameter, nor an output parameter, nor an input parameter, nor a `ref` local, nor a parameter or local of a potentially ref-like type ([§8.5](types.md#85-type-parameters)) shall be captured by lambda expression or local function.
 - Neither a reference parameter, nor an output parameter, nor an input parameter, nor a parameter of a `ref struct` type shall be an argument for an iterator method or an `async` method.
 - Neither a `ref` local, nor a local of a `ref struct` type shall be in context at the point of a `yield return` statement or an `await` expression.
 - For a ref reassignment `e1 = ref e2`, the ref-safe-context of `e2` shall be at least as wide a context as the *ref-safe-context* of `e1`.
@@ -1509,7 +1509,7 @@ A `new` expression that invokes a constructor obeys the same rules as a method i
 
 The contextual keyword `scoped` is used as a modifier to restrict the ref-safe-context ([§9.7.2](variables.md#972-ref-safe-contexts)) or safe-context ([§16.8.15](structs.md#16815-safe-context-constraint)) of a variable. The presence of this modifier requires that related code doesn’t extend the lifetime of the variable.
 
-`scoped` shall only be applied to reference variables (which includes non-value parameters) and to variables of a ref struct type. `scoped` shall not be applied to fields, array elements, or return types.
+`scoped` shall only be applied to reference variables (which includes non-value parameters) and to variables of a potentially ref-like type ([§8.5](types.md#85-type-parameters)). `scoped` shall not be applied to fields, array elements, or return types.
 
 Consider the following declarations and their safe contexts:
 
@@ -1576,9 +1576,9 @@ In summary, two `ref` locations are implicitly `scoped`: the `this` parameter of
 The `scoped` modifier ([§9.7.3](variables.md#973-the-scoped-modifier)) and `[UnscopedRef]` attribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)) on parameters affect overriding, interface implementation, and `delegate` conversion. The signature for an override, interface implementation, or `delegate` conversion may:
 
 - Add `scoped` to a `ref` or `in` parameter.
-- Add `scoped` to a parameter of a `ref struct` type.
+- Add `scoped` to a parameter of a potentially ref-like type.
 - Remove `[UnscopedRef]` from an `out` parameter.
-- Remove `[UnscopedRef]` from a `ref` parameter of a `ref struct` type.
+- Remove `[UnscopedRef]` from a `ref` parameter of a potentially ref-like type.
 
 Any other difference with respect to `scoped` or `[UnscopedRef]` between the base and the overriding, implementing, or converting signature is a mismatch.
 
