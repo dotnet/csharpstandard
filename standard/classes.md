@@ -487,20 +487,26 @@ constructor_constraint
 
 anti_constraints_clause
     : 'allows' anti_constraints
+    ;
 
 anti_constraints
     : anti_constraint (',' anti_constraint)*
+    ;
 
 anti_constraint
     : ref_struct_clause
+    ;
 
 ref_struct_clause
     : 'ref' 'struct'
+    ;
 ```
 
 Each *type_parameter_constraints_clause* consists of the token `where`, followed by the name of a type parameter, followed by a colon and the list of constraints and anti-constraints (see definition below) for that type parameter. There can be at most one `where` clause for each type parameter, and the `where` clauses can be listed in any order. Like the `get` and `set` tokens in a property accessor, the `where` token is not a keyword.
 
 The list of constraints and anti-constraints given in a `where` clause can include any of the following components, in this order: a *primary_constraint*, one or more *secondary_constraint*s, a *constructor_constraint*, and an *anti_constraints_clause*.
+
+An anti-constraint shall not be specified more than once in a given `where` clause.
 
 > *Note*: Although the grammar permits *anti_constraints* to contain multiple *anti_constraint*s, this is for future expansion, and in this edition of this specification the only anti-constraint is `ref struct`. *end note*
 
@@ -666,7 +672,7 @@ If the `where` clause for a type parameter includes a constructor constraint (wh
 It is a compile-time error for *type_parameter_constraints* having a *primary_constraint* of `struct` or `unmanaged` to also have a *constructor_constraint*.
 
 Ordinarily, a ref struct type cannot be used as a type argument for a generic type or method. However, the presence of an *anti_constraints_clause* containing `allows ref struct` permits such a use. This clause is referred to as an ***anti-constraint***, as it expands the set of allowed type arguments rather than limits them like all other constraints.
-When a type parameter has this anti-constraint, ref safety rules on all instances of that type parameter shall be enforced.
+When a type parameter has this anti-constraint, it is a potentially ref-like type ([§8.5](types.md#85-type-parameters)) and is subject to the storage, capture, boxing, and ref safety restrictions specified for that category.
 
 The anti-constraint is not inherited from a type parameter type constraint. In the code below, `S` cannot be substituted with a ref struct:
 
@@ -683,7 +689,7 @@ Given `where T : allows ref struct`, `T` shall not
 - Also be constrained with `class` or `class?`
 - Be used as a generic argument unless the corresponding parameter also has the anti-constraint
 
-It is a compile-time error to invoke a non-virtual instance method (or property) on a type parameter with `allows ref struct`.
+It is a compile-time error to access a non-virtual instance interface member on a type parameter with `allows ref struct`.
 
 > *Example*: The following are examples of constraints:
 >
@@ -5784,7 +5790,7 @@ If the class being declared has a *class_base* containing *base_argument_list*, 
 A parameter in a *delimited_parameter_list* can be declared `ref`, `in`, or `out`.
 
 If a primary constructor parameter is referenced from within an instance member, and the reference is not a `nameof` argument, it shall be captured into the state of the enclosing type, so that it remains accessible after the termination of the constructor. Access to captured parameters within a readonly member have similar restrictions as access to instance fields in the same context.
-Capturing is not permitted for a parameter that has ref-like type, and capturing is not permitted for ref, in, or out parameters.
+Capturing is not permitted for a parameter that has a potentially ref-like type ([§8.5](types.md#85-type-parameters)), and capturing is not permitted for ref, in, or out parameters.
 A warning shall be issued for primary constructor parameters under the following circumstances:
 
 - For a by-value parameter, if the parameter is not captured and is not read within any instance initializers or base initializer.

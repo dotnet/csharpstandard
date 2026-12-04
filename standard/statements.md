@@ -1156,9 +1156,9 @@ foreach_statement
 
 There are three forms of the *foreach_statement*: *synchronous*, *asynchronous* and *deconstructing*; corresponding to the three alternatives of the above grammar.
 
-It is a compile-time error for `scoped` to be present in a *foreach_statement* unless a *ref_kind* is also present or the *local_variable_type* denotes a ref struct type.
+It is a compile-time error for `scoped` to be present in a *foreach_statement* unless a *ref_kind* is also present or the *local_variable_type* denotes a potentially ref-like type ([§8.5](types.md#85-type-parameters)).
 
-It is a compile-time error for an *asynchronous* *foreach_statement* to omit the `scoped` modifier if *ref_kind* is present or the *local_variable_type* denotes a ref struct type.
+It is a compile-time error for an *asynchronous* *foreach_statement* to omit the `scoped` modifier if *ref_kind* is present or the *local_variable_type* denotes a potentially ref-like type.
 
 The *local_variable_type* and *identifier* of a foreach statement declare the ***iteration variable*** of the statement. If the `var` identifier is given as the *local_variable_type*, and no type named `var` is in scope, the iteration variable is said to be an ***implicitly typed iteration variable***, and its type is taken to be the element type of the `foreach` statement, as specified below.
 
@@ -1179,14 +1179,16 @@ The determination is similar for the synchronous and asynchronous versions. Diff
 1. Determine whether the type `X` of *expression* has an appropriate «GetEnumerator» method:
    1. Perform member lookup on the type `X` with identifier «GetEnumerator» and no type arguments. If the member lookup does not produce a match, or it produces an ambiguity, or produces a match that is not a method group, check for an enumerable interface as described in step 2. It is recommended that a warning be issued if member lookup produces anything except a method group or no match.
    1. Perform overload resolution using the resulting method group and an empty argument list. If overload resolution results in no applicable methods, results in an ambiguity, or results in a single best method but that method is either static or not public, check for an enumerable interface as described below. It is recommended that a warning be issued if overload resolution produces anything except an unambiguous public instance method or no applicable methods.
-   1. If the return type `E` of the «GetEnumerator» method is not a class, struct or interface type, produce an error and take no further steps.
+   1. If the return type `E` of the «GetEnumerator» method is not a class, struct, interface, or type parameter type, produce an error and take no further steps.
    1. Perform member lookup on `E` with the identifier `Current` and no type arguments. If the member lookup produces no match, the result is an error, or the result is anything except a public instance property that permits reading, produce an error and take no further steps.
    1. Perform member lookup on `E` with the identifier «MoveNext» and no type arguments. If the member lookup produces no match, the result is an error, or the result is anything except a method group, produce an error and take no further steps.
    1. Perform overload resolution on the method group with an empty argument list. If overload resolution results in: no applicable methods; an ambiguity; or a single best method but that method is either static, or not public, or its return type is not an allowed return type; then produce an error and take no further steps.
    1. The collection type is `X`, the enumerator type is `E`, and the iteration type is the type of the `Current` property.
 1. Otherwise, check for an enumerable interface:
-   1. If among all the types `Tᵢ` for which there is an implicit conversion from `X` to «IEnumerable»\<Tᵢ>, there is a unique type `T` such that `T` is not `dynamic` and for all the other `Tᵢ` there is an implicit conversion from «IEnumerable»\<T> to «IEnumerable»\<Tᵢ>, then the collection type is the interface «IEnumerable»\<T>, the enumerator type is the interface «IEnumerator»\<T>, and the iteration type is `T`.
+   1. If among all the types `Tᵢ` for which there is an implicit conversion from `X` to «IEnumerable»\<Tᵢ>, or for which `X` is a potentially ref-like type that satisfies that interface constraint without boxing ([§8.4.5](types.md#845-satisfying-constraints)), there is a unique type `T` such that `T` is not `dynamic` and for all the other `Tᵢ` there is an implicit conversion from «IEnumerable»\<T> to «IEnumerable»\<Tᵢ>, then the collection type is the interface «IEnumerable»\<T>, the enumerator type is the interface «IEnumerator»\<T>, and the iteration type is `T`.
    1. Otherwise, if there is more than one such type `T`, then produce an error and take no further steps.
+
+When `X` is potentially ref-like, selection of an enumerable interface does not convert or box the collection. In the expansions below, a cast to the collection interface denotes a nonboxing call to its implementation on the collection. When a collection or enumerator type is a type parameter, pattern members «GetEnumerator», «MoveNext», and `Current` are bound using member lookup on that type parameter. If an enumerable interface is selected instead, «GetEnumerator» is bound on that interface. Calls on potentially ref-like receivers dispatch without boxing; the restriction on accessing non-virtual instance interface members in [§15.2.5](classes.md#1525-type-parameter-constraints) applies.
 
 > *Note*: If *expression* has the value `null`, a `System.NullReferenceException` is thrown at run-time. *end note*
 
@@ -1210,12 +1212,12 @@ Before the process described in [§13.9.5.1](statements.md#13951-general), the f
 
 If the process in [§13.9.5.1](statements.md#13951-general) completes without producing a single collection type, enumerator type, and iteration type, the following steps are taken:
 
-- If there is an implicit conversion from `X` to the `System.Collections.IEnumerable` interface, then the collection type is this interface, the enumerator type is the interface `System.Collections.IEnumerator`, and the iteration type is `object`.
+- If there is an implicit conversion from `X` to the `System.Collections.IEnumerable` interface, or `X` is potentially ref-like and satisfies that interface constraint without boxing, then the collection type is this interface, the enumerator type is the interface `System.Collections.IEnumerator`, and the iteration type is `object`.
 - Otherwise, determine whether the type ‘X’ has an appropriate `GetEnumerator` extension method:
   - Perform extension method lookup on the type `X` with identifier `GetEnumerator`. If the member lookup does not produce a match, or it produces an ambiguity, or produces a match which is not a method group, an error is produced, and no further steps are taken. It is recommended that a warning be issued if member lookup produces anything except a method group or no match.
   - Perform overload resolution using the resulting method group and a single argument of type `X`. If overload resolution produces no applicable methods, results in an ambiguity, or results in a single best method but that method is not accessible, an error is produced an no further steps are taken.
   - This resolution permits the first argument to be passed by ref if `X` is a struct type, and the ref kind is `in`.
-  - If the return type `E` of the `GetEnumerator` method is not a class, struct or interface type, an error is produced, and no further steps are taken.
+  - If the return type `E` of the `GetEnumerator` method is not a class, struct, interface, or type parameter type, an error is produced, and no further steps are taken.
   - Member lookup is performed on `E` with the identifier `Current` and no type arguments. If the member lookup produces no match, the result is an error, or the result is anything except a public instance property that permits reading, an error is produced, and no further steps are taken.
   - Member lookup is performed on `E` with the identifier `MoveNext` and no type arguments. If the member lookup produces no match, the result is an error, or the result is anything except a method group, an error is produced, and no further steps are taken.
   - Overload resolution is performed on the method group with an empty argument list. If overload resolution results in no applicable methods, results in an ambiguity, or results in a single best method but that method is either static or not public, or its return type is not `bool`, an error is produced, and no further steps are taken.
@@ -1308,7 +1310,9 @@ The placement of `v` inside the `while` loop is important for how it is captured
 
 The body of the `finally` block is constructed according to the following steps:
 
-- If there is an implicit conversion from `E` to the `System.IDisposable` interface, then
+- If `E` is a ref struct type, the synchronous disposal rules of [§13.14.1](statements.md#13141-general) are used: an accessible pattern `Dispose` method is preferred to an implementation of `System.IDisposable`, and interface dispatch does not box. If neither is available, the `finally` block is empty.
+- Otherwise, if `E` is a type parameter with the `allows ref struct` anti-constraint, `System.IDisposable` shall be in its effective interface set; otherwise a compile-time error occurs. The `finally` block disposes of `e` through that interface without boxing, using the null test specified in [§13.14.1](statements.md#13141-general). An arbitrary `Dispose` member in another interface does not satisfy this requirement.
+- Otherwise, if there is an implicit conversion from `E` to the `System.IDisposable` interface, then
   - If `E` is a non-nullable value type then the `finally` clause is expanded to the semantic equivalent of:
 
     ```csharp
@@ -1352,6 +1356,91 @@ The body of the `finally` block is constructed according to the following steps:
   ```
 
 The local variable `d` is not visible to or accessible to any user code. In particular, it does not conflict with any other variable whose scope includes the `finally` block.
+
+> *Example*: Concrete enumerators prefer pattern disposal. A potentially ref-like type parameter enumerator uses its disposable constraint:
+>
+> <!-- Example: {template:"standalone-console", name:"RefStructEnumeration", expectedOutput:["1P1I2"]} -->
+> ```csharp
+> interface IGet<E> where E : allows ref struct
+> {
+>     E GetEnumerator();
+> }
+>
+> interface IMove
+> {
+>     int Current { get; }
+>     bool MoveNext();
+> }
+>
+> ref struct Enumerator : IMove, IDisposable
+> {
+>     private bool moved;
+>     public int Current => 1;
+>     public bool MoveNext() { bool next = !moved; moved = true; return next; }
+>     public void Dispose() => Console.Write("P");
+>     void IDisposable.Dispose() => Console.Write("I");
+> }
+>
+> struct Collection : IGet<Enumerator>
+> {
+>     public Enumerator GetEnumerator() => new Enumerator();
+> }
+>
+> ref struct ExplicitCollection : IEnumerable<int>
+> {
+>     IEnumerator<int> IEnumerable<int>.GetEnumerator()
+>         => ((IEnumerable<int>)new[] { 2 }).GetEnumerator();
+>     System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator()
+>         => new[] { 2 }.GetEnumerator();
+> }
+>
+> class Test
+> {
+>     static void Enumerate<C, E>(C collection)
+>         where C : IGet<E>, allows ref struct
+>         where E : IMove, IDisposable, allows ref struct
+>     {
+>         foreach (int i in collection) Console.Write(i);
+>     }
+>
+>     static void Main()
+>     {
+>         foreach (int i in new Collection()) Console.Write(i);
+>         Enumerate<Collection, Enumerator>(new Collection());
+>         foreach (int i in new ExplicitCollection()) Console.Write(i);
+>         Console.WriteLine();
+>     }
+> }
+> ```
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
+> *Example*: A potentially ref-like enumerator shall be known to implement `IDisposable`, even if it has a `Dispose` member:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"RefStructEnumeratorConstraint", expectedErrors:["CS9247"]} -->
+> ```csharp
+> interface IGet<E> where E : allows ref struct { E GetEnumerator(); }
+> interface IMove
+> {
+>     int Current { get; }
+>     bool MoveNext();
+>     void Dispose();
+> }
+>
+> class Test
+> {
+>     static void Enumerate<C, E>(C collection)
+>         where C : IGet<E>
+>         where E : IMove, allows ref struct
+>     {
+>         foreach (int i in collection) { } // Error: IDisposable required
+>     }
+> }
+> ```
+>
+> *end example*
 
 The order in which `foreach` traverses the elements of an array, is as follows: For single-dimensional arrays elements are traversed in increasing index order, starting with index 0 and ending with index `Length – 1`. For multi-dimensional arrays, elements are traversed such that the indices of the rightmost dimension are increased first, then the next left dimension, and so on to the left.
 
@@ -1406,7 +1495,7 @@ The order in which `foreach` traverses the elements of an array, is as follows: 
 
 An asynchronous foreach uses the `await foreach` syntax. The determination of ***collection type***, ***enumeration type*** and ***iteration type*** proceeds as described in [§13.9.5.1](statements.md#13951-general), where:
 
-- «GetEnumerator» is a `GetAsyncEnumerator` method that returns an instance of a type that implements `System.Collections.Generic.IAsyncEnumerable<T>`.
+- «GetEnumerator» is a `GetAsyncEnumerator` method whose return type is the enumerator type determined by [§13.9.5.1](statements.md#13951-general).
 - «MoveNext» is a `MoveNextAsync` method that has an awaitable return type ([§12.9.9.2](expressions.md#12992-awaitable-expressions)) where the *await_expression* is classified as a `bool` ([§12.9.9.3](expressions.md#12993-classification-of-await-expressions)).
 - «IEnumerable»\<T> is the `System.Collections.Generic.IAsyncEnumerable<T>` interface.
 - «IEnumerator»\<T> is the `System.Collections.Generic.IAsyncEnumerator<T>` interface.
@@ -1419,10 +1508,11 @@ An `await foreach` statement of the form
 await foreach (T item in enumerable) «embedded_statement»
 ```
 
-uses an `await using` statement ([§13.14.1](statements.md#13141-general)) in its expansion if either of the following conditions holds:
+uses an `await using` statement ([§13.14.1](statements.md#13141-general)) in its expansion if any of the following conditions holds:
 
 - The member lookup and overload resolution for `DisposeAsync` specified for an `await using` statement, using the enumerator type `E` as `ResourceType`, select an accessible instance method.
 - There is an implicit conversion from `E` to `System.IAsyncDisposable`.
+- `E` is potentially ref-like and satisfies the `System.IAsyncDisposable` constraint without boxing ([§8.4.5](types.md#845-satisfying-constraints)).
 
 In this case, the statement is semantically equivalent to:
 
@@ -1439,7 +1529,7 @@ await using (E enumerator = enumerable.GetAsyncEnumerator())
 
 > *Note*: The return type of the selected method is not required to be awaitable in order to choose this expansion. If it is not awaitable, the `await using` statement produces a compile-time error, even if an implicit conversion to `System.IAsyncDisposable` exists. *end note*
 
-If neither condition holds, the statement is semantically equivalent to:
+If none of these conditions holds, the statement is semantically equivalent to:
 
 ```csharp
 {
@@ -1452,9 +1542,52 @@ If neither condition holds, the statement is semantically equivalent to:
 }
 ```
 
+In these expansions, `enumerable.GetAsyncEnumerator()` denotes the call selected by the collection-type determination, including a nonboxing call through an implemented or effective enumerable interface. A potentially ref-like enumerator shall not be preserved across an `await` expression, including the generated `await` of `MoveNextAsync` or `DisposeAsync`. Interface recognition and nonboxing dispatch do not relax this restriction.
+
 In the case where the expression `enumerable` represents a method call expression and one of the parameters is marked with the `EnumeratorCancellationAttribute` ([§23.5.10](attributes.md#23510-the-enumeratorcancellation-attribute)) the `CancellationToken` is passed to the `GetAsyncEnumerator` method. Other library methods may require a `CancellationToken` is passed to `GetAsyncEnumerator`. When those methods are part of the expression `enumerable`, the tokens shall be combined into a single token as if by `CreateLinkedTokenSource` and its `Token` property.
 
 > *Note*: An `await foreach` is not required to dispose of `enumerator` synchronously if an asynchronous dispose mechanism is not available. *end note*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
+> *Example*: A ref struct collection can supply an async enumerator through an explicit interface implementation:
+>
+> <!-- Example: {template:"standalone-console", name:"RefStructAsyncCollection", expectedOutput:["3D"]} -->
+> ```csharp
+> ref struct Collection : IAsyncEnumerable<int>
+> {
+>     IAsyncEnumerator<int> IAsyncEnumerable<int>.GetAsyncEnumerator(
+>         CancellationToken token) => new Enumerator();
+> }
+>
+> class Enumerator : IAsyncEnumerator<int>
+> {
+>     private bool moved;
+>     public int Current => 3;
+>     public ValueTask<bool> MoveNextAsync()
+>     {
+>         bool next = !moved;
+>         moved = true;
+>         return new ValueTask<bool>(next);
+>     }
+>     public ValueTask DisposeAsync()
+>     {
+>         Console.Write("D");
+>         return default;
+>     }
+> }
+>
+> class Test
+> {
+>     static async Task Main()
+>     {
+>         await foreach (int i in new Collection()) Console.Write(i);
+>         Console.WriteLine();
+>     }
+> }
+> ```
+>
+> *end example*
 
 #### 13.9.5.4 Deconstructing foreach
 
@@ -2019,21 +2152,22 @@ non_ref_local_variable_declaration
 
 A ***resource type*** is one of the following:
 
-- A class or struct that implements the `System.IDisposable` interface, which includes a single parameterless method named `Dispose`.
-- A ref struct that includes a method named `Dispose` having the same signature as that declared by `System.IDisposable`.
-- A class or struct that has an accessible instance `DisposeAsync()` method with an awaitable return type ([§12.9.9.2](expressions.md#12992-awaitable-expressions)).
-- A class or struct that implements the `System.IAsyncDisposable` interface, which includes a single parameterless method named `DisposeAsync`.
+- A type with an implicit conversion to the `System.IDisposable` interface, or a ref struct that implements that interface. The interface includes a single parameterless method named `Dispose`.
+- A ref struct that has an accessible instance method named `Dispose` having the same signature as that declared by `System.IDisposable`.
+- A class, struct, or interface type that has an accessible instance `DisposeAsync()` method with an awaitable return type ([§12.9.9.2](expressions.md#12992-awaitable-expressions)).
+- A type with an implicit conversion to the `System.IAsyncDisposable` interface, or a ref struct that implements that interface. The interface includes a single parameterless method named `DisposeAsync`.
 - A type parameter that has `System.IDisposable` or `System.IAsyncDisposable` in its effective interfaces set.
+- A type parameter on which member lookup and overload resolution select an accessible instance `DisposeAsync()` method with an awaitable return type, as specified below.
 
 For a ref struct resource, preference is given to a `Dispose` method that implements the pattern, and only if one is not found, shall `IDisposable` be used.
 
-A using statement shall recognize and use an implementation of `IDisposable` when the resource is a type parameter that has the `ref struct` anti-constraint, and `IDisposable` is in its effective interfaces set. When `await` is present, an implementation of `IAsyncDisposable` in the type parameter's effective interfaces set is recognized instead.
+A using statement shall recognize and use an implementation of `IDisposable` when the resource is a type parameter that has the `ref struct` anti-constraint, and `IDisposable` is in its effective interfaces set. When `await` is present, the asynchronous member lookup and interface fallback specified below apply instead.
 
 > *Note*: A pattern `Dispose` method will not be recognized on a type parameter that has the `ref struct` anti-constraint because an interface is not a ref struct. *end note*
 
 Code that is using a resource can call `Dispose` or `DisposeAsync` to indicate that the resource is no longer needed.
 
-If the form of *resource_acquisition* is *non_ref_local_variable_declaration* then the type of the *non_ref_local_variable_declaration* shall be either `dynamic` or a resource type. If the form of *resource_acquisition* is *expression* then this expression shall have a resource type. If `await` is present, the resource type shall have an accessible instance `DisposeAsync()` method with an awaitable return type or implement `System.IAsyncDisposable`. A ref-struct resource shall not be used, including implicitly by synthesized disposal, after an intervening `await` expression or `yield return` statement.
+If the form of *resource_acquisition* is *non_ref_local_variable_declaration* then the type of the *non_ref_local_variable_declaration* shall be either `dynamic` or a resource type. If the form of *resource_acquisition* is *expression* then this expression shall have a resource type. Without `await`, a resource type shall have an implicit conversion to `System.IDisposable`, be a ref struct implementing that interface, have that interface in its effective interface set, or be a ref struct with the `Dispose` pattern described above. If `await` is present, the resource type shall have an accessible instance `DisposeAsync()` method with an awaitable return type, have an implicit conversion to `System.IAsyncDisposable`, be a ref struct implementing that interface, or have that interface in its effective interface set. A potentially ref-like resource shall not be used, including implicitly by synthesized disposal, after an intervening `await` expression or `yield return` statement.
 
 Local variables declared in a *resource_acquisition* are read-only, and shall include an initializer. A compile-time error occurs if the embedded statement attempts to modify these local variables (via assignment or the `++` and `--` operators), take the address of them, or pass them as reference or output parameters.
 
@@ -2045,7 +2179,7 @@ A `using` statement of the form
 using (ResourceType resource = «expression») «statement»
 ```
 
-corresponds to one of three possible formulations. For class and struct resources, when `ResourceType` is a non-nullable value type or a type parameter with the value type constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)), the formulation is semantically equivalent to:
+uses the pattern formulation below if `ResourceType` is a ref struct with an accessible pattern `Dispose` method. Otherwise, the following interface-based formulations apply. When `ResourceType` is a non-nullable value type or a type parameter with the value type constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)), the formulation is semantically equivalent to:
 
 ```csharp
 {
@@ -2061,7 +2195,7 @@ corresponds to one of three possible formulations. For class and struct resource
 }
 ```
 
-except that the cast of `resource` to `System.IDisposable` shall not cause boxing to occur.
+except that the cast of `resource` to `System.IDisposable` denotes a nonboxing call to the interface implementation. This notation does not require or introduce a source-language boxing conversion.
 
 Otherwise, when `ResourceType` is `dynamic`, the formulation is
 
@@ -2102,11 +2236,13 @@ Otherwise, the formulation is
 }
 ```
 
-except that the cast of `resource` to `System.IDisposable` shall not cause boxing to occur.
+except that the cast of `resource` to `System.IDisposable` denotes a nonboxing call to the interface implementation when the resource is a value type or a type parameter instantiated with a value type. For a potentially ref-like type parameter, the interface shall be in its effective interface set.
+
+In all disposal formulations in this subclause, a null test written as `(object)resource != null` is a semantic test, not a requirement for a source-language conversion to `object`. For a type parameter instantiated with a non-nullable value type, including a ref struct, the test is always true and does not box. For a nullable value type it tests `HasValue`, and for a reference type it tests whether the reference is non-null.
 
 > *Note*: When `ResourceType` is a non-nullable value type, or a type parameter instantiated to a non-nullable value type, the null check shown above may be elided. *end note*
 
-For ref struct resources, the only semantically equivalent formulation is
+For a ref struct resource with an accessible pattern `Dispose` method, the formulation is
 
 ```csharp
 {
@@ -2131,6 +2267,77 @@ using («expression») «statement»
 ```
 
 has the same possible formulations.
+
+> *Example*: Concrete ref structs prefer the pattern, whereas generic synchronous disposal requires `IDisposable` and uses its implementation:
+>
+> <!-- Example: {template:"standalone-console", name:"RefStructSynchronousDisposal", expectedOutput:["PIGSC"]} -->
+> ```csharp
+> ref struct Pattern : IDisposable
+> {
+>     public void Dispose() => Console.Write("P");
+>     void IDisposable.Dispose() => throw new Exception();
+> }
+>
+> ref struct Explicit : IDisposable
+> {
+>     void IDisposable.Dispose() => Console.Write("I");
+> }
+>
+> ref struct Generic : IDisposable
+> {
+>     void IDisposable.Dispose() => Console.Write("G");
+> }
+>
+> struct Value : IDisposable
+> {
+>     public void Dispose() => Console.Write("S");
+> }
+>
+> class Reference : IDisposable
+> {
+>     public void Dispose() => Console.Write("C");
+> }
+>
+> class Test
+> {
+>     static void Use<T>(T value) where T : IDisposable, allows ref struct
+>     {
+>         using (value) { }
+>     }
+>
+>     static void Main()
+>     {
+>         using (new Pattern()) { }
+>         using (new Explicit()) { }
+>         Use(new Generic());
+>         Use(new Value());
+>         Use(new Reference());
+>         Use<Reference>(null);
+>         Console.WriteLine();
+>     }
+> }
+> ```
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
+> *Example*: An arbitrary interface with a `Dispose` method does not enable synchronous disposal of a type parameter:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"RefStructGenericDisposalConstraint", expectedErrors:["CS1674"]} -->
+> ```csharp
+> interface IPattern { void Dispose(); }
+>
+> class Test
+> {
+>     static void Use<T>(T value) where T : IPattern, allows ref struct
+>     {
+>         using (value) { } // Error: IDisposable is required
+>     }
+> }
+> ```
+>
+> *end example*
 
 When a *resource_acquisition* takes the form of a *local_variable_declaration*, it is possible to acquire multiple resources of a given type. A `using` statement of the form
 
@@ -2210,9 +2417,9 @@ When such a method is selected, the statement is semantically equivalent to:
 <!-- markdownlint-enable MD028 -->
 > *Note*: When `ResourceType` is a non-nullable value type, or a type parameter instantiated to a non-nullable value type, the null check shown above may be elided. *end note*
 
-If no such method is selected, the corresponding synchronous formulations apply with `IAsyncDisposable` instead of `IDisposable`, `DisposeAsync` instead of `Dispose`, and the `ValueTask` returned from `DisposeAsync` awaited. The formulation for ref struct resources does not apply, since a ref struct cannot be the resource type of an `await using` statement.
+If no such method is selected, the corresponding synchronous interface-based formulations apply with `IAsyncDisposable` instead of `IDisposable`, `DisposeAsync` instead of `Dispose`, and the `ValueTask` returned from `DisposeAsync` awaited. For a ref struct resource, the interface call dispatches directly to its implementation without boxing, including an explicit interface implementation. For a type parameter resource that allows ref structs, the interface shall be in its effective interface set, and dispatch does not box.
 
-If no method is selected and there is no implicit conversion to `System.IAsyncDisposable`, a compile-time error occurs.
+If no method is selected, there is no implicit conversion to `System.IAsyncDisposable`, and `ResourceType` is not a potentially ref-like type satisfying that interface constraint without boxing ([§8.4.5](types.md#845-satisfying-constraints)), a compile-time error occurs.
 
 For example, when `ResourceType` is a reference type that implements `IAsyncDisposable`, the statement is semantically equivalent to:
 
@@ -2234,6 +2441,88 @@ For example, when `ResourceType` is a reference type that implements `IAsyncDisp
 ```
 
 These disposal rules are also used by asynchronous foreach ([§13.9.5.3](statements.md#13953-asynchronous-foreach)).
+
+> *Example*: Asynchronous disposal supports concrete patterns, explicit interface implementations, and patterns or effective interfaces on type parameters:
+>
+> <!-- Example: {template:"standalone-console", name:"RefStructAsynchronousDisposal", expectedOutput:["PIPP"]} -->
+> ```csharp
+> interface IAsyncPattern
+> {
+>     ValueTask DisposeAsync();
+> }
+>
+> ref struct Pattern : IAsyncPattern, IAsyncDisposable
+> {
+>     public ValueTask DisposeAsync()
+>     {
+>         Console.Write("P");
+>         return default;
+>     }
+>     ValueTask IAsyncDisposable.DisposeAsync() => throw new Exception();
+> }
+>
+> ref struct Explicit : IAsyncDisposable
+> {
+>     ValueTask IAsyncDisposable.DisposeAsync()
+>     {
+>         Console.Write("I");
+>         return default;
+>     }
+> }
+>
+> class Test
+> {
+>     static async Task UseInterface<T>()
+>         where T : IAsyncDisposable, new(), allows ref struct
+>     {
+>         await using (new T()) { }
+>     }
+>
+>     static async Task UsePattern<T>()
+>         where T : IAsyncPattern, new(), allows ref struct
+>     {
+>         await using (new T()) { }
+>     }
+>
+>     static async Task Main()
+>     {
+>         await using (new Pattern()) { }
+>         await UseInterface<Explicit>();
+>         await UsePattern<Pattern>();
+>         await using (new Pattern()) { }
+>         Console.WriteLine();
+>     }
+> }
+> ```
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
+> *Example*: Synthesized disposal does not allow a resource to survive an intervening suspension:
+>
+> ```csharp
+> using System;
+> using System.Threading.Tasks;
+>
+> ref struct Resource : IAsyncDisposable
+> {
+>     public ValueTask DisposeAsync() => default;
+> }
+>
+> class Test
+> {
+>     static async Task Use()
+>     {
+>         await using (new Resource())
+>         {
+>             await Task.Yield(); // Error: resource needed for later disposal
+>         }
+>     }
+> }
+> ```
+>
+> *end example*
 
 The expression form of `await using` has the same possible formulations, with `resource` being a temporary variable inaccessible to user code.
 

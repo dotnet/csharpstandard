@@ -189,6 +189,8 @@ Reference conversions, implicit or explicit, never change the referential identi
 
 A boxing conversion permits a *value_type* to be implicitly converted to a *reference_type*. The following boxing conversions exist:
 
+No boxing conversion exists from a potentially ref-like type ([§8.5](types.md#85-type-parameters)). In particular, implementing an interface does not introduce a boxing conversion from a ref struct type to that interface.
+
 - From any *value_type* to the type `object`.
 - From any *value_type* to the type `System.ValueType`.
 - From any *enum_type* to the type `System.Enum`.
@@ -330,6 +332,8 @@ An implicit constant expression conversion permits the following conversions:
 > *Note*: The range for constants of type `nint` is the same range as `int`, and the range for constants of type `nuint` is the same range as `uint` ([§12.26](expressions.md#1226-constant-expressions)). This is a consequence of `nint`/`nuint` being the same size as, or larger than, `int`/`uint` ([§8.3.6](types.md#836-integral-types)). *end note*
 
 ### 10.2.12 Implicit conversions involving type parameters
+
+The conversions described in this subclause do not exist if the source or destination is a type parameter with the `allows ref struct` anti-constraint. This does not affect identity conversions ([§10.2.2](conversions.md#1022-identity-conversion)). In particular, a type parameter constraint does not introduce a conversion between two distinct type parameters when either has that anti-constraint.
 
 For a *type_parameter* `T` that is known to be a reference type ([§15.2.5](classes.md#1525-type-parameter-constraints)), the following implicit reference conversions ([§10.2.8](conversions.md#1028-implicit-reference-conversions)) exist:
 
@@ -669,6 +673,8 @@ An explicit conversion exists from the tuple type `T = (T₁, ..., Tₙ)` to the
 
 An unboxing conversion permits a *reference_type* to be explicitly converted to a *value_type*. The following unboxing conversions exist:
 
+No unboxing conversion exists to a ref struct type.
+
 - From the type `object` to any *value_type*.
 - From the type `System.ValueType` to any *value_type*.
 - From the type `System.Enum` to any *enum_type*.
@@ -705,6 +711,8 @@ For an unboxing conversion to a given *non_nullable_value_type* to succeed at ru
 For an unboxing conversion to a given *nullable_value_type* to succeed at run-time, the value of the source operand shall be either null or a reference to a boxed value of the underlying *non_nullable_value_type* of the *nullable_value_type*. If the source operand is a reference to an incompatible object, a `System.InvalidCastException` is thrown.
 
 ### 10.3.8 Explicit conversions involving type parameters
+
+The conversions described in this subclause do not exist if the source or destination is a type parameter with the `allows ref struct` anti-constraint. This does not affect identity conversions ([§10.2.2](conversions.md#1022-identity-conversion)).
 
 For a *type_parameter* `T` that is known to be a reference type ([§15.2.5](classes.md#1525-type-parameter-constraints)), the following explicit reference conversions ([§10.3.5](conversions.md#1035-explicit-reference-conversions)) exist:
 
