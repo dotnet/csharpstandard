@@ -888,9 +888,8 @@ A *lower-bound inference from* a type `U` *to* a type `V` is made as follows:
   If any of these cases apply then an inference is made from each `Uᵢ` to the corresponding `Vᵢ` as follows:
   - If `Uᵢ` is not known to be a reference type then an *exact inference* is made; or alternatively, if `U` is not a function pointer type and `Uᵢ` is not known to be a reference type, or if `U` is a function pointer type and `Uᵢ` is not known to be a function pointer type or a reference type, then an exact inference is made
     > *Note*: This is only applicable in unsafe code. *end note*
-  - Otherwise, if `U` is an array type then inference depends on the type of `V`:
-    - If `V` is a `Span<Vᵢ>`, then an *exact inference* is made
-    - If `V` is an array type or a `ReadOnlySpan<Vᵢ>`, then a *lower-bound inference* is made
+  - Otherwise, if `U` is an array type and `V` is a `Span<Vᵢ>`, then an *exact inference* is made
+  - Otherwise, if `U` is an array type then a *lower-bound inference* is made
   - Otherwise, if `U` is a `Span<Uᵢ>` then inference depends on the type of `V`:
     - If `V` is a `Span<Vᵢ>`, then an *exact inference* is made
     - If `V` is a `ReadOnlySpan<Vᵢ>`, then a *lower-bound inference* is made
