@@ -488,7 +488,7 @@ Interface indexers are declared using *indexer_declaration*s ([§15.9](classes.m
 
 This subclause augments the description of *operator_declaration* members in classes [§15.10](classes.md#1510-operators) for operators declared in interfaces.
 
-For an *operator_declaration* in an interface the *operator_body* shall only be a block body ([§15.6.1](classes.md#1561-general)) or an expression body ([§15.6.1](classes.md#1561-general)).
+The *operator_body* is determined as specified in [§15.10.1](classes.md#15101-general).
 
 A static *operator_declaration* may have `abstract`, `virtual`, and `sealed` modifiers.
 

@@ -247,7 +247,7 @@ The descriptions of individual operators in [§12.9](expressions.md#129-unary-op
 
 #### §UnaryOpOverResGen General
 
-[Instance increment operator overload resolution is discussed in §InsIncOpOverRes.]
+Instance increment operator overload resolution is specified in §InsIncOpOverRes.
 
 An operation of the form `«op» x` or `x «op»`, where «op» is an overloadable unary operator, and `x` is an expression of type `X`, is processed as follows:
 
@@ -260,7 +260,7 @@ An operation of the form `«op» x` or `x «op»`, where «op» is an overloada
 An operation of the form `«op» x` or `x «op»`, where «op» is an overloadable instance increment operator, and `x` is an expression of type `X`, is processed as follows:
 
 - The set of candidate user-defined operators provided by `X` for the operation `operator «op»(x)` is determined using the rules of candidate instance increment operators (§CandInsIncOp).
-- If the set of candidate user-defined operators is not empty, then this becomes the set of candidate operators for the operation. Otherwise, the overload resolution yields no result.
+- If the set of candidate user-defined operators is not empty, then this becomes the set of candidate operators for the operation. Otherwise, overload resolution yields no result and the process stops.
 - The overload resolution rules ([§12.6.4](expressions.md#1264-overload-resolution)) are applied to the set of candidate operators to select the best operator, and this operator becomes the result of the overload resolution process. If overload resolution fails to select a single best operator, a binding-time error occurs.
 
 #### §CandInsIncOp Candidate instance increment operators
@@ -269,6 +269,17 @@ Given a type `T` and an operation `«op»`, where `«op»` is an overloadable in
 
 - In an `unchecked` evaluation context, it is a group of operators that would be produced by the member lookup process ([§12.5.1](expressions.md#1251-general)) when only instance `operator «op»()` operators were considered matching the target name `N`.
 - In a `checked` evaluation context, it is a group of operators that would be produced by the member lookup process when only instance `operator «op»()` and instance `operator checked «op»()` operators were considered matching the target name `N`. The `operator «op»()` operators that have pair-wise matching `operator checked «op»()` declarations are excluded from the group.
+
+### §InstanceOperatorEvaluation Evaluation of instance increment and compound assignment operators
+
+The target of a selected instance increment or compound assignment operator shall be a writable variable. The operation is evaluated as follows:
+
+- The target expression `x` is evaluated once to produce a variable `v`. That same variable is used for any subsequent assignment.
+- If the type of `x` is a reference type, including a type parameter whose type argument is a reference type, the value of `v` is saved as `x₀`. The operator is invoked on `x₀`, with the right operand as its argument for a compound assignment. If the result is used, `x₀` becomes the result.
+- Otherwise, if the result is used, the value of `v` is copied to a temporary variable `x₀`. The operator is invoked on `x₀`, with the right operand as its argument for a compound assignment. On normal completion, `x₀` is assigned to `v` and becomes the result.
+- Otherwise, the operator is invoked on `v`, with the right operand as its argument for a compound assignment.
+
+Invocation follows the rules of function member invocation ([§12.6.6](expressions.md#1266-function-member-invocation)), including receiver and argument evaluation. The right operand is evaluated after the target and before the operator body is executed. Invocation on a null instance throws `System.NullReferenceException`. No target expression or constituent expression is reevaluated to perform the invocation or the subsequent assignment. When used, the result is a value of the type of `x`.
 
 ### 12.4.5 Binary operator overload resolution
 
@@ -3040,11 +3051,13 @@ post_decrement_expression
     ;
 ```
 
-The following applies when *primary_expression* has a non-user-defined type:
-
-The operand of a postfix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access. The result of the operation is a value of the same type as the operand.
+The operand of a postfix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access.
 
 If the *primary_expression* has the compile-time type `dynamic` then the operator is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)), the *post_increment_expression* or *post_decrement_expression* has the compile-time type `dynamic` and the following rules are applied at run-time using the run-time type of the *primary_expression*.
+
+For a statically bound operation `x «op»`, instance increment operator overload resolution (§InsIncOpOverRes) is attempted when `x` is classified as a variable and the result is discarded. If an instance operator is selected, the operation is evaluated as specified in §InstanceOperatorEvaluation.
+
+The remaining rules of this subclause apply when instance resolution was not attempted or yielded no result without a binding-time error. In this case the result is a value of the same type as the operand.
 
 If the operand of a postfix increment or decrement operation is a property or indexer access, the property or indexer shall have both a get and a set or init accessor. If this is not the case, a binding-time error occurs.
 
@@ -3067,28 +3080,11 @@ The run-time processing of a postfix increment or decrement operation of the for
   - The value returned by the operator is converted to the type of `x` and the set or init accessor of `x` is invoked with this value as its value argument.
   - The saved value of `x` becomes the result of the operation.
 
-The `++` and `--` operators also support prefix notation ([§12.9.7](expressions.md#1297-prefix-increment-and-decrement-operators)). The result of `x++` or `x--` is the value of `x` *before* the operation, whereas the result of `++x` or `--x` is the value of `x` *after* the operation. In either case, `x` itself has the same value after the operation.
+The `++` and `--` operators also support prefix notation ([§12.9.7](expressions.md#1297-prefix-increment-and-decrement-operators)). When both operations use static or predefined operators, the result of `x++` or `x--` is the value of `x` *before* the operation, whereas the result of `++x` or `--x` is the value of `x` *after* the operation. In either case, `x` itself has the same value after the operation.
 
 An operator `++` or operator `--` implementation can be invoked using either postfix or prefix notation. It is not possible to have separate operator implementations for the two notations.
 
-The following applies when *primary_expression* has a user-defined type:
-
-A user-defined type may provide a static form, an instance form, or both forms, of *operator_declaration* for this operator (§increment-operators).
-
-If the result of the operation is used or `x` in `x «op»` is not classified as a variable, the operation is processed by applying unary operator overload resolution as
-specified as specified earlier in this subclause for non-user-defined types.
-
-> *Note*: Consider a user-defined type, `U`, that declares an instance `operator++` but not a static one. Given an instance of `U` called `x`, `x++` produces an error as the result is used but no unary operator overload resolution is possible. *end note*
-
-Otherwise, priority is given to the instance increment operator, if one exists, as follows:
-
-First, an attempt is made to process the operation by applying
-instance increment operator overload resolution§InsIncOpOverRes). If the process produces no result and no error, then the operation is processed by applying unary operator overload resolution as specified earlier in this subclause for non-user-defined types.
-
-Otherwise, `x«op»` is evaluated as follows:
-
-- If the type of `x` is known to be a reference type, the operator method is invoked on `x`. If `x` is `null`, the operator method invocation shall throw a `NullReferenceException`.
-- If the type of `x` is not known to be a reference type, the operator method is invoked on `x`.
+> *Note*: If a type `U` provides only an instance `operator++`, a statement `x++;` can use that operator, but `var y = x++;` requires a static or predefined operator and is an error. *end note*
 
 ### 12.8.17 The new operator
 
@@ -4398,9 +4394,13 @@ pre_decrement_expression
     ;
 ```
 
-The following applies when *unary_expression* has a non-user-defined type:
+The operand of a prefix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access.
 
-The operand of a prefix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access. The result of the operation is a value of the same type as the operand.
+If the operand has compile-time type `dynamic`, the operation is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)) and has compile-time type `dynamic`. The following rules are applied at run-time using the run-time type of the operand.
+
+For a statically bound operation `«op» x`, instance increment operator overload resolution (§InsIncOpOverRes) is attempted when `x` is classified as a variable. If an instance operator is selected, the operation is evaluated as specified in §InstanceOperatorEvaluation.
+
+The remaining rules of this subclause apply when instance resolution was not attempted or yielded no result without a binding-time error. In this case the result is a value of the same type as the operand.
 
 If the operand of a prefix increment or decrement operation is a property or indexer access, the property or indexer shall have both a get and a set or init accessor. If this is not the case, a binding-time error occurs.
 
@@ -4421,30 +4421,11 @@ The run-time processing of a prefix increment or decrement operation of the form
   - The value returned by the operator is converted to the type of `x`. The set or init accessor of `x` is invoked with this value as its value argument.
   - This value also becomes the result of the operation.
 
-The `++` and `--` operators also support postfix notation ([§12.8.16](expressions.md#12816-postfix-increment-and-decrement-operators)). The result of `x++` or `x--` is the value of `x` before the operation, whereas the result of `++x` or `--x` is the value of `x` after the operation. In either case, `x` itself has the same value after the operation.
+The `++` and `--` operators also support postfix notation ([§12.8.16](expressions.md#12816-postfix-increment-and-decrement-operators)). When both operations use static or predefined operators, the result of `x++` or `x--` is the value of `x` before the operation, whereas the result of `++x` or `--x` is the value of `x` after the operation. In either case, `x` itself has the same value after the operation.
 
 An operator `++` or operator `--` implementation can be invoked using either postfix or prefix notation. It is not possible to have separate operator implementations for the two notations.
 
 Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined prefix increment and decrement operators defined above are also predefined.
-
-The following applies when *unary_expression* has a user-defined type:
-
-A user-defined type may provide a static form, an instance form, or both forms, of *operator_declaration* for this operator (§increment-operators).
-
-If `x` in `«op» x` is classified as a variable, priority is given to the instance increment version, if one exists, as follows:
-
-First, an attempt is made to process the operation by applying instance increment operator overload resolution (InsIncOpOverRes). If the process produces no result and no error, then the operation is processed by applying unary operator overload resolution as specified earlier in this subclause for non-user-defined types.
-
-Otherwise, `«op»x` is evaluated as follows:
-
-- If the type of `x` is known to be a reference type, `x` is evaluated to get an instance `x₀`, the operator method is invoked on that instance, and `x₀` is returned as the result of the operation. If `x₀` is `null`, the operator method invocation shall throw a `NullReferenceException`.
-
-- If the type of `x` is not known to be a reference type:
-
-  - If the result of increment is used, `x` is evaluated to get an instance `x₀`, the operator method is invoked on that instance, `x₀` is assigned to `x`, and `x₀` is returned as the result of the assignment.
-  - Otherwise, the operator method is invoked on `x`.
-
-Side effects in `x` are evaluated only once in the process.
 
 ### 12.9.8 Cast expressions
 
@@ -8123,7 +8104,7 @@ The ref assignment operator shall not read the storage location referenced by th
 
 #### §CompAssignGen General
 
-[Explicit compound assignment operator overload handling is discussed later in this subsection.]
+Compound assignment operator overload resolution is specified in §CompAssignOpOver.
 
 ```ANTLR
 compound_assignment
@@ -8143,13 +8124,17 @@ The left operand of a compound assignment operator shall not be a discard ([§9.
 
 The `+=` and `-=` operators with an event access expression as the left operand are called the ***event assignment operator***s. No other compound assignment operator is valid with an event access as the left operand. The event assignment operators are described in [§12.24.6](expressions.md#12246-event-assignment).
 
+For an operation other than `??=`, if either operand has compile-time type `dynamic`, the operation is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)).
+
 If the left operand of a compound assignment is of the form `E.P` or `E[Eᵢ]` where `E` has the compile-time type `dynamic`, then the assignment is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)). In this case, the compile-time type of the assignment expression is `dynamic`, and the resolution described below will take place at run-time based on the run-time type of `E`. If the left operand is of the form `E[Eᵢ]` where at least one element of `Eᵢ` has the compile-time type `dynamic`, and the compile-time type of `E` is not an array, the resulting indexer access is dynamically bound, but with limited compile-time checking ([§12.6.5](expressions.md#1265-compile-time-checking-of-dynamic-member-invocation)).
 
 The expression `a ??= b` is equivalent to `(T) (a ?? (a = b))`, except that `a` is evaluated only once, where `T` is the type of `a` when the type of `b` is dynamic and otherwise `T` is the type of `a ?? b`.
 
 > *Note*: From the definition of `??` ([§12.18](expressions.md#1218-the-null-coalescing-operator)) `b` is only evaluated if the value of `a` is `null`.
 
-Otherwise, an operation of the form `x «op»= y` is processed by applying binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) as if the operation was written `x «op» y`. Then
+Otherwise, for a statically bound operation `x «op»= y`, compound assignment operator overload resolution (§CompAssignOpOver) is attempted when `x` is classified as a variable. If an instance operator is selected, the operation is evaluated as specified in §InstanceOperatorEvaluation.
+
+The following binary-operator processing applies when instance resolution was not attempted or yielded no result without a binding-time error. Binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) is applied as if the operation was written `x «op» y`. Then
 
 - If the return type of the selected operator is implicitly convertible to the type of `x`, the operation is evaluated as `x = x «op» y`, except that `x` is evaluated only once.
 - Otherwise, if the selected operator is a predefined operator, if the return type of the selected operator is explicitly convertible to the type of `x` , and if `y` is implicitly convertible to the type of `x`  or the operator is a shift operator, then the operation is evaluated as `x = (T)(x «op» y)`, where `T` is the type of `x`, except that `x` is evaluated only once.
@@ -8186,43 +8171,24 @@ The intuitive effect of the rule for predefined operators is simply that `x «op
 <!-- markdownlint-disable MD028 -->
 
 <!-- markdownlint-enable MD028 -->
-> *Note*: This also means that compound assignment operations support lifted operators. Since a compound assignment `x «op»= y` is evaluated as either `x = x «op» y` or `x = (T)(x «op» y)`, the rules of evaluation implicitly cover lifted operators. *end note*
-
-The following discusses the case when an explicit compound assignment operator is declared:
-
-If `x` in `x «op»= y` is classified as a variable, priority is given to compound assignment operators (§compound-assignment-operators), as follows.
-
-First, an attempt is made to process an operation of the form `x «op»= y` by applying
-compound assignment operator overload resolution (§CompAssignOpOver). If the process produces no result and no error, then the operation is processed by applying binary operator overload resolution as the earlier part of this subclause specifies.
-
-Otherwise, the operation is evaluated as follows:
-
-- If the type of `x` is known to be a reference type, `x` is evaluated to get an instance `x₀`, the operator method is invoked on that instance with `y` as the argument, and `x₀` is returned as result of the compound assignment.
-- If `x₀` is `null`, the operator method invocation shall throw a `NullReferenceException`.
-
-If the type of `x` is not known to be a reference type:
-
-- If the result of compound assignment is used, the `x` is evaluated to get an instance `x₀`, the operator method is invoked on that instance with `y` as the argument, `x₀` is assigned to `x` and `x₀` is returned as the result of the compound assignment.
-- Otherwise, the operator method is invoked on `x` with `y` as the argument.
-
-Side effects in `x` are evaluated only once in the process.
+> *Note*: Compound assignment operations using the binary-operator processing above support lifted operators. Since such an operation `x «op»= y` is evaluated as either `x = x «op» y` or `x = (T)(x «op» y)`, the rules of evaluation implicitly cover lifted operators. *end note*
 
 #### §CompAssignOpOver Compound assignment operator overload resolution
 
 An operation of the form `x «op»= y`, where `«op»=` is an overloadable compound assignment operator, `x` is an expression of type `X` is processed as follows:
 
 - The set of candidate user-defined operators provided by `X` for the operation `operator «op»=(y)` is determined using the rules of candidate compound assignment operators (§CandCompAssignOp).
-- If at least one candidate user-defined operator in the set is applicable to the argument list `(y)`, then this becomes the set of candidate operators for the operation. Otherwise, the overload resolution yields no result.
-- The overload resolution rules([§12.6.4](expressions.md#1264-overload-resolution)) are applied to the set of candidate operators to select the best operator with respect to the argument list `(y)`, and this operator becomes the result of the overload resolution process. If overload resolution fails to select a single best operator, a binding-time error occurs.
+- If at least one candidate user-defined operator in the set is applicable to the argument list `(y)`, then this becomes the set of candidate operators for the operation. Otherwise, overload resolution yields no result and the process stops.
+- The overload resolution rules ([§12.6.4](expressions.md#1264-overload-resolution)) are applied to the set of candidate operators to select the best operator with respect to the argument list `(y)`, and this operator becomes the result of the overload resolution process. If overload resolution fails to select a single best operator, a binding-time error occurs.
 
 #### §CandCompAssignOp Candidate compound assignment operators
 
 Given a type `T` and an operation `«op»=`, where `«op»=` is an overloadable compound assignment operator, the set of candidate user-defined operators provided by `T` is determined as follows:
 
 - In an unchecked evaluation context, it is a group of operators that would be produced
-  by the member lookup process ([§12.5.1](expressions.md#1251-general)) process when only instance `operator «op»=(Y)` operators were considered matching the target name `N`.
+  by the member lookup process ([§12.5.1](expressions.md#1251-general)) when only instance `operator «op»=(Y)` operators were considered matching the target name `N`.
 - In a checked evaluation context, it is a group of operators that would be produced
-  by the member lookup] process when only instance `operator «op»=(Y)` and instance `operator checked «op»=(Y)` operators were considered matching the target name `N`. The `operator «op»=(Y)` operators that have pair-wise matching `operator checked «op»=(Y)`
+  by the member lookup process when only instance `operator «op»=(Y)` and instance `operator checked «op»=(Y)` operators were considered matching the target name `N`. The `operator «op»=(Y)` operators that have pair-wise matching `operator checked «op»=(Y)`
   declarations are excluded from the group.
 
 ### 12.24.6 Event assignment

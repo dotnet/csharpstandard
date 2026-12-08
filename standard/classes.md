@@ -5369,7 +5369,7 @@ The following categories of overloadable operators exist: unary operators ([§15
 
 The *operator_body* is either a semicolon, a block body ([§15.6.1](classes.md#1561-general)) or an expression body ([§15.6.1](classes.md#1561-general)). A block body consists of a *block*, which specifies the statements to execute when the operator is invoked. The *block* shall conform to the rules for `void` methods when the operator’s return type is `void`, and to the rules for value-returning methods otherwise, as described in [§15.6.11](classes.md#15611-method-body). An expression body consists of `=>` followed by an expression and a semicolon, and denotes a single expression to perform when the operator is invoked.
 
-For `extern` operators, the *operator_body* consists simply of a semicolon. For an abstract operator declaration in an interface ([§19.4.7](interfaces.md#1947-interface-operators)), the *operator_body* is a semicolon. For all other operators, the *operator_body* is either a block body or an expression body.
+For abstract or `extern` operators, the *operator_body* consists simply of a semicolon. For all other operators, the *operator_body* is either a block body or an expression body.
 
 The following rules apply to all operator declarations:
 
@@ -5380,6 +5380,10 @@ The following rules apply to all operator declarations:
 - It is an error for the same modifier to appear multiple times in an operator declaration.
 
 Each operator category imposes additional restrictions, as described in the following subclauses.
+
+The permitted modifiers on a static operator are `public`, `static`, `extern`, and `unsafe`, together with `abstract`, `virtual`, and `sealed` for operators declared in interfaces ([§19.4.7](interfaces.md#1947-interface-operators)).
+
+For instance operators, the rules for modifier combinations, inheritance, hiding, overriding, and bodies are those for instance methods ([§15.6.1](classes.md#1561-general), [§15.6.4](classes.md#1564-virtual-methods), [§15.6.5](classes.md#1565-override-methods), [§15.6.6](classes.md#1566-sealed-methods), [§15.6.7](classes.md#1567-abstract-methods), and [§15.6.8](classes.md#1568-external-methods)), treating the operator tokens, including `checked` if present, as the method name and using the operator’s parameter list. In particular, `new` has its usual meaning ([§15.3.5](classes.md#1535-the-new-modifier)). The corresponding rules for struct methods ([§16.8.3](structs.md#1683-inheritance), [§16.8.12](structs.md#16812-methods)) and interface methods ([§19.4.3](interfaces.md#1943-interface-methods)) apply to instance operators declared in those types. An instance operator declared in a struct may include `readonly` and is subject to the readonly-member rules ([§16.3.2](structs.md#1632-readonly-members)).
 
 Like other members, operators declared in a base class are inherited by derived classes.
 
@@ -5403,7 +5407,7 @@ The presence of `checked` in a checked operator declaration has no effect on the
 
 The following rules apply to unary operator declarations, where `T` denotes the instance type of the class or struct that contains the operator declaration:
 
-- *operator_declaration* shall include a `static` modifier and shall not include an `override` modifier.
+- *operator_declaration* shall include a `static` modifier.
 - A unary `+`, `-`, `!` (logical negation only), or `~` operator shall take a single parameter of type `T` or `T?` and can return any type.
 - A unary `true` or `false` operator shall take a single parameter of type `T` or `T?` and shall return type `bool`.
 
@@ -5436,7 +5440,7 @@ The `true` and `false` unary operators require pair-wise declaration. A compile-
 
 The following rules apply to binary operator declarations, where `T` denotes the instance type of the class or struct that contains the operator declaration:
 
-- *operator_declaration* shall include a `static` modifier and shall not include an `override` modifier.
+- *operator_declaration* shall include a `static` modifier.
 - A binary non-shift operator shall take two parameters, at least one of which shall have type `T` or `T?`, and can return any type.
 - A binary `<<`, `>>`, or `>>>` operator ([§12.14](expressions.md#1214-shift-operators)) shall take two parameters, the first of which shall have type `T` or `T?`, and can return any type.
 
@@ -5452,7 +5456,7 @@ Certain binary operators require pair-wise declaration. For every declaration of
 
 ### 15.10.4 Conversion operators
 
-*operator_declaration* shall include a `static` modifier and shall not include an `override` modifier.
+*operator_declaration* shall include a `static` modifier.
 
 A conversion operator declaration introduces a ***user-defined conversion*** ([§10.5](conversions.md#105-user-defined-conversions)), which augments the pre-defined implicit and explicit conversions.
 
@@ -5588,7 +5592,7 @@ The signature of a conversion operator consists of the source type and the targe
 
 The following rules apply to static increment operator declarations, where `T` denotes the instance type of the class or struct that contains the operator declaration:
 
-- *operator_declaration* shall include a `static` modifier and shall not include an `override` modifier.
+- *operator_declaration* shall include a `static` modifier.
 - An operator shall take a single parameter of type `T` or `T?` and shall return that same type or a type derived from it.
 
 The signature of a static increment operator consists of the operator tokens ('checked'? `++`, 'checked'? `--`) and the type of the single parameter. The return type is not part of a static increment operator’s signature, nor is the name of the parameter.
@@ -5627,8 +5631,6 @@ The purpose of the method is to adjust the value of the instance to the result o
 >
 > *end example*
 
-An instance increment operator can override an operator with the same signature declared in a base class.
-
 ### §compound-assignment-operators Compound assignment operators
 
 The following rules apply to compound assignment operator declarations:
@@ -5663,8 +5665,6 @@ A checked-operator declaration requires a pair-wise declaration of a regular ope
 > ```
 >
 > *end example*
-
-A compound assignment operator can override an operator with the same signature declared in a base class.
 
 ## 15.11 Instance constructors
 
