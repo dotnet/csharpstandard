@@ -3463,7 +3463,7 @@ The implementing declaration for a required partial method may be an external me
 
 ### 15.6.10 Extension methods
 
-[There are two ways to declare an extension method. The original approach is described in this subclause. The newer alternate approach is described in §Extension-methods.]
+There are two ways to declare an extension method. One approach, applicable for methods, is described in this subclause. The alternative approach is described in §Extension-methods.
 
 When the first parameter of a method includes the `this` modifier, and that method is not declared inside an extension block (§Extension-members), that method is said to be an ***extension method***. Extension methods shall only be declared in non-generic, non-nested static classes. The first parameter of an extension method is restricted, as follows:
 
@@ -5275,6 +5275,8 @@ Only a defining partial indexer participates in lookup.
 
 An ***operator*** is a member that defines the meaning of an expression operator that can be applied to instances of the class. Operators are declared using *operator_declaration*s:
 
+For an operator declared in an extension block, the rules in this subclause are adapted as specified in §Extension-operators.
+
 ```ANTLR
 operator_declaration
     : attributes? operator_modifier+ operator_declarator operator_body
@@ -6256,7 +6258,7 @@ For a discussion of the behavior when an exception is thrown from a finalizer, s
 
 ### §Extension-general General
 
-An *extension_declaration* allow members to be added to an existing type without modifying that type’s original source code. An *extension_declaration* shall only be declared in a non-generic, non-nested static class.
+An *extension_declaration* allows members to be added to an existing type without modifying that type’s original source code. An *extension_declaration* shall only be declared in a non-generic, non-nested static class.
 
 ```ANTLR
 extension_declaration
@@ -6321,7 +6323,7 @@ The type parameters and extension receiver parameter of an extension declaration
 
 It is not an error for the members themselves to have the same name as the type parameters or extension receiver parameter of the enclosing extension declaration. Member names are not directly found in a simple name lookup from within the extension declaration; lookup will thus find the type parameter or extension receiver parameter of that name, rather than the member.
 
-Extension members give rise to static methods being declared directly on the enclosing static class, and those can be found via simple name lookup; however, an extension declaration type parameter or extension receiver parameter of the same name will be found first.
+Extension members give rise to static implementation methods declared directly on the enclosing static class (§Extension-implementation-methods). Those methods can be found via simple name lookup; however, an extension declaration type parameter or extension receiver parameter of the same name will be found first.
 
 New-style extension methods can coexist with original-style ones and non-extension static members.
 
@@ -6329,19 +6331,17 @@ An extension declaration is anonymous, and provides an extension receiver specif
 
 The type in the extension receiver specification is referred to as the ***extension receiver type*** and the parameter name, if present, is referred to as the ***extension receiver parameter***.
 
-If the extension receiver parameter is named, the extension receiver type shall not be static. If the extension receiver parameter is unnamed, it shall not have any modifiers, and it may only have the refness modifiers listed below, and `scoped`, otherwise. The extension receiver parameter has the same restrictions as the first parameter of an original-style extension method.
+A named extension receiver parameter shall have a type permitted for the first parameter of an original-style extension method ([§15.6.10](classes.md#15610-extension-methods)). Its permitted modifiers are `ref`, `ref readonly`, `in`, and `scoped`, subject to the parameter rules in [§15.6.2](classes.md#1562-method-parameters). An unnamed extension receiver parameter shall have no modifiers; its type may be a static class.
 
 An `EnumeratorCancellationAttribute` on an extension receiver parameter is ignored.
 
 Extension member declarations are syntactically identical to corresponding instance and static members in class and struct declarations (with the exception of constructors). Instance members refer to the extension receiver via the extension receiver parameter name.
 
-It is an error to specify an instance extension member if the enclosing extension declaration does not specify an extension receiver parameter.
+An instance extension member shall be declared in an extension block with a named receiver parameter.
 
 It is an error to specify the following modifiers on a member of an extension declaration: `abstract`, `virtual`, `override`, `new`, `sealed`, `partial`, and `protected` (and related accessibility modifiers).
 
 It is an error to specify the `readonly` modifier on a member of an extension declaration.
-
-The instance members are disallowed if the extension receiver parameter is unnamed.
 
 All members shall have names that differ from the name of the static enclosing class and the name of the extended type if it has one.
 
@@ -6351,27 +6351,60 @@ By default the extension receiver is passed to instance extension members by val
 
 Extension receiver types can be, or contain, nullable reference types, and extension receiver specifications that are in the form of parameters may specify attributes.
 
+The extension receiver type shall be at least as accessible as each extension member ([§7.4.5](basic-concepts.md#745-accessibility-constraints)). For this purpose, the accessibility domain of an extension member is determined relative to its enclosing static class. This requirement applies to both instance and static extension members.
+
 For each non-method extension member, all the type parameters of its extension block shall be used in the combined set of parameters from the extension and the member.
 
-Within a given enclosing static class, the set of extension member declarations with the same extension receiver type modulo identity conversion and type parameter name substitution) are treated as a single declaration space similar to the members within a class or struct declaration, and are subject to the same rules about uniqueness ([§15.3](classes.md#153-class-members)).
+Within a given enclosing static class, extension blocks form a single declaration space when they have the same number of type parameters, identity-convertible receiver types after substituting corresponding type parameters, and the same constraints on corresponding type parameters after that substitution. For this comparison, constraint order, attributes, type parameter and receiver parameter names, receiver parameter modifiers, tuple element names, nullable annotations, and `notnull` constraints are ignored. Other constraints, including `class`, `struct`, `unmanaged`, `new()`, type constraints, and `allows ref struct`, participate in the comparison. Members in that declaration space are subject to the uniqueness rules for members of a class or struct ([§15.3](classes.md#153-class-members)).
 
 The application of this uniqueness rule includes original extension methods within the same static class. For the purposes of comparison with methods within extension declarations, the `this` parameter is treated as an extension receiver specification along with any type parameters mentioned in that extension receiver type, and the remaining type parameters and method parameters are used for the method signature.
 
-When an extension member lookup is attempted, all extension declarations within static classes that are `using`-imported contribute their members as candidates, regardless of extension receiver type. Only as part of resolution are candidates with incompatible extension receiver types discarded.
+Independently of these declaration spaces, implementation methods (§Extension-implementation-methods) are subject to the uniqueness rules for members of the enclosing static class.
 
-A full generic type inference is attempted between the type of the arguments (including the actual extension receiver) and any type parameters (combining those in the extension declaration and in the extension member declaration).
+Extension members are available through the enclosing-namespace search, namespace imports, and static imports of their enclosing static classes, as specified in §Extension-member-lookup. Namespace imports include *using_namespace_directive*s and *global_using_namespace_directive*s; static imports include *using_static_directive*s and *global_using_static_directive*s.
 
-When explicit type arguments are provided, they are used to substitute the type parameters of the extension declaration and the extension member declaration.
+Extension members are subject to overload resolution prioritization ([§23.5.15](attributes.md#23515-the-overloadresolutionpriority-attribute)). The enclosing static class is considered to be the “containing type” considered by prioritization rules. Any `OverloadResolutionPriority` attribute present on an extension property applies to that property's accessors, so that the prioritization is respected when those accessors are used via disambiguation syntax.
 
-Static extension methods are resolved like instance extension methods.
+### §Extension-implementation-methods Implementation methods
 
-Extension properties are resolved like extension methods, with a single parameter (the extension receiver parameter) and a single argument (the actual extension receiver value).
+Each method, operator, and property accessor declared in an extension block has a corresponding ***implementation method*** declared directly in the enclosing static class. The implementation method is static and has the accessibility, attributes, return type, and return refness of the corresponding method, operator, or accessor. Its body and other applicable modifiers are those of the corresponding declaration. Its type parameters and constraints are those of the extension block followed by those of the method, in declaration order, with their attributes preserved. References to these type parameters in its signature and constraints refer to the corresponding implementation method type parameters.
 
-A *using_static_directive* ([§14.6.4]( namespaces.md#1464-using-static-directives)) makes members of extension blocks in the type declaration available for extension access.
+For an instance extension member, the first parameter of its implementation method is the extension receiver parameter, with its type, name, attributes, and modifiers preserved. The remaining parameters are those of the corresponding method or accessor, in declaration order. For a static extension member, the implementation method has only the parameters of the corresponding method or accessor.
 
-Extension members are subject to overload resolution prioritization ([§23.5.15](attributes.md#23515-the-overloadresolutionpriority-attribute)). The enclosing static class is considered to be the “containing type” consider by prioritization rules. Any `OverloadResolutionPriority` attribute present on an extension property applies to that property's accessors, so that the prioritization is respected when those accessors are used via disambiguation syntax.
+An ordinary method's implementation method has the same name as that method. The implementation of an instance ordinary method is an original-style extension method, with the receiver as its `this` parameter. The names of a property's getter and setter implementation methods are formed by prefixing the property name with `get_` and `set_`, respectively. The getter returns the property type, with the property's return refness. The setter returns `void` and has a final value parameter of the property type.
 
-For an extension member declared inside a namespace to be accessed from outside that namespace, that namespace needs to be the imported via a *global_using_static_directive* or *using_static_directive*.
+The name of an operator's implementation method is determined as follows:
+
+- For a static operator, the name is specified by the table in [§15.3.10.6](classes.md#153106-method-names-reserved-for-operators), according to the operator token, its arity, and the presence of the `checked` modifier.
+- For an instance increment or decrement operator, the name is that of the corresponding static operator, followed by `Assignment`.
+- For an instance compound assignment operator `op=`, the name is that of the corresponding static binary operator `op`, followed by `Assignment`. For `*=`, `Multiply` is replaced by `Multiplication` before appending `Assignment`.
+
+For instance operators, the presence of the `checked` modifier likewise selects the checked static operator name. For example, the implementation methods for `operator checked +`, instance `operator checked ++`, and `operator checked *=` are named `op_CheckedAddition`, `op_CheckedIncrementAssignment`, and `op_CheckedMultiplicationAssignment`, respectively.
+
+Implementation methods are available to ordinary member lookup and invocation on the enclosing static class, including calls to property accessor implementation methods. Static imports treat them as ordinary static methods, except that original-style extension methods are available only for extension access ([§14.6.4](namespaces.md#1464-using-static-directives)). The representation of extension blocks in metadata, apart from this implementation method surface, is implementation-defined.
+
+### §Extension-member-lookup Extension member lookup
+
+Extension member lookup is used by member access ([§12.8.7](expressions.md#1287-member-access)), invocation ([§12.8.10.3](expressions.md#128103-extension-method-invocations)), and the pattern-based constructs that specify extension lookup. It considers original-style extension methods and members of extension blocks together. A member of an extension block and its corresponding implementation method are considered only once, as the member of the extension block.
+
+The receiver is either an expression for instance extension access or a type other than a type parameter for static extension access. A receiver expression of compile-time type `dynamic` does not participate in extension lookup.
+
+The search starts with the closest enclosing namespace declaration, continues with each enclosing namespace declaration, and ends with the containing compilation unit. At each namespace declaration or compilation unit, the following sets of containing static classes are searched in order:
+
+1. Non-generic, non-nested static classes declared directly in that namespace or compilation unit.
+1. Classes imported by *using_static_directive*s, together with non-generic, non-nested static classes declared directly in namespaces imported by *using_namespace_directive*s. At the compilation unit, this set also includes classes imported by *global_using_static_directive*s and classes declared directly in namespaces imported by *global_using_namespace_directive*s in the program.
+
+Each such set contributes all accessible extension members with the requested name and appropriate instance or static form. Explicit type arguments apply to the combined type parameter list of the extension block followed by the method; with an explicit type argument list, candidates are methods with the corresponding combined arity. An invocation considers methods and properties whose types are invocable ([§12.8.10.1](expressions.md#128101-general)); a construct that specifically requires a method considers only methods.
+
+For an instance method invocation, applicability and overload resolution use the signature of the corresponding implementation method, with the receiver preceding the supplied arguments. Type inference ([§12.6.3](expressions.md#1263-type-inference)) is performed once over this complete argument list and the combined type parameter list. Original-style methods use the same process. An implicit identity, reference, or boxing conversion shall exist from the receiver to the receiver parameter type.
+
+For a static extension method, the same process includes an additional first parameter of the extension receiver type and a first argument represented solely by the actual receiver type. These are used for type inference, applicability, and comparison of candidates, but are not part of the implementation method's parameter list. Receiver parameter modifiers and the value category of a receiver expression do not participate in static extension lookup. The receiver types shall admit an implicit identity, reference, or boxing conversion.
+
+For an extension property, applicability and comparison of candidates use only the receiver parameter and receiver argument, with the same instance or static receiver rules as for methods. Explicit type arguments are not permitted. The existence and accessibility of the required accessor are checked on the selected property, as for an ordinary property access. When a method group is accessed without invocation arguments, receiver compatibility is determined before applying the rules for the context in which the method group is used.
+
+The search stops at the first set containing any applicable members, even if those members are ambiguous. If that set contains both applicable methods and applicable properties, a compile-time error occurs. If only methods remain and no argument list is supplied by the invocation or method group context, the result is a method group containing those methods. Otherwise, overload resolution ([§12.6.4](expressions.md#1264-overload-resolution)), including overload resolution prioritization, selects the best member of the remaining kind. If no applicable member is found, or no unique best member can be selected where one is required, a compile-time error occurs.
+
+The selected method is invoked through its implementation method. A selected extension property is classified as a property access of the property's type. Its accessors are invoked through their implementation methods, with an instance receiver evaluated once for the access and passed as the first argument. A null receiver is passed to the implementation method without an implicit null check.
 
 ### §Extension-methods Extension methods
 
@@ -6445,7 +6478,7 @@ An original-style extension method can be rewritten in the new style.
 >
 > *end example*
 
-An extension property may not have an `init` accessor.
+An extension property shall have an expression body, or accessors with block or expression bodies, except that an `extern` accessor has a semicolon body. Its accessors shall be `get` or `set` accessors. An extension property has no synthesized backing field and shall have no property initializer.
 
 ### §Extension-operators Extension operators
 
@@ -6466,30 +6499,30 @@ An extension property may not have an `init` accessor.
 >
 > *end example*
 
-Although an extension operator has explicit operand types, those types still need to be declared within the operator declaration. (This allows type parameters to be declared and inferred, and is analogous to how a regular user-defined operator must be declared within one of its operand types.)
+An extension operator shall be a unary, binary, or instance compound assignment operator. Its declaration is subject to the rules for the corresponding operator in [§15.10](classes.md#1510-operators), with references to the containing type replaced by the extension receiver type. The following operand and pairing rules apply in place of the corresponding containing-type requirements. The rules for lifted operators ([§12.4.8](expressions.md#1248-lifted-operators)) apply to extension operators.
 
 A static extension operator for the extended type `T` shall take at least one parameter of type `S`, where `S` and `T` are identity convertible. Note that unlike for regular user-defined operators, `Nullable<T>` is not a valid type for `S`.
 
-For operators that require pair-wise declaration, the two declarations may occur in separate extension blocks for extended types `S` and `T`, respectively, as long as `S` and `T` are identity convertible and the extension blocks occur in the same static class.
+For operators that require pair-wise declaration, including corresponding checked and regular operators, the two declarations may occur in separate extension blocks for extended types `S` and `T`, respectively, as long as `S` and `T` are identity convertible after substituting corresponding type parameters and the extension blocks occur in the same static class.
 
 Instance compound assignment and increment operators are supposed to mutate the instance.
 Therefore, the following restrictions are applied for such extension operators:
 
 - The receiver type shall be either a reference type or a value type. (It cannot be an unconstrained type parameter.)
-- If the receiver type is a value type, the receiver parameter shall be a 'ref' parameter.
+- If the receiver type is a value type, the receiver parameter shall be a `ref` parameter.
 - If the receiver type is a reference type, the receiver parameter shall be a value parameter.
 
-Like other extension members, extension operators are only considered if no applicable predefined or non-extension user-defined operators were found. The search then proceeds outwards scope by scope, starting with the innermost namespace within which the operator application occurs, until at least one applicable extension operator declaration is found. For compound assignment operators, this involves looking for first user-defined compound assignment operators and then, if none are found, non-assignment operators, before moving on to the next scope.
+When ordinary operator resolution ([§12.4.4](expressions.md#1244-unary-operator-overload-resolution), [§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) finds no applicable predefined or non-extension user-defined operator, extension operator lookup is performed. It searches the sets of containing static classes in the order specified in §Extension-member-lookup. At each set, compound assignment first considers instance compound assignment operators and then, if none are applicable, the corresponding non-assignment operators. Increment and decrement first consider instance operators in contexts that permit the corresponding ordinary instance operator, and then static operators; in other contexts, only static operators are considered.
 
 At each scope, overload resolution works the same as other extension members:
 
-- The set of operator declarations for the given name (i.e., operator) is determined
-- Type inference is attempted for each, based on operand expressions
-- Declarations that fail type inference are removed
-- Declarations that are not applicable to the operands are removed
-- If there are no remaining candidates, proceed to the enclosing scope (or, if looking for compound-assignment operators, the corresponding simple operator)
-- Applying overload resolution between the candidate, select the unique best candidate, if it exists
-- If no unique best candidate can be found, overload resolution fails with an ambiguity error.
+- The set of accessible operator declarations for the requested operator is determined, including their lifted forms.
+- Type inference is attempted for each declaration, based on the operand expressions.
+- Declarations that fail type inference or are not applicable to the operands are removed.
+- If any candidates remain, overload resolution selects the unique best candidate. If no unique best candidate exists, a compile-time error occurs.
+- Otherwise, the search continues with the next set (or, for compound assignment, the corresponding simple operator before the next set).
+
+The selected extension operator is invoked through its implementation method (§Extension-implementation-methods).
 
 The following restrictions are used for extension operators: When the operands of `&&` or `||` are of types that declare an applicable user-defined extension `operator &` or extension `operator |`, both of the following shall be true:
 
