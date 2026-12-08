@@ -3758,7 +3758,11 @@ The use of *accessor_modifier*s is governed by the following restrictions:
   - If the property or indexer has a declared accessibility of `private protected`, the accessibility declared by *accessor_modifier* shall be `private`.
   - If the property or indexer has a declared accessibility of `private`, no *accessor_modifier* may be used.
 
-For `abstract` and `extern` non-ref-valued properties, any *accessor_body* for each accessor specified is simply a semicolon. A non-abstract, non-extern property, but not an indexer, may also have the *accessor_body* for all accessors specified be a semicolon (such an accessor is called an ***auto accessor***), in which case it is an ***automatically implemented property*** ([§15.7.4](classes.md#1574-automatically-implemented-properties)). An automatically implemented property shall have at least a get accessor. For the accessors of any other non-abstract, non-extern property, the *accessor_body* is either:
+For `abstract` and `extern` non-ref-valued properties, any *accessor_body* for each accessor specified is simply a semicolon.
+
+For a non-abstract, non-extern, non-ref-valued property other than a defining partial property declaration ([§15.7.7](classes.md#1577-partial-properties)), an accessor whose *accessor_body* is a semicolon is an ***automatically implemented accessor*** (or ***auto accessor***). An auto get accessor reads the backing field (§field-backed-property), and an auto set or init accessor assigns its `value` parameter to that field. Such a property may combine auto accessors with full accessors. A property with an auto set or init accessor shall also have a get accessor. Indexers do not have auto accessors.
+
+For a non-abstract, non-extern property, an *accessor_body* may instead be:
 
 - a *block* that specifies the statements to be executed when the corresponding accessor is invoked; or
 - an expression body, which consists of `=>` followed by an *expression* and a semicolon, and denotes a single expression to be executed when the corresponding accessor is invoked.
@@ -3780,6 +3784,7 @@ A get accessor for a ref-valued property corresponds to a parameterless method w
 
 > *Example*: The following example illustrates a ref-valued property as the target of an assignment:
 >
+> <!-- Example: {template:"standalone-console", name:"FieldKeywordRefPropertyControl", expectedOutput:["10","20"]} -->
 > ```csharp
 > class Program
 > {
@@ -4090,6 +4095,8 @@ Properties can be used to delay initialization of a resource until the moment it
 
 A set accessor is permitted in a readonly context for a property that uses `field`.
 
+> *Example*:
+>
 > <!-- Example: {template:"standalone-lib-without-using", name:"ReadOnlyWithSet", expectedWarnings:["CS9266","CS9266"]} -->
 > ```csharp
 > readonly struct S1
@@ -4292,11 +4299,9 @@ Init accessors—both auto- and full ([§15.7.3.1](classes.md#15731-general))—
 
 ### 15.7.4 Automatically implemented properties
 
-An ***automatically implemented property*** (or auto-property for short), is a non-abstract, non-extern, non-partial, non-ref-valued property. An auto-property shall have a get accessor and may optionally have a set or init accessor all of which shall be auto accessors ([§15.7.3.1](classes.md#15731-general)).
+An ***automatically implemented property*** (or ***auto-property*** for short) is a non-abstract, non-extern, non-partial, non-ref-valued property with only auto accessors ([§15.7.3.1](classes.md#15731-general)). An auto-property shall have a get accessor and may optionally have a set or init accessor.
 
-When a property is specified as an automatically implemented property, a hidden backing field (§field-backed-property) is automatically available for the property, and the accessors are implemented to read from and write to that backing field. The hidden backing field is inaccessible; it can be read and written only through the automatically implemented property accessors, even within the containing type. If the auto-property has no set or init accessor, the backing field is considered `readonly` ([§15.5.3](classes.md#1553-readonly-fields)). Just like a `readonly` field, a read-only auto-property may also be assigned to in the body of a constructor of the enclosing class. Such an assignment assigns directly to the read-only backing field of the property. If the auto-property has an init accessor, the backing field may be assigned to during the construction phase of an object ([§15.7.3.3](classes.md#15733-init-accessors)).
-
-An auto-property may optionally have a *property_initializer*, which is applied directly to the backing field as a *variable_initializer* ([§17.7](arrays.md#177-array-initializers)).
+An auto-property is a field-backed property (§field-backed-property). Its backing field is accessed through its auto accessors.
 
 > *Example*:
 >
@@ -4371,32 +4376,43 @@ An auto-property may optionally have a *property_initializer*, which is applied 
 
 An implementation shall provide a backing field for a property when:
 
-- That property is an auto-property ([§15.7.4](classes.md#1574-automatically-implemented-properties)), or
-- Any of its accessor bodies contains the contextual keyword `field`.
+- The property has an auto accessor ([§15.7.3.1](classes.md#15731-general)); or
+- The property declaration contains a *field_expression* (§field-expression).
 
 Such a property is a ***field-backed property***.
 
-The backing field can be read and written through the automatically implemented property accessors or via `field`.
+The backing field is unnamed and has the same type and static or instance association as the property. It is accessed through auto accessors or *field_expression*s. A reference in an invocation omitted because of a conditional method attribute ([§23.5.3](attributes.md#2353-the-conditional-attribute)) still causes the backing field to be provided.
 
-While every auto-property is a field-backed property, not every field-backed property is an auto-property. Consider the following property declaration fragments:
+The backing field is `readonly` ([§15.5.3](classes.md#1553-readonly-fields)) when either of the following holds:
 
-```csharp
-P1 { get; set; }                 // field-backed and auto property, 2 auto accessors
-P2 { get => field; set => field = value; } // field-backed, 2 full accessors
-P3 { get { return field; } set { field = value; } } // field-backed, 2 full accessors
-P4 { get => field; set; }          // field-backed, 1 full accessor, 1 auto accessor
-P5 { get { return field; } set; }  // field-backed, 1 full accessor, 1 auto accessor
-P6 { get; set => field = value; }  // field-backed, 1 auto accessor, 1 full accessor
-P7 { get; set { field = value; } } // field-backed, 1 auto accessor, 1 full accessor
-```
+- The property is an auto-property with no set or init accessor.
+- The property is an instance property of a struct and the property or containing struct is declared `readonly`.
 
-`P2` and `P3` are equivalent and their (user-written) full accessors ([§15.7.3.1](classes.md#15731-general)) explicitly do what `P1`’s (implementation-generated) auto accessors do. (Of course, the full accessors could do more or different things!) However, because at least one accessor of `P2` and `P3` contains `field`, those are not auto-properties. And as `P1` has only auto-accessors, it’s an auto-property.
+Otherwise, the backing field is mutable. In particular, a full get accessor may modify its backing field subject to the ordinary field access rules.
 
-`P4` and `P5` are equivalent, as are `P6` and `P7`, but none of them are auto-properties.
+A *property_initializer* is applied directly to the backing field as a *variable_initializer* ([§17.7](arrays.md#177-array-initializers)), without invoking a set or init accessor.
 
-The backing field is read-only when the containing type is a struct and the property or containing type is declared `readonly`.
+A field-backed property with no set or init accessor may also be assigned to in a constructor of its containing type, under the same conditions as assignment to a `readonly` field ([§15.5.3](classes.md#1553-readonly-fields)). Such an assignment assigns directly to the backing field. When the property has a set or init accessor, assignment invokes that accessor under the usual property access rules, including virtual dispatch and the construction-phase restrictions on init accessors ([§15.7.3.3](classes.md#15733-init-accessors)).
 
-It is a compile-time error to declare a local constant or variable called `field` in a full accessor.
+The backing field of a struct property is subject to the same default-initialization and definite-assignment rules as an explicitly declared field ([§16.8.9](structs.md#1689-instance-constructors)).
+
+> *Example*: Each of the following properties is field-backed. Only `P1` is an auto-property. `P5` and `P7` require backing fields even though they contain no *field_expression*.
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"FieldBackedProperties", expectedWarnings:["CS9266","CS9266"]} -->
+> ```csharp
+> class C
+> {
+>     public int P1 { get; set; }
+>     public int P2 { get => field; set => field = value; }
+>     public int P3 { get { return field; } set { field = value; } }
+>     public int P4 { get => field; set; }
+>     public int P5 { get => 42; set; }
+>     public int P6 { get; set => field = value; }
+>     public int P7 { get; set { } }
+> }
+> ```
+>
+> *end example*
 
 The backing field may have field-targeted attributes applied directly to it via the property’s *property_declaration* ([§15.7.1](classes.md#1571-general)).
 
@@ -4542,7 +4558,9 @@ Abstract property declarations are only permitted in abstract classes ([§15.2.2
 
 For an override property `P` declared in an interface `I`, the overridden base property is determined by examining each direct or indirect base interface of `I`, collecting the set of interfaces declaring an accessible property which has the same name as `P`. If this set of interfaces has a *most derived type*, to which there is an identity or implicit reference conversion from every type in this set, and that type contains a unique such property declaration, then that is the overridden base property.
 
-The override declaration and the overridden base property are required to have the same declared accessibility. In other words, an override declaration shall not change the accessibility of the base property. However, if the overridden base property is protected internal and it is declared in a different assembly than the assembly containing the override declaration then the override declaration’s declared accessibility shall be protected. The overriding property’s type shall be at least as accessible as the overriding property. If the inherited property has only a single accessor (i.e., if the inherited property is read-only, init-only, or write-only), the overriding property shall include only that accessor. If the inherited property includes two accessors (i.e., if the inherited property is read-write or read-init), the overriding property can include either a single accessor or both accessors. There shall be an identity conversion or (if the inherited property is read-only and has a value return) an implicit reference conversion between the type of the overriding and the inherited property. For an override property declared in an interface, there shall also be an identity conversion or (if the inherited property is read-only and has a value return) an implicit reference conversion between the type of the overriding property and the type of every override of the overridden base property that is declared in a (direct or indirect) base interface of the overriding property.
+The override declaration and the overridden base property are required to have the same declared accessibility. In other words, an override declaration shall not change the accessibility of the base property. However, if the overridden base property is protected internal and it is declared in a different assembly than the assembly containing the override declaration then the override declaration’s declared accessibility shall be protected. The overriding property’s type shall be at least as accessible as the overriding property. If the inherited property has only a single accessor (i.e., if the inherited property is read-only, init-only, or write-only), the overriding property shall include only that accessor. If the inherited property includes two accessors (i.e., if the inherited property is read-write or read-init), a field-backed overriding property (§field-backed-property) shall include both accessors; any other overriding property can include either a single accessor or both accessors. There shall be an identity conversion or (if the inherited property is read-only and has a value return) an implicit reference conversion between the type of the overriding and the inherited property. For an override property declared in an interface, there shall also be an identity conversion or (if the inherited property is read-only and has a value return) an implicit reference conversion between the type of the overriding property and the type of every override of the overridden base property that is declared in a (direct or indirect) base interface of the overriding property.
+
+The backing field of an overriding property is distinct from any backing field of the inherited property.
 
 > *Note*: The accessibility constraint on the overriding property’s type permits an override property in a `private` class to have a `private` property type. However, it requires a `public` override property in a `public` type to have a `public` property type. *end note*
 
@@ -4668,9 +4686,9 @@ When a *property_declaration* includes `partial`, that property is said to be a 
 
 Partial properties may be defined in one part of a type declaration and implemented in another, or be defined and implemented in the same part.
 
-There are two kinds of partial property declarations: If the property’s accessors are auto accessors ([§15.7.3.1](classes.md#15731-general)) and the property has no `extern` modifier, the declaration is said to be a ***defining partial property declaration***. Otherwise, the declaration is said to be an ***implementing partial property declaration***.
+There are two kinds of partial property declarations: If every accessor has a semicolon body and the property has no `extern` modifier, the declaration is said to be a ***defining partial property declaration***. Otherwise, the declaration is said to be an ***implementing partial property declaration***.
 
-*Note*: As the syntactic form of a property with auto accessors is reserved for a defining partial declaration, a partial property cannot be automatically implemented ([§15.7.4](classes.md#1574-automatically-implemented-properties)). *end note*
+*Note*: As the syntactic form of a property with only semicolon accessor bodies is reserved for a defining partial declaration, a partial property cannot be automatically implemented ([§15.7.4](classes.md#1574-automatically-implemented-properties)). Its implementing declaration may combine auto and full accessors. *end note*
 
 Partial properties are useful for allowing one part of a type declaration to customize the behavior of another part, e.g., one that is generated by a tool.
 
