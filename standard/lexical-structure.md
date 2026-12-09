@@ -1878,4 +1878,4 @@ PP_IgnoredToken
     ;
 ```
 
-Ignored directives shall occur before the first *token* in a *compilation_unit*.
+Ignored directives shall occur either in conditional sections that are skipped ([§6.5.5](lexical-structure.md#655-conditional-compilation-directives)) or before both the first *token* and the first `#if` directive in a *compilation_unit*.
