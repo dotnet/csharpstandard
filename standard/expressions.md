@@ -1900,7 +1900,7 @@ simple_name
     ;
 ```
 
-A *simple_name* can be of the form `I` or `I<A₁, ..., Aₑ>`, where `I` is a single identifier and `I<A₁, ..., Aₑ>` is an optional *type_argument_list*. When no *type_argument_list* is specified, consider `e` to be zero. The presence of *generic_dimension_specifier* allows names like `X<>` or `X<,>` to be considered simple names.
+A *simple_name* consists of an identifier `I`, optionally followed by a *type_argument_list* or a *generic_dimension_specifier*. Let `e` be the number of type arguments in the *type_argument_list*, or one more than the number of commas in the *generic_dimension_specifier*, or zero if neither is present. For a *simple_name* within a *nameof_expression*, the additional lookup rules in [§12.8.23](expressions.md#12823-the-nameof-operator) apply.
 
 For the namespace lookup steps in this subclause and [§7.7.1](basic-concepts.md#771-general), let *D* be the set of directives considered at namespace `N`. If `N` is the global namespace, *D* consists of the *extern_alias_directive*s and *using_directive*s in the containing compilation unit, together with the *global_using_directive*s in all compilation units in the program. Otherwise, *D* consists of the *extern_alias_directive*s and *using_directive*s in the enclosing namespace declaration for `N`, if any. Only directives whose scope includes the location of the name being resolved are considered. The exclusions when resolving directive targets are specified in [§14.5](namespaces.md#145-global-using-directives) and [§14.6](namespaces.md#146-using-directives).
 
@@ -1917,7 +1917,7 @@ The *simple_name* is evaluated and classified as follows:
   - Otherwise, if a member lookup ([§12.5](expressions.md#125-member-lookup)) of `I` in `T` with `e` type arguments produces a match:
     - If `T` is the instance type of the immediately enclosing class or struct type and the lookup identifies one or more methods, the result is a method group with an associated instance expression of `this`. If a type argument list was specified, it is used in calling a generic method ([§12.8.10.2](expressions.md#128102-method-invocations)).
     - Otherwise, if `T` is the instance type of the immediately enclosing class or struct type, if the lookup identifies an instance member, and if the reference occurs within the *block* of an instance constructor, an instance method, an instance accessor ([§12.2.1](expressions.md#1221-general)), or a finalizer ([§15.13](classes.md#1513-finalizers)), the result is the same as a member access ([§12.8.7](expressions.md#1287-member-access)) of the form `this.I`. This can only happen when `e` is zero.
-    - Otherwise, the result is the same as a member access ([§12.8.7](expressions.md#1287-member-access)) of the form `T.I` or `T.I<A₁, ..., Aₑ>`.
+    - Otherwise, the result is the same as a member access ([§12.8.7](expressions.md#1287-member-access)) of the form `T.I`, followed by the same *type_argument_list* or *generic_dimension_specifier*, if any, as the *simple_name*.
   - Otherwise, if the declaration of `T` includes a primary constructor parameter `I`, the result is the primary constructor parameter `I`.
 - Otherwise, for each namespace `N`, starting with the namespace in which the *simple_name* occurs, continuing with each enclosing namespace (if any), and ending with the global namespace, the following steps are evaluated until an entity is located:
   - If `N` is the global namespace, the current *compilation_unit* contains top-level statements ([§7.1.3](basic-concepts.md#713-using-top-level-statements)) and a declaration for *simple_name* occurs directly within the *method_body* ([§15.6.1](classes.md#1561-general)) of the generated entry-point method ([§7.1.3](basic-concepts.md#713-using-top-level-statements)), then:
@@ -4071,11 +4071,15 @@ named_entity_target
 
 Because `nameof` is not a keyword, a *nameof_expression* is always syntactically ambiguous with an invocation of the simple name `nameof`. For compatibility reasons, if a name lookup ([§12.8.4](expressions.md#1284-simple-names)) of the name `nameof` succeeds, the expression is treated as an *invocation_expression* — regardless of whether the invocation is valid. Otherwise it is a *nameof_expression*.
 
-Simple name and member access lookups are performed on the *named_entity* at compile time, following the rules described in [§12.8.4](expressions.md#1284-simple-names) and [§12.8.7](expressions.md#1287-member-access). However, where the lookup described in [§12.8.4](expressions.md#1284-simple-names) and [§12.8.7](expressions.md#1287-member-access) results in an error because an instance member was found in a static context, a *nameof_expression* produces no such error.
+Each segment of the *named_entity* is resolved at compile time using simple name lookup ([§12.8.4](expressions.md#1284-simple-names)), member access lookup ([§12.8.7](expressions.md#1287-member-access)), or qualified alias member lookup ([§14.9](namespaces.md#149-qualified-alias-member)), as appropriate, with the following additional rules:
+
+- A segment with a *generic_dimension_specifier* is looked up with the arity determined in [§12.8.4](expressions.md#1284-simple-names) and shall identify a generic type with that number of type parameters. Where the lookup rules would construct a type with the given type arguments, such a segment instead refers to the unbound generic type identified by lookup.
+- Subsequent member lookup uses the declared type parameters, including their constraints, in place of the type arguments omitted by each *generic_dimension_specifier*. Explicitly supplied type arguments for other segments retain their specified meanings. Accessibility is checked at the location of the *nameof_expression*.
+- Where lookup results in an error because an instance member was found in a static context, a *nameof_expression* produces no such error.
 
 It is a compile-time error for a *named_entity* designating a method group to have a *type_argument_list*. It is a compile time error for a *named_entity_target* to have the type `dynamic`.
 
-A *nameof_expression* is a constant expression of type `string`, and has no effect at runtime. Specifically, its *named_entity* is not evaluated, and is ignored for the purposes of definite assignment analysis ([§9.4.4.22](variables.md#94422-general-rules-for-simple-expressions)). Its value is the last identifier of the *named_entity* before the optional final *type_argument_list*, transformed in the following way:
+A *nameof_expression* is a constant expression of type `string`, and has no effect at runtime. Specifically, its *named_entity* is not evaluated, and is ignored for the purposes of definite assignment analysis ([§9.4.4.22](variables.md#94422-general-rules-for-simple-expressions)). Its value is the last identifier of the *named_entity* before the optional final *type_argument_list* or *generic_dimension_specifier*, transformed in the following way:
 
 - The prefix “`@`”, if used, is removed.
 - Each *unicode_escape_sequence* is transformed into its corresponding Unicode character.
@@ -4106,7 +4110,7 @@ These are the same transformations applied in [§6.4.3](lexical-structure.md#643
 >         string n9 = nameof(Program.InstanceMethod);      // "InstanceMethod"
 >         string n10 = nameof(Program.GenericMethod);      // "GenericMethod"
 >         string n11 = nameof(Program.NestedClass);        // "NestedClass"
->         string x1 = nameof(List<>);                      // "List">
+>         string x1 = nameof(List<>);                      // "List"
 >
 >         // Invalid
 >         // string x2 = nameof(List<T>);           // T is not in scope
@@ -4131,8 +4135,6 @@ These are the same transformations applied in [§6.4.3](lexical-structure.md#643
 >
 > Potentially surprising parts of this example are the resolution of `nameof(System.Collections.Generic)` to just “Generic” instead of the full namespace, and of `nameof(TestAlias)` to “TestAlias” rather than “String”.
 > *end example*
-
-Member lookup on an unbound type expression within a `nameof` is performed the same way as for a `this` expression within that type declaration (modulo performing accessibility checks at the call site). In other words, lookup off of `List<>` in `nameof(List<>…)` works the same as lookup off of `this` within the `class List<T>` type itself.
 
 ### 12.8.24 Anonymous method expressions
 
