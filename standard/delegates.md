@@ -46,7 +46,7 @@ The `public`, `protected`, `internal`, and `private` modifiers control the acces
 
 The modifier `file` has the same meaning as that for a class declaration ([§15.2.2](classes.md#1522-class-modifiers)).
 
-The file-local type restrictions ([§15.2.2.1](classes.md#15221-general)) apply to the delegate's parameter types, return type, and type parameter constraints.
+The file-local type restrictions ([§15.2.2.1](classes.md#15221-general)) apply to the delegate’s parameter types, return type, and type parameter constraints.
 
 The delegate’s type name is *identifier*.
 
