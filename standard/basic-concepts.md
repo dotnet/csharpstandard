@@ -146,7 +146,8 @@ A declaration defines a name in the ***declaration space*** to which the declara
     > *Note*: However, these declarations could introduce ambiguities if included in the same application. *end note*
 - Two or more methods with the same name but distinct signatures are allowed in the same declaration space ([§7.5](basic-concepts.md#75-signatures-and-overloading)).
 - Two or more type declarations with the same name but distinct numbers of type parameters are allowed in the same declaration space ([§7.7.2](basic-concepts.md#772-unqualified-names)).
-- Two or more type declarations with the partial modifier in the same declaration space may share the same name, same number of type parameters and same classification (class, record class, struct, record struct, or interface). The keywords `record` and `record class` specify the same classification. In this case, the type declarations contribute to a single type and are themselves aggregated to form a single declaration space ([§15.2.7](classes.md#1527-partial-type-declarations)).
+- A file-local type ([§15.2.2.1](classes.md#15221-general)) may share a name with a namespace or type declared entirely in other compilation units. Such entities are distinct.
+- Two or more type declarations with the partial modifier in the same declaration space may share the same name, same number of type parameters and same classification (class, record class, struct, record struct, or interface). The keywords `record` and `record class` specify the same classification. Such declarations are combined as specified in [§15.2.7](classes.md#1527-partial-type-declarations), sharing a declaration space for each resulting type.
 - A namespace declaration and a type declaration in the same declaration space can share the same name as long as the type declaration has at least one type parameter ([§7.7.2](basic-concepts.md#772-unqualified-names)).
 
 There are several different types of declaration spaces, as described in the following.
@@ -628,9 +629,9 @@ Methods, instance constructors, indexers, and operators are characterized by the
 - The signature of a method consists of the name of the method, the number of type parameters, and the type and parameter-passing mode of each of its parameters, considered in the order left to right. For these purposes, any type parameter of the method that occurs in the type of a parameter is identified not by its name, but by its ordinal position in the type parameter list of the method. The signature of a method specifically does not include the return type, parameter names, type parameter names, type parameter constraints, the `params`, `scoped`, or `this` parameter modifiers, nor whether parameters are required or optional.
 - The signature of an instance constructor consists of the type and parameter-passing mode of each of its parameters, considered in the order left to right. The signature of an instance constructor specifically does not include the `params` modifier that may be specified for the right-most parameter, nor whether parameters are required or optional.
 - The signature of an indexer consists of the type of each of its parameters, considered in the order left to right. The signature of an indexer specifically does not include the element type, or the `scoped` modifier, nor does it include the `params` modifier that may be specified for the right-most parameter, or the `scoped` modifier, nor whether parameters are required or optional.
-- The signature of an operator consists of the name of the operator and the type of each of its parameters, considered in the order left to right. The signature of an operator specifically does not include the result type or the `scoped` modifier.
-- The signature of a conversion operator consists of the source type and the target type. The implicit or explicit classification of a conversion operator is not part of the signature nor is the `scoped` modifier.
-- Two signatures of the same member kind (method, instance constructor, indexer or operator) are considered to be the *same signatures* if they have the same name, number of type parameters, number of parameters, and parameter-passing modes, and an identity conversion exists between the types of their corresponding parameters ([§10.2.2](conversions.md#1022-identity-conversion)).
+- The signature of an operator consists of the name of the operator, whether the operator is checked or regular ([§15.10.1](classes.md#15101-general)), and the type of each of its parameters, considered in the order left to right. The signature of an operator specifically does not include the result type or the `scoped` modifier.
+- The signature of a conversion operator consists of the source type, the target type, and whether the operator is checked or regular. The implicit or explicit classification of a conversion operator is not part of the signature nor is the `scoped` modifier.
+- Two signatures of the same member kind (method, instance constructor, indexer or operator) are considered to be the *same signatures* if they have the same name, number of type parameters, number of parameters, and parameter-passing modes, and an identity conversion exists between the types of their corresponding parameters ([§10.2.2](conversions.md#1022-identity-conversion)), and, for operators, both are checked or both are regular.
 
 Signatures are the enabling mechanism for ***overloading*** of members in classes, structs, and interfaces:
 
@@ -639,7 +640,9 @@ Signatures are the enabling mechanism for ***overloading*** of members in classe
 - Overloading of indexers permits a class, struct, or interface to declare multiple indexers, provided their signatures are unique within that class, struct, or interface.
 - Overloading of operators permits a class or struct to declare multiple operators with the same name, provided their signatures are unique within that class or struct.
 
-Although *parameter_mode_modifier*s are considered part of a signature, members declared in a single type cannot differ in signature solely by those modifiers. A compile-time error occurs if two members are declared in the same type with signatures that would be the same if all parameters in both methods with `out` or `in` modifiers were changed to `ref` modifiers. For other purposes of signature matching (e.g., hiding or overriding), *parameter_mode_modifier*s are considered part of the signature and do not match each other.
+Although *parameter_mode_modifier*s are considered part of a signature, members declared in a single type cannot differ in signature solely by those modifiers. A compile-time error occurs if two members are declared in the same type with signatures that would be the same if all parameters in both members with `out`, `in`, or `ref readonly` modifiers were changed to `ref` modifiers.
+
+For hiding, overriding, and interface implementation, corresponding `in` and `ref readonly` parameter modifiers match each other; a warning may be issued at the declaration that uses a different modifier from the inherited or implemented member. Other differing *parameter_mode_modifier*s do not match for these purposes. The defining and implementing declarations of a partial method shall have matching parameter modifiers ([§15.6.9](classes.md#1569-partial-methods)).
 
 > *Note*: This restriction is to allow C# programs to be easily translated to run on a platform that does not provide a way to define methods that differ solely in their *parameter_mode_modifier*s. *end note*
 
@@ -695,6 +698,7 @@ The ***scope*** of a name is the region of program text within which it is possi
 - The scope of a member declared by a *struct_member_declaration* ([§16.3](structs.md#163-struct-members)) is the *struct_body* in which the declaration occurs.
 - The scope of a member declared by an *enum_member_declaration* ([§20.4](enums.md#204-enum-members)) is the *enum_body* in which the declaration occurs.
 - The scope of a parameter declared in a *method_declaration* ([§15.6](classes.md#156-methods)) is the *method_body* or *ref_method_body* of that *method_declaration* and `nameof` expressions in an attribute on the method declaration or its parameters.
+- The scope of a parameter declared in a *delegate_declaration* is specified in [§21.2](delegates.md#212-delegate-declarations).
 - The scope of a parameter declared in an *indexer_declaration* ([§15.9](classes.md#159-indexers)) is the *indexer_body* of that *indexer_declaration*.
 - The scope of a parameter declared in an *operator_declaration* ([§15.10](classes.md#1510-operators)) is the *operator_body* of that *operator_declaration*.
 - The scope of a parameter declared in a *constructor_declaration* ([§15.11](classes.md#1511-instance-constructors)) is the *constructor_initializer* and *block* of that *constructor_declaration*.
@@ -948,6 +952,11 @@ A declaration of a new member hides an inherited member only within the scope of
 
 Several contexts in a C# program require a *namespace_name* or a *type_name* to be specified.
 
+Namespace and type name resolution, simple-name resolution ([§12.8.4](expressions.md#1284-simple-names)), member access ([§12.8.7](expressions.md#1287-member-access)), and qualified alias member resolution ([§14.9.1](namespaces.md#1491-general)) apply the following filtering rules. At each lookup step that considers namespace members or a set of imported members, candidates with the required name and number of type parameters are filtered before namespace or type selection and ambiguity checks:
+
+- A file-local type is a candidate only in the compilation unit in which it is declared.
+- If the candidate set includes a file-local type, only file-local types are retained.
+
 ```ANTLR
 namespace_name
     : namespace_or_type_name
@@ -1082,7 +1091,7 @@ Every namespace and type declaration has a ***fully qualified name,*** which uni
 - If `N` is a member of the global namespace, its fully qualified name is `N`.
 - Otherwise, its fully qualified name is `S.N`, where `S` is the fully qualified name of the namespace or type declaration in which `N` is declared.
 
-In other words, the fully qualified name of `N` is the complete hierarchical path of identifiers and *generic_dimension_specifier*s that lead to `N`, starting from the global namespace. Because every member of a namespace or type shall have a unique name, it follows that the fully qualified name of a namespace or type declaration is always unique. It is a compile-time error for the same fully qualified name to refer to two distinct entities. In particular:
+In other words, the fully qualified name of `N` is the complete hierarchical path of identifiers and *generic_dimension_specifier*s that lead to `N`, starting from the global namespace. Subject to the file-local type exception in [§7.2](basic-concepts.md#72-declarations), it is a compile-time error for the same fully qualified name to refer to two distinct entities. This exception also applies to types nested within those distinct types. In particular, for declarations to which the exception does not apply:
 
 - It is an error for both a namespace declaration and a type declaration to have the same fully qualified name.
 - It is an error for two different kinds of type declarations to have the same fully qualified name (for example, if both a struct and class declaration have the same fully qualified name).

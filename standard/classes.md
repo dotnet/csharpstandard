@@ -79,19 +79,35 @@ The `new` modifier is permitted on nested classes. It specifies that the class h
 
 The `public`, `protected`, `internal`, and `private` modifiers control the accessibility of the class. Depending on the context in which the class declaration occurs, some of these modifiers might not be permitted ([§7.4.2](basic-concepts.md#742-declared-accessibility)).
 
-It is a compile-time error for any of the `public`, `protected`, `internal`, and `private` modifiers to be combined with the `file` modifier.
+No declaration of a file-local type shall include an accessibility modifier.
 
 When a partial type declaration ([§15.2.7](classes.md#1527-partial-type-declarations)) includes an accessibility specification (via the `public`, `protected`, `internal`, and `private` modifiers), that specification shall agree with all other parts that include an accessibility specification. If no part of a partial type includes an accessibility specification, the type is given the appropriate default accessibility ([§7.4.2](basic-concepts.md#742-declared-accessibility)).
 
 The `abstract`, `sealed`, and `static` modifiers are discussed in the following subclauses.
 
-The `file` modifier specifies that the type being declared is local to its parent compilation unit. A compilation unit containing a `file`-modified type shall not also contain a type declaration having the same name but without the `file` modifier. (`file` is a contextual keyword ([§6.4.4](lexical-structure.md#644-keywords)) that has special meaning when used as a top-level type modifier.)
+The `file` modifier specifies that the type being declared is local to its parent compilation unit. Declaration identity and name conflicts for file-local types are specified in [§7.2](basic-concepts.md#72-declarations). (`file` is a contextual keyword ([§6.4.4](lexical-structure.md#644-keywords)) that has special meaning when used as a top-level type modifier.)
 
 The `file` modifier shall only appear in a type declaration for a top-level type.
 
 When a type declaration contains the `file` modifier, that type is said to be a ***file-local type***.
 
-The implementation shall guarantee that two type declarations are distinct at runtime when either both are file-local types with the same name declared in different compilation units, or one is a file-local type and the other is a non-file-local type with the same name.
+Distinct types under the rules of [§7.2](basic-concepts.md#72-declarations) shall be distinct at runtime, including file-local types with the same fully qualified name. The name and accessibility of a file-local type in metadata are implementation-defined.
+
+A type ***involves a file-local type*** if it is a file-local type, is nested in a type that involves a file-local type, or has any of the following that involves a file-local type:
+
+- An element type, for an array or pointer type.
+- An underlying type, for a nullable value type.
+- A type argument, for a constructed type.
+- An element type, for a tuple type.
+- A parameter or return type, for a function pointer type.
+
+For a type that is neither file-local nor nested within a file-local type, the following types shall not involve a file-local type:
+
+- Its direct base class, if it is a class, or its explicit base interfaces, if it is an interface.
+- The constraint types specified for its type parameters or for the type parameters of its members.
+- The types of constants, fields, properties, events, and indexers declared in it.
+- The parameter and return types of function members declared in it.
+- Its parameter and return types, if it is a delegate.
 
 A file-local class that is an attribute type may be used as an attribute within both file-local types and non-file-local types, just as if the attribute type were a non-file-local class.
 
@@ -223,9 +239,9 @@ interface_type_list
     ;
 ```
 
-*argument_list* corresponds to the base class’s positional member list *delimited_parameter_list*.
+The *argument_list* in a *base_argument_list* supplies arguments to a constructor of the direct base class, selected as specified in [§15.11.2](classes.md#15112-constructor-initializers). The base class need not have a primary constructor.
 
-A warning shall be produced for an in or by-value argument in a *base_argument_list* when all the following conditions are true:
+A warning may be produced for an `in` or by-value argument in a *base_argument_list* when all the following conditions are true:
 
 - The argument represents an implicit or explicit identity conversion of a primary constructor parameter ([§15.11.6](classes.md#15116-primary-constructors));
 - The argument is not part of an expanded params argument;
@@ -289,7 +305,7 @@ The direct base class of a class type shall be at least as accessible as the cla
 
 The direct base class of a class type shall not be any of the following types: `System.Array`, `System.Delegate`, `System.Enum`, `System.ValueType` or the `dynamic` type.
 
-A file-local class shall not be used as a base type of a non-file-local class.
+The file-local type restrictions ([§15.2.2.1](classes.md#15221-general)) apply to the direct base class.
 
 In determining the meaning of the direct base class specification `A` of a class `B`, the direct base class of `B` is temporarily assumed to be `object`, which ensures that the meaning of a base class specification cannot recursively depend on itself. Given this definition, the complete set of types upon which a class depends is the transitive closure of the *directly depends on* relationship.
 
@@ -828,7 +844,9 @@ The modifier `partial` is used when defining a class, struct, or interface type 
 
 Each part of a ***partial type*** declaration shall include a `partial` modifier and shall be declared in the same namespace or containing type as the other parts. The `partial` modifier indicates that additional parts of the type declaration might exist elsewhere, but the existence of such additional parts is not a requirement; it is valid for the only declaration of a type to include the `partial` modifier. It is valid for only one declaration of a partial type to include the base class or implemented interfaces. However, all declarations of a base class or implemented interfaces shall match, including the nullability of any specified type arguments.
 
-For a partial type, either all parts shall include the `file` modifier and be declared in the same compilation unit, or no part shall include the `file` modifier.
+At most one partial type declaration of a partial class or struct may provide a *delimited_parameter_list*, including an empty list. This rule applies to all types, including `record` types, regardless of the parameter lists’ signatures.
+
+For top-level partial type declarations with the same namespace, name, number of type parameters, and classification ([§7.2](basic-concepts.md#72-declarations)), each compilation unit containing a declaration with the `file` modifier contributes a distinct file-local type consisting of the matching declarations in that compilation unit. Matching declarations in compilation units containing no such `file` declaration contribute to a separate non-file-local type. The modifier restrictions for file-local types apply to all parts of a file-local type.
 
 All parts of a partial type shall be compiled together such that the parts can be merged at compile-time. Partial types specifically do not allow already compiled types to be extended.
 
@@ -908,7 +926,7 @@ class_member_declaration
     ;
 ```
 
-The signature of a member in a non-file-local type shall not contain a file-local type.
+The file-local type restrictions ([§15.2.2.1](classes.md#15221-general)) apply to members declared in a class.
 
 The members of a class are divided into the following categories:
 
@@ -1079,7 +1097,7 @@ A class ***inherits*** the members of its direct base class. Inheritance means t
 
 - A class can declare virtual methods, properties, indexers, and events, and derived classes can override the implementation of these function members. This enables classes to exhibit polymorphic behavior wherein the actions performed by a function member invocation vary depending on the run-time type of the instance through which that function member is invoked.
 
-The inherited members of a constructed class type are the members of the immediate base class type ([§15.2.4.2](classes.md#15242-base-classes)), which is found by substituting the type arguments of the constructed type for each occurrence of the corresponding type parameters in the *base_class_specification*. These members, in turn, are transformed by substituting, for each *type_parameter* in the member declaration, the corresponding *type_argument* of the *base_class_specification*.
+The inherited members of a constructed class type are the members of the immediate base class type ([§15.2.4.2](classes.md#15242-base-classes)), which is found by substituting the type arguments of the constructed type for each occurrence of the corresponding type parameters in the *class_base* specification. These members, in turn, are transformed by substituting, for each *type_parameter* in the member declaration, the corresponding *type_argument* of the *class_base* specification.
 
 > *Example*:
 >
@@ -1738,7 +1756,7 @@ variable_declarator
 
 *unsafe_modifier* ([§24.2](unsafe-code.md#242-unsafe-contexts)) is only available in unsafe code ([§24](unsafe-code.md#24-unsafe-code)).
 
-A *field_declaration* may include a set of *attributes* ([§23](attributes.md#23-attributes)), a `new` modifier ([§15.3.5](classes.md#1535-the-new-modifier)), a valid combination of the four access modifiers ([§15.3.6](classes.md#1536-access-modifiers)), and a `static` modifier ([§15.5.2](classes.md#1552-static-and-instance-fields)). In addition, a *field_declaration* may include a `readonly` modifier ([§15.5.3](classes.md#1553-readonly-fields)) or a `volatile` modifier ([§15.5.4](classes.md#1554-volatile-fields)), but not both. A *field_declaration* may also include a `required` modifier ([§15.7.1](classes.md#1571-general)), provided it does not have a `readonly`, `ref`, or `fixed` modifier, and provided the field is not a `ref readonly` field or a constant. The attributes and modifiers apply to all of the members declared by the *field_declaration*. It is an error for the same modifier to appear multiple times in a *field_declaration*.
+A *field_declaration* may include a set of *attributes* ([§23](attributes.md#23-attributes)), a `new` modifier ([§15.3.5](classes.md#1535-the-new-modifier)), a valid combination of the four access modifiers ([§15.3.6](classes.md#1536-access-modifiers)), and a `static` modifier ([§15.5.2](classes.md#1552-static-and-instance-fields)). In addition, a *field_declaration* may include a `readonly` modifier ([§15.5.3](classes.md#1553-readonly-fields)) or a `volatile` modifier ([§15.5.4](classes.md#1554-volatile-fields)), but not both. A *field_declaration* may also include a `required` modifier ([§15.7.1](classes.md#1571-general)), provided it does not have a `readonly` or `fixed` modifier, and provided the field is not a constant. For a ref field, this restriction on `readonly` applies to the field itself, not to the variable it references. The attributes and modifiers apply to all of the members declared by the *field_declaration*. It is an error for the same modifier to appear multiple times in a *field_declaration*.
 
 The *type* of a *field_declaration* specifies the type of the members introduced by the declaration. The type is followed by a list of *variable_declarator*s, each of which introduces a new member. A *variable_declarator* consists of an *identifier* that names that member, optionally followed by an “`=`” token and a *variable_initializer* ([§15.5.6](classes.md#1556-variable-initializers)) that gives the initial value of that member.
 
@@ -2242,7 +2260,7 @@ Methods are classified according to what, if anything, they return:
 - Otherwise, if *return_type* is `void`, the method is ***return-no-value*** and does not return a value;
 - Otherwise, the method is ***return-by-value*** and returns a value.
 
-The *return_type* of a return-by-value or return-no-value method declaration specifies the type of the result, if any, returned by the method. If the declaration includes the `async` modifier then *return_type* shall be `void` or the method return-by-value and the return type shall be a *task type* ([§15.14.1](classes.md#15141-general)).
+The *return_type* of a return-by-value or return-no-value method declaration specifies the type of the result, if any, returned by the method. If the declaration includes the `async` modifier then *return_type* shall be `void` or the method shall be return-by-value and the return type shall be a *task type* ([§15.14.1](classes.md#15141-general)).
 
 The *ref_return_type* of a return-by-ref method declaration specifies the type of the variable referenced by the *variable_reference* returned by the method.
 
@@ -2252,7 +2270,7 @@ A generic *method_declaration*, either with an `override` modifier, or for an ex
 
 The *member_name* specifies the name of the method. Unless the method is an explicit interface member implementation ([§19.6.2](interfaces.md#1962-explicit-interface-member-implementations)), the *member_name* is simply an *identifier*.
 
-For an explicit interface member implementation, the *member_name* consists of an *interface_type* followed by a “`.`” and an *identifier*. In this case, the declaration shall include no modifiers other than (possibly) `extern` or `async`.
+For an explicit interface member implementation, the *member_name* consists of an *interface_type* followed by a “`.`” and an *identifier*. The permitted modifiers are specified in [§19.6.2](interfaces.md#1962-explicit-interface-member-implementations).
 
 The optional *parameter_list* specifies the parameters of the method ([§15.6.2](classes.md#1562-method-parameters)).
 
@@ -2331,7 +2349,7 @@ An output parameter implicitly has the `scoped` modifier.
 
 For a discussion of `scoped`, see [§9.7.3](variables.md#973-the-scoped-modifier).
 
-A parameter with a `ref`, `out` or `this` modifier cannot have a *default_argument*. A parameter with an `ref readonly` or `in` modifier may have a *default_argument*; however, in the `ref readonly` case, a warning shall be issued. The *expression* in a *default_argument* shall be one of the following:
+A parameter with a `ref`, `out` or `this` modifier cannot have a *default_argument*. A parameter with an `ref readonly` or `in` modifier may have a *default_argument*; however, in the `ref readonly` case, a warning may be issued. The *expression* in a *default_argument* shall be one of the following:
 
 - a *constant_expression*
 - an expression of the form `new S()` where `S` is a value type and the expression invokes the implicit default constructor, rather than an explicitly declared parameterless instance constructor; the equivalent target-typed `new()` expression is also permitted
@@ -2422,7 +2440,7 @@ Input, output, and reference parameters are ***by-reference parameter***s. A by-
 
 > *Note*: The referent of a by-reference parameter can be changed using the ref assignment (`= ref`) operator.
 
-When a parameter is a by-reference parameter, the corresponding argument in a method invocation shall consist of the corresponding keyword, `in`, `ref`, or `out`, followed by a *variable_reference* ([§9.5](variables.md#95-variable-references)) of the same type as the parameter. For a `ref readonly` parameter, either `ref` or `in` may precede that variable reference. However, when the parameter is a `ref readonly` or `in` parameter, the argument may be an *expression* for which an implicit conversion ([§10.2](conversions.md#102-implicit-conversions)) exists from that argument expression to the type of the corresponding parameter. A writable reference parameter of struct type may also receive an *interpolated_string_handler_expression* through an implicit interpolated string handler conversion ([§10.2.5](conversions.md#1025-implicit-interpolated-string-conversions)), without the `ref` keyword; the constructed handler temporary is passed by reference as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
+When a parameter is a by-reference parameter, the corresponding argument in a method invocation shall consist of the corresponding keyword, `in`, `ref`, or `out`, followed by a *variable_reference* ([§9.5](variables.md#95-variable-references)) with an identity conversion to the parameter type. For an `in` or `ref readonly` parameter, either `ref` or `in` may precede that variable reference. An argument with the `ref` modifier shall reference a writable variable, even when the corresponding parameter is readonly. However, when the parameter is a `ref readonly` or `in` parameter, the argument may be an *expression* for which an implicit conversion ([§10.2](conversions.md#102-implicit-conversions)) exists from that argument expression to the type of the corresponding parameter. The permitted call-site warnings are specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists). A writable reference parameter of struct type may also receive an *interpolated_string_handler_expression* through an implicit interpolated string handler conversion ([§10.2.5](conversions.md#1025-implicit-interpolated-string-conversions)), without the `ref` keyword; the constructed handler temporary is passed by reference as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
 
 By-reference parameters are not allowed on functions declared as an iterator ([§15.15](classes.md#1515-synchronous-and-asynchronous-iterators)) or async function ([§15.14](classes.md#1514-async-functions)).
 
@@ -2444,7 +2462,7 @@ A parameter declared with a `ref` or `ref readonly` modifier is a ***reference p
 
 It is a compile-time error to modify the value of a `ref readonly` parameter.
 
-The argument corresponding to a `ref readonly` parameter may be a value, in which case, a variable having that value is created by the implementation ([§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists)) in the method invocation.
+The argument corresponding to a `ref readonly` parameter may be a value. The parameter refers to an existing variable or a temporary storage location as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists). Recognition of this parameter modifier in metadata is described in [§23.5.1](attributes.md#2351-general).
 
 > *Example*: The example
 >
@@ -3251,9 +3269,7 @@ For a required partial method both the definition and implementation shall exist
 > }
 > ```
 >
-> The implementation of `M1` may be omitted. In contrast, `M5` requires an
-> implementing declaration, which uses `extern` and has a semicolon rather
-> than a block body.
+> The implementation of `M1` may be omitted. In contrast, `M2` - `M5` require an implementing declaration. `M2` -`M4` define the implementation, and `M5` uses `extern` and has a semicolon rather than a block body.
 >
 > *end example*
 
@@ -3286,7 +3302,7 @@ If an implementing declaration exists for a given partial method, the invocation
 - The `partial` modifier is not included in the combined method declaration.
 - The attributes in the resulting method declaration are the combined attributes of the defining and the implementing partial method declaration in unspecified order. Duplicates are not removed.
 - The attributes on the parameters of the resulting method declaration are the combined attributes of the corresponding parameters of the defining and the implementing partial method declaration in unspecified order. Duplicates are not removed.
-- Any default arguments ([§15.6.2](classes.md#1562-method-parameters)) in the implementing declaration are removed.
+- Any *default_argument*s ([§15.6.2](classes.md#1562-method-parameters)) in the implementing declaration are removed.
 
 Partial methods are useful for allowing one part of a type declaration to customize the behavior of another part, e.g., one that is generated by a tool. Consider the following partial class declaration:
 
@@ -3376,8 +3392,6 @@ An optional partial method shall have a `void` return type, and shall not declar
 
 The implementing member for an optional partial method shall not be an external method ([§15.6.8](classes.md#1568-external-methods)).
 
-> *Note*: Because an optional partial method always returns `void`, such invocation expressions will always be expression statements. Furthermore, because an optional partial method is implicitly `private`, such statements will always occur within one of the parts of the type declaration within which the partial method is declared. *end note*
-
 If an optional partial method has no implementation, any expression statement invoking it is removed from the combined type declaration. Thus, the invocation expression, including any subexpressions, has no effect at run-time. The partial method itself is also removed and will not be a member of the combined type declaration.
 
 If a defining declaration but not an implementing declaration is given for an optional partial method `M`, the following restrictions apply:
@@ -3389,11 +3403,9 @@ If a defining declaration but not an implementing declaration is given for an op
 
 #### 15.6.9.3 Required partial methods
 
-A required partial method declaration includes an explicit access modifier. There shall be exactly one implementing partial method declaration.
+A required partial method declaration includes an explicit access modifier. There shall be exactly one implementing partial method declaration. The access modifiers on the defining and implementing declarations shall be the same.
 
 The implementing declaration for a required partial method may be an external method ([§15.6.8](classes.md#1568-external-methods)). The `extern` modifier is allowed on an implementing partial declaration. It shall not be present on a defining partial declaration.
-
-> *Note:* The `private` access modifier is required on both the ***defining partial method declaration*** and the ***implementing partial method declaration*** of a private required partial method. *end note*
 
 ### 15.6.10 Extension methods
 
@@ -3565,12 +3577,10 @@ ref_property_body
 
 *unsafe_modifier* ([§24.2](unsafe-code.md#242-unsafe-contexts)) is only available in unsafe code ([§24](unsafe-code.md#24-unsafe-code)).
 
-A *property_declaration* may include a set of *attributes* ([§23](attributes.md#23-attributes)) and any one of the permitted kinds of declared accessibility ([§15.3.6](classes.md#1536-access-modifiers)), the `new` ([§15.3.5](classes.md#1535-the-new-modifier)), `static` ([§15.7.2](classes.md#1572-static-and-instance-properties)), `virtual` ([§15.6.4](classes.md#1564-virtual-methods), [§15.7.6](classes.md#1576-virtual-sealed-override-and-abstract-accessors)), `override` ([§15.6.5](classes.md#1565-override-methods), [§15.7.6](classes.md#1576-virtual-sealed-override-and-abstract-accessors)), `sealed` ([§15.6.6](classes.md#1566-sealed-methods)), `abstract` ([§15.6.7](classes.md#1567-abstract-methods), [§15.7.6](classes.md#1576-virtual-sealed-override-and-abstract-accessors)) and `extern` ([§15.6.8](classes.md#1568-external-methods)). Additionally a *property_declaration* that is contained directly by a *struct_declaration* may include the `readonly` modifier ([§16.8.11](structs.md#16811-properties)).
+A *property_declaration* may include a set of *attributes* ([§23](attributes.md#23-attributes)) and any one of the permitted kinds of declared accessibility ([§15.3.6](classes.md#1536-access-modifiers)), the `new` ([§15.3.5](classes.md#1535-the-new-modifier)), `static` ([§15.7.2](classes.md#1572-static-and-instance-properties)), `virtual` ([§15.6.4](classes.md#1564-virtual-methods), [§15.7.6](classes.md#1576-virtual-sealed-override-and-abstract-accessors)), `override` ([§15.6.5](classes.md#1565-override-methods), [§15.7.6](classes.md#1576-virtual-sealed-override-and-abstract-accessors)), `sealed` ([§15.6.6](classes.md#1566-sealed-methods)), `abstract` ([§15.6.7](classes.md#1567-abstract-methods), [§15.7.6](classes.md#1576-virtual-sealed-override-and-abstract-accessors)) and `extern` ([§15.6.8](classes.md#1568-external-methods)) modifiers. Additionally a *property_declaration* that is contained directly by a *struct_declaration* may include the `readonly` modifier ([§16.8.11](structs.md#16811-properties)).
 
-- The first declares a non-ref-valued property. Its value has type *type*. This kind of property may be readable and/or writeable.
-- The second declares a ref-valued property. Its value is a *variable_reference* ([§9.5](variables.md#95-variable-references)), that may be `readonly`, to a variable of type *type*. This kind of property is only readable.
-
-A *property_declaration* may include a set of *attributes* ([§23](attributes.md#23-attributes)) and any one of the permitted kinds of declared accessibility ([§15.3.6](classes.md#1536-access-modifiers)), the `new` ([§15.3.5](classes.md#1535-the-new-modifier)), `static` ([§15.7.2](classes.md#1572-static-and-instance-properties)), `virtual` ([§15.6.4](classes.md#1564-virtual-methods), [§15.7.6](classes.md#1576-virtual-sealed-override-and-abstract-accessors)), `override` ([§15.6.5](classes.md#1565-override-methods), [§15.7.6](classes.md#1576-virtual-sealed-override-and-abstract-accessors)), `sealed` ([§15.6.6](classes.md#1566-sealed-methods)), `abstract` ([§15.6.7](classes.md#1567-abstract-methods), [§15.7.6](classes.md#1576-virtual-sealed-override-and-abstract-accessors)), and `extern` ([§15.6.8](classes.md#1568-external-methods)) modifiers.
+- The first rule inside *property_declaration* declares a non-ref-valued property. Its value has type *type*. This kind of property may be readable and/or writeable.
+- The second rule declares a ref-valued property. Its value is a *variable_reference* ([§9.5](variables.md#95-variable-references)), that may be `readonly`, to a variable of type *type*. This kind of property is only readable.
 
 Property declarations are subject to the same rules as method declarations ([§15.6](classes.md#156-methods)) with regard to valid combinations of modifiers.
 
@@ -3584,7 +3594,7 @@ In a *property_body* an expression body consisting of `=>` followed by an *expre
 
 A *property_initializer* may only be given for an automatically implemented property ([§15.7.4](classes.md#1574-automatically-implemented-properties)), and causes the initialization of the underlying field of such properties with the value given by the *expression*.
 
-A *ref_property_body* may either consist of a statement body or an expression body. In a statement body a *get_accessor_declaration* declares the get accessor ([§15.7.3](classes.md#1573-accessors)) of the property. The accessor specifies the executable statements associated with reading the property.
+A *ref_property_body* may either consist of a statement body or an expression body. In a statement body a *ref_get_accessor_declaration* declares the get accessor ([§15.7.3](classes.md#1573-accessors)) of the property. The accessor specifies the executable statements associated with reading the property.
 
 In a *ref_property_body* an expression body consisting of `=>` followed by `ref`, a *variable_reference* `V` and a semicolon is exactly equivalent to the statement body `{ get { return ref V; } }`.
 
@@ -3599,12 +3609,14 @@ The modifier `required` indicates the instance member being declared is required
 A ***required member list*** is a list of all the members of a type that are required. A type automatically inherits this list from its base type.
 To build the required member list `R` for a type `T`, the following steps are used:
 
-1. For every type `Tb`, starting with `T` and working through the base type chain until `object` is reached.
-1. If `Tb` is decorated with the `RequiredMember` attribute ([§23.5.12.2](attributes.md#235122-the-requiredmember-attribute)), then all members of `Tb` marked with that attribute are gathered into `Rb`
-
-    1. For every `Ri` in `Rb`, if `Ri` is overridden by any member of `R`, it is skipped.
-    1. Otherwise, if any `Ri` is hidden by a member of `R`, then the lookup of required members fails, and no further steps are taken. Calling any constructor of `T` not decorated with the `SetsRequiredMembers` is an error.
-    1. Otherwise, `Ri` is added to `R`.
+1. Initialize `R` to an empty list.
+1. For each type `Tb`, starting with `T` and proceeding through its base types up to, but not including, `object`:
+   1. If `Tb` is decorated with the `RequiredMember` attribute ([§23.5.12.2](attributes.md#235122-the-requiredmember-attribute)), gather into `Rb` all members declared in `Tb` that are marked with that attribute.
+   1. Otherwise, continue with the next base type.
+   1. For each member `Ri` in `Rb`:
+      1. If `Ri` is overridden by any member of `R`, skip `Ri`.
+      1. Otherwise, if `Ri` is hidden by a member of `R`, the lookup of required members fails and no further steps are taken. Calling any constructor of `T` not decorated with the `SetsRequiredMembers` attribute ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)) is an error.
+      1. Otherwise, add `Ri` to `R`.
 
 A required member shall be treated as if it were decorated with the attribute `System.Runtime.CompilerServices.RequiredMemberAttribute` ([§23.5.12.2](attributes.md#235122-the-requiredmember-attribute)).
 With regard to nullable reference type analysis ([§8.9](types.md#89-reference-types-and-nullability)), a required member need not be initialized to a valid nullable state when any of its instance constructors returns. Any required member in a type and its base types is considered by nullable analysis to have its default value at the beginning of any instance constructor in that type, unless it chains to a `this` or `base` constructor that is decorated with the `SetsRequiredMembersAttribute` attribute.
@@ -3679,7 +3691,7 @@ ref_accessor_body
 
 The *accessor_declarations* consist of either a *get_accessor_declaration*, optionally with a *set_accessor_declaration* or an *init_accessor_declaration*, or a *set_accessor_declaration* or *init_accessor_declaration* optionally with a *get_accessor_declaration*.  Each accessor declaration consists of optional *attributes*, an optional *accessor_modifier*, the token `get`, `init`, or `set`, followed by an *accessor_body*.
 
-For a ref-valued property the *ref_get_accessor_declaration* consists optional attributes, an optional *accessor_modifier*, the token `get`, followed by an *ref_accessor_body*.
+For a ref-valued property the *ref_get_accessor_declaration* consists of optional *attributes*, an optional *accessor_modifier*, the token `get`, followed by a *ref_accessor_body*.
 
 The use of *accessor_modifier*s is governed by the following restrictions:
 
@@ -4405,7 +4417,7 @@ An accessor that is used to implement an interface shall not have an *accessor_m
 >
 > *end example*
 
-The set or init accessor of a required property ([§15.7.1](classes.md#1571-general)) shall be at least as accessible as that property’s containing type.
+A required property ([§15.7.1](classes.md#1571-general)) shall not be ref-valued. A required property shall have a set or init accessor and that accessor shall be at least as accessible as the property’s containing type.
 
 ### 15.7.6 Virtual, sealed, override, and abstract accessors
 
@@ -5088,7 +5100,8 @@ operator_declarator
     ;
 
 unary_operator_declarator
-    : type 'operator' overloadable_unary_operator '(' fixed_parameter ')'
+    : type (interface_type '.')? 'operator' overloadable_unary_operator
+      '(' fixed_parameter ')'
     ;
 
 logical_negation_operator
@@ -5100,18 +5113,18 @@ overloadable_unary_operator
     ;
 
 binary_operator_declarator
-    : type 'operator' overloadable_binary_operator
+    : type (interface_type '.')? 'operator' overloadable_binary_operator
         '(' fixed_parameter ',' fixed_parameter ')'
     ;
 
 overloadable_binary_operator
     : 'checked'? '+'  | 'checked'? '-'  | 'checked'? '*'  | 'checked'? '/'  | '%'  | '&' | '|' | '^'  | '<<'
-    | right_shift | unsigned_right_shift | '==' | '!=' | '>' | '<' | '>=' | '<='
+      | right_shift | unsigned_right_shift | '==' | '!=' | '>' | '<' | '>=' | '<='
     ;
 
 conversion_operator_declarator
-    : 'implicit' 'operator' type '(' fixed_parameter ')'
-    | 'explicit' 'operator' 'checked'? type '(' fixed_parameter ')'
+    : 'implicit' (interface_type '.')? 'operator' type '(' fixed_parameter ')'
+    | 'explicit' (interface_type '.')? 'operator' 'checked'? type '(' fixed_parameter ')'
     ;
 
 operator_body
@@ -5133,10 +5146,12 @@ For `extern` operators, the *operator_body* consists simply of a semicolon. For 
 
 The following rules apply to all operator declarations:
 
-- An operator declaration shall include both a `public` and a `static` modifier.
+- An operator declaration shall include a `static` modifier. Except in an explicit interface member implementation, an operator declared in a class or struct shall also include a `public` modifier. Operators declared in interfaces are subject to [§19.4.7](interfaces.md#1947-interface-operators).
+- The `abstract`, `virtual`, and `sealed` modifiers are permitted only on operators declared in interfaces.
+- An operator declarator that includes an *interface_type* followed by a “`.`” is an explicit interface member implementation and is subject to [§19.6.2](interfaces.md#1962-explicit-interface-member-implementations). The operand and result type restrictions in [§15.10.2](classes.md#15102-unary-operators), [§15.10.3](classes.md#15103-binary-operators), and [§15.10.4](classes.md#15104-conversion-operators) apply to the implemented interface declaration rather than to its explicit implementation.
 - The parameters of an operator shall have no modifiers other than `in`.
-- The signature of an operator ([§15.10.2](classes.md#15102-unary-operators), [§15.10.3](classes.md#15103-binary-operators), [§15.10.4](classes.md#15104-conversion-operators)) shall differ from the signatures of all other operators declared in the same class.
-- All types referenced in an operator declaration shall be at least as accessible as the operator itself ([§7.4.5](basic-concepts.md#745-accessibility-constraints)).
+- Except in an explicit interface member implementation, the signature of an operator ([§15.10.2](classes.md#15102-unary-operators), [§15.10.3](classes.md#15103-binary-operators), [§15.10.4](classes.md#15104-conversion-operators)) shall differ from the signatures of all other non-explicitly implemented operators declared in the same type.
+- Except in an explicit interface member implementation, all types referenced in an operator declaration shall be at least as accessible as the operator itself ([§7.4.5](basic-concepts.md#745-accessibility-constraints)).
 - It is an error for the same modifier to appear multiple times in an operator declaration.
 
 Each operator category imposes additional restrictions, as described in the following subclauses.
@@ -5147,9 +5162,9 @@ Additional information on unary and binary operators can be found in [§12.4](e
 
 Additional information on conversion operators can be found in [§10.5](conversions.md#105-user-defined-conversions).
 
-An *operator_declaration* containing `checked` declares a ***checked operator***. For each checked operator declared in a type there shall be a corresponding declaration of a ***regular operator*** in that same type whose signature differs only by the absence of `checked`, and whose return type is the same.
+An *operator_declaration* containing `checked` declares a ***checked operator***. An *operator_declaration* without `checked` declares a ***regular operator***. For each checked operator declared in a type there shall be a corresponding declaration of a regular operator in that same type whose signature differs only by the absence of `checked`, and whose return type is the same.
 
-> *Note*: The opposite is not required. Specifically, an *operator_declaration* without `checked` need not have a matching checked operator. When this is the case, the operator is neither a checked operator nor a regular operator. *end note*
+> *Note*: The opposite is not required. A regular operator need not have a matching checked operator, including when the operator has no checked form. *end note*
 
 It is suggested that a user-defined checked operator throw an exception (such as `System.OverflowException`) when the result of an operation is too large to represent in the destination type, whatever that might mean for that type.
 
@@ -5167,7 +5182,7 @@ The following rules apply to unary operator declarations, where `T` denotes the 
 - A unary `++` or `--` operator shall take a single parameter of type `T` or `T?` and shall return that same type or a type derived from it.
 - A unary `true` or `false` operator shall take a single parameter of type `T` or `T?` and shall return type `bool`.
 
-The signature of a unary operator consists of the operator token (`+`, `-`, `!`, `~`, `++`, `--`, `true`, or `false`) and the type of the single parameter. The return type is not part of a unary operator’s signature, nor is the name of the parameter.
+The signature of a unary operator consists of the operator token (`+`, `-`, `!`, `~`, `++`, `--`, `true`, or `false`), whether the operator is checked or regular, and the type of the single parameter. The return type is not part of a unary operator’s signature, nor is the name of the parameter.
 
 The `true` and `false` unary operators require pair-wise declaration. A compile-time error occurs if a class declares one of these operators without also declaring the other. The `true` and `false` operators are described further in [§12.27](expressions.md#1227-boolean-expressions).
 
@@ -5219,7 +5234,7 @@ The following rules apply to binary operator declarations, where `T` denotes the
 - A binary non-shift operator shall take two parameters, at least one of which shall have type `T` or `T?`, and can return any type.
 - A binary `<<`, `>>`, or `>>>` operator ([§12.14](expressions.md#1214-shift-operators)) shall take two parameters, the first of which shall have type `T` or `T?`, and can return any type.
 
-The signature of a binary operator consists of the operator token (`+`, `-`, `*`, `/`, `%`, `&`, `|`, `^`, `<<`, `>>`, `>>>`, `==`, `!=`, `>`, `<`, `>=`, or `<=`) and the types of the two parameters. The return type and the names of the parameters are not part of a binary operator’s signature.
+The signature of a binary operator consists of the operator token (`+`, `-`, `*`, `/`, `%`, `&`, `|`, `^`, `<<`, `>>`, `>>>`, `==`, `!=`, `>`, `<`, `>=`, or `<=`), whether the operator is checked or regular, and the types of the two parameters. The return type and the names of the parameters are not part of a binary operator’s signature.
 
 Certain binary operators require pair-wise declaration. For every declaration of either operator of a pair, there shall be a matching declaration of the other operator of the pair. Two operator declarations match if identity conversions exist between their return types and their corresponding parameter types. The following operators require pair-wise declaration:
 
@@ -5239,17 +5254,17 @@ A conversion operator declaration that includes the `explicit` keyword introduce
 
 A conversion operator converts from a source type, indicated by the parameter type of the conversion operator, to a target type, indicated by the return type of the conversion operator.
 
-For a given source type `S` and target type `T`, if `S` or `T` are nullable value types, let `S₀` and `T₀` refer to their underlying types; otherwise, `S₀` and `T₀` are equal to `S` and `T` respectively. A class or struct is permitted to declare a conversion from a source type `S` to a target type `T` only if all of the following are true:
+For a given source type `S` and target type `T`, if `S` or `T` are nullable value types, let `S₀` and `T₀` refer to their underlying types; otherwise, `S₀` and `T₀` are equal to `S` and `T` respectively. A class, struct, or interface is permitted to declare a conversion from a source type `S` to a target type `T` only if all of the following are true, except for explicit interface member implementations as specified in [§15.10.1](classes.md#15101-general):
 
 - `S₀` and `T₀` are different types.
 
-- Either `S₀` or `T₀` is the instance type of the class or struct that contains the operator declaration.
+- Either `S₀` or `T₀` is the instance type of the class or struct that contains the operator declaration, or is a type parameter that counts as the instance type of the containing interface as specified in [§19.4.7](interfaces.md#1947-interface-operators).
 
 - Neither `S₀` nor `T₀` is an *interface_type*.
 
 - Excluding user-defined conversions, a conversion does not exist from `S` to `T` or from `T` to `S`.
 
-For the purposes of these rules, any type parameters associated with `S` or `T` are considered to be unique types that have no inheritance relationship with other types, and any constraints on those type parameters are ignored.
+For the purposes of these rules, any type parameters associated with `S` or `T` are considered to be unique types that have no inheritance relationship with other types. Their constraints are considered only to determine whether a type parameter counts as the instance type of the containing interface.
 
 > *Example*: In the following:
 >
@@ -5269,7 +5284,7 @@ For the purposes of these rules, any type parameters associated with `S` or `T
 >
 > *end example*
 
-From the second rule, it follows that a conversion operator shall convert either to or from the class or struct type in which the operator is declared.
+From the second rule, it follows that a conversion operator declared in a class or struct, other than an explicit interface member implementation, shall convert either to or from that class or struct type.
 
 > *Example*: It is possible for a class or struct type `C` to define a conversion from `C` to `int` and from `int` to `C`, but not from `int` to `bool`. *end example*
 
@@ -5409,11 +5424,11 @@ Each of the types referenced in the *parameter_list* of an instance constructor 
 
 The optional *constructor_initializer* specifies another instance constructor to invoke before executing the statements given in the *constructor_body* of this instance constructor. This is described further in [§15.11.2](classes.md#15112-constructor-initializers).
 
-All instance constructors on a type that has a required member list ([§15.7.1](classes.md#1571-general)) automatically advertise a contract that consumers of the type shall initialize all of the members in the list. It is an error for an instance constructor to advertise a contract that requires a member that is not at least as accessible as the constructor itself.
+All instance constructors on a type that has a required member list ([§15.7.1](classes.md#1571-general)), except those decorated with the `SetsRequiredMembers` attribute ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)), automatically advertise a contract that consumers of the type shall initialize all of the members in the list. It is an error for an instance constructor to advertise a contract that requires a member that is not at least as accessible as the constructor itself.
 An instance constructor whose *constructor_initializer* chains to another constructor decorated with the `SetsRequiredMembers` attribute ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)), shall also be decorated with that attribute.
 For every instance constructor `Ci` in type `T` with required members `R`, unless `Ci` is decorated with the attribute `SetsRequiredMembers`, consumers calling `Ci` shall do one of the following:
 
-- Set all members of `R` in an *object_initializer* on the *object_creation_expression*,
+- Assign to each member of `R` in an *object_initializer* on the *object_creation_expression*, as specified in [§12.8.17.2.2](expressions.md#1281722-object-initializers),
 - Or set all members of `R` via the *named_argument_list* of an *attribute*.
 
 If the current context does not permit an *object_initializer* or is not an *attribute* with *named_argument_list*, and `Ci` is not decorated with `SetsRequiredMembers`, then it is an error to call `Ci`.
@@ -5655,7 +5670,7 @@ If overload resolution is unable to determine a unique best candidate for the ba
 
 ### 15.11.6 Primary constructors
 
-For a class type with a *delimited_parameter_list* the implementation shall provide a public constructor whose signature corresponds to the value parameters, if any, of the type declaration. This constructor is called the ***primary constructor*** for that type, and causes the implicitly declared default constructor, to be suppressed. It is an error to have a primary constructor and an explicit constructor with the same signature in the type. If the type declaration does not include a *delimited_parameter_list*, no primary constructor is provided.
+For a class type with a *delimited_parameter_list* the implementation shall provide a public constructor with the parameters of that list. Its signature is determined as for an explicitly declared instance constructor ([§15.11.1](classes.md#15111-general)), including the parameter types and parameter-passing modes. This constructor is called the ***primary constructor*** for that type, and causes the implicitly declared default constructor to be suppressed. It is an error to have a primary constructor and an explicit constructor with the same signature in the type. If the type declaration does not include a *delimited_parameter_list*, no primary constructor is provided.
 
 Consider the following:
 
@@ -5697,15 +5712,15 @@ Based on the class’s *delimited_parameter_list*, a primary constructor with th
 public Person(string firstName, string lastName);
 ```
 
-As shown, the *constructor_initializer* of the explicit constructor is a call to the primary constructor, as is required by all user-defined constructors.
+As shown, the *constructor_initializer* of the explicit constructor is a call to the primary constructor. Every explicitly declared instance constructor shall have a `this` constructor initializer that invokes the primary constructor or another explicitly declared instance constructor, so that the primary constructor is ultimately invoked. The rules for resolving constructor initializers and for circular constructor dependencies ([§15.11.2](classes.md#15112-constructor-initializers)) apply. The copy constructor of a record class is an exception ([§15.16.4.2](classes.md#151642-copy-constructors)).
 
 At runtime the primary constructor
 
-1. Stores the value of each parameter in some unspecified manner.
-1. Executes the instance initializers appearing in *class_body*.
-1. Invokes the base record class constructor with the arguments provided in the *record_base* clause, if present.
+1. Initializes the retained storage for captured parameters, if any, to the corresponding parameter values.
+1. Executes the instance initializers appearing in *class_body*, in the order specified in [§15.11.3](classes.md#15113-instance-variable-initializers).
+1. Invokes the direct base class constructor as specified in [§15.11.2](classes.md#15112-constructor-initializers), using the arguments in the *base_argument_list* of *class_base*, if present, and otherwise an implicit `base()` initializer.
 
-Each reference to a parameter in user code is replaced with a reference to the corresponding storage place.
+References to a captured parameter access its retained storage. A parameter used only during initialization does not require retained instance storage; such uses access the constructor parameter instead.
 
 It is an error to reference a primary constructor parameter if the reference does not occur within one of the following:
 
@@ -5727,30 +5742,32 @@ class C(int i)
 
 the initializer for the field `i` references the parameter `i`, whereas the body of the property `I` references the field `i`.
 
-A warning shall be produced if a parameter of the primary constructor is not read.
-
 Expression variables declared in *argument_list* are in scope within the *argument_list*. The same shadowing rules as within an argument list of a regular *constructor_initializer* apply.
 
 All instance member initializers in *class_body* become assignments in the primary constructor.
 
-A warning shall be issued on the usage of an identifier when a base member shadows a primary constructor parameter if that primary constructor parameter was not passed to the base type via its constructor.
+A warning may be issued on the usage of an identifier when a base member shadows a primary constructor parameter if that primary constructor parameter was not passed to the base type via its constructor.
 
 A primary constructor parameter is considered to be passed to the base type via its constructor when all the following conditions are true for an argument in *class_base*:
 
 - The argument represents an implicit or explicit identity conversion of a primary constructor parameter;
 - The argument is not part of an expanded `params` argument;
 
-If the class being declared has a *class_base* containing *base_argument_list*, the primary constructor shall have a *constructor_initializer* of the form `: base (` … `)` that corresponds to the *class_base*’s *delimited_parameter_list*, if any.
+If the class being declared has a *class_base* containing a *base_argument_list*, the primary constructor shall have a *constructor_initializer* of the form `: base (` … `)` with the same *argument_list*, if any, as that *base_argument_list*.
 
 A parameter in a *delimited_parameter_list* can be declared `ref`, `in`, or `out`.
 
-If a primary constructor parameter is referenced from within an instance member, and the reference is not a `nameof` argument, it shall be captured into the state of the enclosing type, so that it remains accessible after the termination of the constructor. Access to captured parameters within a readonly member have similar restrictions as access to instance fields in the same context.
-Capturing is not permitted for a parameter that has ref-like type, and capturing is not permitted for ref, in, or out parameters.
-A warning shall be issued for primary constructor parameters under the following circumstances:
+If a primary constructor parameter is referenced from the body of an instance method or instance accessor, and the reference is not within a `nameof` argument, it shall be captured into the state of the enclosing type, so that it remains accessible after the termination of the constructor. Such capture requires retained storage in an unspecified manner; neither a particular name nor a particular layout is required. Captured parameters are mutable, except that in a readonly struct they have the same restrictions as readonly instance fields. Within a readonly struct member, access to captured parameters has the same restrictions as access to instance fields in that context. Uses in instance member initializers or base constructor arguments do not by themselves require capture into the state of the enclosing type.
+
+Capturing is not permitted for a parameter that has ref-like type, and capturing is not permitted for `ref`, `in`, or `out` parameters.
+A warning may be issued for primary constructor parameters under the following circumstances:
 
 - For a by-value parameter, if the parameter is not captured and is not read within any instance initializers or base initializer.
-- For an in parameter, if the parameter is not read within any instance initializers or base initializer.
-- For a ref parameter, if the parameter is not read or written to within any instance initializers or base initializer.
+- For an `in` parameter, if the parameter is not read within any instance initializers or base initializer.
+- For a `ref` parameter, if the parameter is neither read nor written to within any instance initializers or base initializer.
+
+An `out` parameter shall be definitely assigned as required for an explicitly declared instance constructor ([§9.2.7](variables.md#927-output-parameters)).
+
 A *class_declaration* may have a `method:` attribute target, which shall apply to the corresponding primary constructor, if any. If the class has no *delimited_parameter_list*, this attribute shall be ignored and a warning produced.
 
 ## 15.12 Static constructors
@@ -6053,7 +6070,7 @@ It is a compile-time error for the parameter list of an async function to specif
 
 The *return_type* of an async method shall be either `void`, a ***task type***, or an ***asynchronous iterator type*** ([§15.15](classes.md#1515-synchronous-and-asynchronous-iterators)). For an async method that produces a result value, a task type or an asynchronous iterator type ([§15.15.3](classes.md#15153-enumerable-interfaces)) shall be generic. For an async method that does not produce a result value, a task type shall not be generic. Such types are referred to in this specification as `«TaskType»<T>` and `«TaskType»`, respectively. The Standard library type `System.Threading.Tasks.Task` and types constructed from `System.Threading.Tasks.Task<TResult>` and `System.Threading.Tasks.ValueTask<T>` are task types, as well as a class, struct or interface type that is associated with a ***task builder type*** via the attribute `System.Runtime.CompilerServices.AsyncMethodBuilderAttribute`. Such builder types are referred to in this specification as `«TaskBuilderType»<T>` and `«TaskBuilderType»`. A task type can have at most one type parameter and cannot be nested in a generic type.
 
-An async function other than an asynchronous iterator may instead specify a task builder type by applying `AsyncMethodBuilderAttribute` to the function ([§15.14.5](classes.md#15145-task-builder-selection)). Its non-`void` return type shall be a class, struct, or interface type, with at most one type parameter and not nested in a generic type. For checking that function's return type, effective return type, body, and anonymous function conversions, this return type is treated as `«TaskType»` if it is nongeneric, or `«TaskType»<T>` if its single type argument is `T`. This does not make the return type a task type in other contexts or require it to be awaitable.
+An async function other than an asynchronous iterator may instead specify a task builder type by applying `AsyncMethodBuilderAttribute` to the function ([§15.14.5](classes.md#15145-task-builder-selection)). Its non-`void` return type shall be a class, struct, or interface type, with at most one type parameter and not nested in a generic type. For checking that function’s return type, effective return type, body, and anonymous function conversions, this return type is treated as `«TaskType»` if it is nongeneric, or `«TaskType»<T>` if its single type argument is `T`. This does not make the return type a task type in other contexts or require it to be awaitable.
 
 An async method returning a task type is said to be ***task-returning***.
 
@@ -6163,12 +6180,12 @@ The ability to provide an alternate builder type shall not be used when the synt
 The builder type of a task-returning async function is determined by:
 
 1. Using the builder type from `AsyncMethodBuilderAttribute`, if one is present;
-1. Otherwise, falling back to the builder type determined by the async function's *return_type* ([§15.14.1](classes.md#15141-general)).
+1. Otherwise, falling back to the builder type determined by the async function’s *return_type* ([§15.14.1](classes.md#15141-general)).
 
 If an `AsyncMethodBuilderAttribute` is present on the function, its argument shall specify a class or struct type, and the builder type is determined as follows:
 
-- If the async function's return type is nongeneric, the specified builder type shall be nongeneric and shall not be nested in a generic type. That type is the builder type.
-- Otherwise, the specified builder type shall be an unbound generic type with exactly one type parameter, and shall not be nested in a generic type. The builder type is constructed by substituting the single type argument of the async function's return type for that parameter.
+- If the async function’s return type is nongeneric, the specified builder type shall be nongeneric and shall not be nested in a generic type. That type is the builder type.
+- Otherwise, the specified builder type shall be an unbound generic type with exactly one type parameter, and shall not be nested in a generic type. The builder type is constructed by substituting the single type argument of the async function’s return type for that parameter.
 
 A constructed generic builder type is not permitted as the attribute argument.
 
@@ -6461,8 +6478,6 @@ A *record_class_declaration* consists of an optional set of *attributes* ([§23]
 
 A *record_class_declaration* having a *delimited_parameter_list* declares a ***positional record class***.
 
-At most only one partial type declaration of a partial record class may provide a *delimited_parameter_list*.
-
 Parameters in *delimited_parameter_list* shall not have `ref`, `out` or `this` modifiers; however, `in` and `params` modifiers are permitted.
 
 ### 15.16.2 Class members
@@ -6516,7 +6531,7 @@ A ***copy constructor*** for a type `T` is a constructor having a single paramet
 
 In certain circumstances ([§15.16.4.4](classes.md#151644-copy-and-clone-members)), a copy constructor may be provided by the compiler, and called by provided code.
 
-A copy constructor on a type that has a required member list ([§15.7.1](classes.md#1571-general)) shall be decorated with SetsRequiredMembersAttribute ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)).
+A copy constructor provided by the implementation for a record class that has a required member list ([§15.7.1](classes.md#1571-general)) shall be decorated with `SetsRequiredMembersAttribute` ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)).
 
 #### 15.16.4.3 Equality members
 
@@ -6902,7 +6917,7 @@ As well as providing the members described in the preceding subclauses, position
 
 ##### 15.16.4.6.2 Primary constructor
 
-The primary constructor of a record class is like that of a non-record class ([§15.11.6](classes.md#15116-primary-constructors)), with the following difference: Each parameter value is stored in a corresponding private instance field having a corresponding property with set and get accessors.
+The primary constructor of a record class follows [§15.11.6](classes.md#15116-primary-constructors), with the additional member synthesis specified in [§15.16.4.6.3](classes.md#1516463-properties). Any provided auto-property has `get` and `init` accessors and is initialized to the corresponding parameter value; matching explicitly declared or inherited members prevent synthesis as specified in [§15.16.4.1](classes.md#151641-general) and [§15.16.4.6.3](classes.md#1516463-properties).
 
 ##### 15.16.4.6.3 Properties
 
@@ -7020,12 +7035,12 @@ The job of a ***collection-creation method*** is to create and initialize an ins
 First, the set of applicable collection-creation methods `CM` is determined.  It consists of methods that meet the following requirements:
 
 - Be directly declared in the builder type
+- Have the name designated by `CollectionBuilderAttribute`
 - Be static
 - Be accessible at its point of use
 - Its arity shall match that of the collection type
 - It shall have a single parameter of type `System.ReadOnlySpan<E>`, passed by value.
 - There shall be an implicit identity conversion ([§10.2.2](conversions.md#1022-identity-conversion)), an implicit reference conversion ([§10.2.8](conversions.md#1028-implicit-reference-conversions)), or a boxing conversion ([§10.2.9](conversions.md#1029-boxing-conversions)) from the method return type to the collection type.
-- It shall return an instance of the collection being built, which contains a copy of the data from the span parameter.
 
 Methods declared on base types or interfaces are ignored and not part of the `CM` set.
 
@@ -7045,11 +7060,18 @@ The construction of an instance of a collection type is described in [§15.17.2]
 
 The *collection_element*s of a *collection_expression* are evaluated in order, left to right. Each *collection_element* is evaluated exactly once, and any further references to the any elements refer to the results of this initial evaluation.
 
-A *spread_element* may be iterated before or after the subsequent elements in the *collection_expression* are evaluated.
+A *spread_element* may be iterated before or after the subsequent elements in the *collection_expression* are evaluated. Spread enumerations may be reordered under the well-behaved collection assumptions below. The resulting element sequence retains the order of the *collection_element*s and, within each spread, the order of enumeration.
 
 An unhandled exception thrown from any of the methods used during construction shall go uncaught and shall prevent further steps in the construction.
 
-`Length`, `Count`, and `GetEnumerator` are assumed to have no side effects.
+Collections used in collection expressions are assumed to be ***well-behaved***:
+
+- `Length` and `Count`, when used to determine the number of elements, agree with the number of elements produced by enumeration.
+- `Length`, `Count`, and `GetEnumerator` are assumed to have no side effects, and spread enumeration is assumed to have no side effects for the purpose of reordering enumerations.
+- An applicable `AddRange` operation produces the same final collection values as enumerating its argument and invoking the applicable `Add` method for each item, in order.
+- An applicable `CopyTo` operation produces the same element values, in the same order, as enumeration and individual addition or assignment to the destination.
+
+The construction steps may use these equivalences to optimize construction. The behavior of collection expressions using collections that are not well-behaved is undefined. These assumptions do not change the required left-to-right evaluation of element expressions or the disposal requirements below. Methods described as applicable are subject to ordinary member lookup, accessibility, and overload resolution.
 
 If the target type is a struct or class type that implements `System.Collections.IEnumerable`, and the target type does not have a collection-creation method ([§15.17.1](classes.md#15171-general)), the construction of the collection instance steps are, as follows:
 
@@ -7087,8 +7109,17 @@ If the target type is an array, a `Span` or `ReadOnlySpan`, a type with a collec
     - An applicable `GetEnumerator` instance or extension method is invoked on the *spread_element*’s *expression*, and for each item from the enumerator, the initialization instance indexer is invoked to add the item at the current index. If the enumerator implements `IDisposable`, then `Dispose` shall be called after enumeration, regardless of any exceptions.
     - An applicable `CopyTo` instance or extension method is invoked on the *spread_element*’s *expression* with the initialization instance and `int` index as arguments.
 
-- If intermediate storage was allocated for the collection, a collection instance is allocated with the actual collection length and the values from the initialization instance are copied to the collection instance, or if a span is required the compiler may use a span of the actual collection length from the intermediate storage. Otherwise, the initialization instance is the collection instance.
-- If the target type has a collection-creation method, that method is invoked with the span instance.
+- For an array or span target, if intermediate storage was allocated, the result contains the actual collection length and the values from the initialization instance. A span may refer to the appropriate portion of the intermediate storage. Otherwise, the initialization instance is the result.
+- If the target type has a collection-creation method, that method is invoked with the span instance, and the result of the invocation is converted to the target type. The method shall return a collection that preserves the element values and their order from the span argument. Its storage or other representation shall keep those values safely available for the lifetime permitted by the result's safe-context ([§12.8.25](expressions.md#12825-collection-expressions)), without depending on storage whose lifetime has ended. This is a behavioral obligation of the collection-creation method, not a condition used to determine its applicability. It does not require a physical copy of the span's storage.
+- For one of the five generic interface targets specified in [§10.2.22](conversions.md#10222-implicit-collection-expression-conversions), a result satisfying the interface contract below is produced from the element values. The initialization instance need not itself implement the target interface.
+
+For a target type of `System.Collections.Generic.ICollection<T>` or `System.Collections.Generic.IList<T>`, the result has the observable collection behavior of `System.Collections.Generic.List<T>`. It supports mutation through the generic and non-generic collection interfaces, with `ICollection<T>.IsReadOnly`, `System.Collections.IList.IsReadOnly`, and `System.Collections.IList.IsFixedSize` returning `false`. Mutating one result shall not change the contents of another independently constructed result.
+
+For a target type of `System.Collections.Generic.IEnumerable<T>`, `System.Collections.Generic.IReadOnlyCollection<T>`, or `System.Collections.Generic.IReadOnlyList<T>`, the result implements the target interface and the non-generic `System.Collections.ICollection` and `System.Collections.IList` interfaces. It may implement additional interfaces. `System.Collections.IList.IsReadOnly` and `System.Collections.IList.IsFixedSize` return `true`; `ICollection<T>.IsReadOnly` also returns `true` if that interface is implemented. Calls to mutation members of any implemented collection interface throw an exception.
+
+Interface results preserve the element values and their sequence, and their storage or other representation keeps those values available after construction, independently of the lifetime of intermediate storage or subsequent changes to spread-source collections. No particular implementing type or storage representation is required.
+
+An empty collection expression may use shared empty storage or an existing empty result, and storage allocation may be omitted, provided the result satisfies the requirements of its target type and required expression evaluation and the observable effects of construction methods are preserved. In particular, empty mutable interface results shall permit independent mutation; a shared immutable result cannot satisfy that contract. No result identity or sharing is guaranteed. The safe-context of an empty collection expression is specified in [§12.8.25](expressions.md#12825-collection-expressions).
 
 > *Note:* The compiler might delay adding elements to the collection (or delay iterating through *spread_element*s) until after evaluating subsequent elements. (When subsequent *spread_element*s have countable properties that would allow calculating the expected length of the collection before allocating the collection.) Conversely, the compiler might eagerly add elements to the collection (and eagerly iterate through *spread_element*s) when there is no advantage to delaying.
 >
