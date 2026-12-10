@@ -16,7 +16,9 @@ Attributes are defined through the declaration of attribute classes ([§23.2](at
 
 A class that derives from the abstract class `System.Attribute`, whether directly or indirectly, is an ***attribute class***. The declaration of an attribute class defines a new kind of attribute that can be placed on program entities. By convention, attribute classes are named with a suffix of `Attribute`. Uses of an attribute may either include or omit this suffix.
 
-An attribute class may be generic. When an *attribute_name* references a generic attribute class, each type argument is subject to the same restrictions that apply to a type argument of the `typeof` operator ([§12.8.18](expressions.md#12818-the-typeof-operator)); for example, `dynamic`, a tuple type with element names, a nullable reference type, `nint`, and `nuint` are not permitted as type arguments. (In addition, a type parameter of the surrounding declaration shall not be used as a type argument; see [§8.5](types.md#85-type-parameters).)
+An attribute class may be generic. When an *attribute_name* references a generic attribute class, the constructed attribute type shall be a closed type ([§8.4.3](types.md#843-open-and-closed-types)). The normal constraints on generic type arguments also apply.
+
+Each type argument shall not require use-site metadata decoration, including that used to preserve `dynamic`, nullable reference type annotations, or tuple element names. This restriction applies recursively to array element types, tuple element types, type arguments of constructed types, and containing types. `nint` and `nuint` are not permitted as type arguments.
 
 > *Example*:
 >
@@ -63,7 +65,7 @@ The attribute `AttributeUsageAttribute` ([§23.5.2](attributes.md#2352-the-attri
 
 `AttributeUsageAttribute` has a named parameter ([§23.2.3](attributes.md#2323-positional-and-named-parameters)), called `AllowMultiple`, which indicates whether the attribute can be specified more than once for a given entity. If `AllowMultiple` for an attribute class is true, then that attribute class is a ***multi-use attribute class***, and can be specified more than once on an entity. If `AllowMultiple` for an attribute class is false or it is unspecified, then that attribute class is a ***single-use attribute class***, and can be specified at most once on an entity.
 
-> *Note*: For a generic attribute class, multiplicity is determined by the unbound generic attribute class definition, not by individual closed constructions. Therefore, when `AllowMultiple` is false or unspecified, two attribute applications that differ only in their type arguments shall not both appear on the same entity. *end note*
+For a generic attribute class, these rules apply to all constructed types arising from the same generic class declaration. When `AllowMultiple` is false or unspecified, at most one attribute constructed from that declaration may be specified on an entity. When it is true, more than one such attribute may be specified, including attributes with different type arguments.
 
 <!-- markdownlint-disable MD028 -->
 
@@ -741,6 +743,8 @@ The attribute `ObsoleteAttribute` is used to mark types and members of types tha
 
 If a program uses a type or member that is decorated with `ObsoleteAttribute`, a compiler shall issue a warning or an error. Specifically, a compiler shall issue a warning if no error parameter is provided, or if the error parameter is provided and has the value `false`. A compiler shall issue an error if the error parameter is specified and has the value `true`.
 
+A compiler may issue a warning when a required member ([§15.7.1](classes.md#1571-general)) is decorated with `ObsoleteAttribute`, unless its containing type is also decorated with `ObsoleteAttribute` or every instance constructor of that type is decorated with either `ObsoleteAttribute` or `SetsRequiredMembersAttribute` ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)).
+
 > *Example*: In the following code
 >
 > <!-- Example: {template:"standalone-console", name:"ObsoleteAttribute", expectedWarnings:["CS0618","CS0618"]} -->
@@ -1325,35 +1329,20 @@ Specifies that a nullable argument will not be `null` when the method returns th
 
 ### 23.5.8 The UnscopedRef attribute
 
-There are several cases in which a ref is treated as being implicitly scoped ([§9.7.3](variables.md#973-the-scoped-modifier)); that is, the ref is not allowed to escape a method. For example:
-
-- `this` for struct instance methods.
-- ref parameters that refer to ref struct types.
-- out parameters.
-
-This attribute is used in those situations where the ref should be allowed to escape.
-
-This attribute may can be applied to any `ref` and it changes the ref-safe-context to be one level wider than its default. For example:
+`System.Diagnostics.CodeAnalysis.UnscopedRefAttribute` widens the ref-safe-context of a parameter, including the implicit `this` parameter, according to the following table:
 
 | UnscopedRef applied to | Original ref-safe-context | New ref-safe-context |
 | --- | --- | --- |
-| instance member | function-member | return-only |
+| struct instance method or property (applies to `this`) | function-member | return-only |
 | `in` / `ref` parameter | return-only | caller-context |
 | `out` parameter | function-member | return-only |
 
-When applying this attribute to an instance method of a struct it modifies the implicit `this` parameter; that is, `this` acts as an unannotated `ref` of the same type.
+The permitted targets are:
 
-An instance method or property annotated with `UnscopedRefAttribute` has the ref-safe-context of `this` set to the *caller-context*.
+- A struct instance method or property, other than an `init` accessor or constructor, that does not implement an interface member.
+- A `ref`, `in`, or `out` parameter that is not explicitly declared `scoped`, including an ordinary `ref` or `in` parameter.
 
-A member annotated with `UnscopedRefAttribute` may not implement an interface.
-
-It is an error to use `UnscopedRefAttribute` on
-
-- A member that is not declared on a `struct`.
-- A `static` member, `init` member, or constructor on a `struct`.
-- A parameter marked `scoped`.
-- A parameter passed by value.
-- A parameter passed by reference that is not implicitly scoped.
+An application to any other target is a compile-time error.
 
 See [§9.7.3](variables.md#973-the-scoped-modifier) for more information.
 

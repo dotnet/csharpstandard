@@ -119,8 +119,6 @@ In most cases, an identity conversion has no effect at runtime. However, since f
 
 There is an identity conversion between `nint` and `System.IntPtr`, and between `nuint` and `System.UIntPtr`.
 
-For the compound types array, nullable type, constructed type, and tuple, there is an identity conversion between native integers ([§8.3.6](types.md#836-integral-types)) and their underlying types.
-
 ### 10.2.3 Implicit numeric conversions
 
 The implicit numeric conversions are:
@@ -821,11 +819,11 @@ A user-defined explicit conversion from an expression `E` to a type `T` is pro
   - Find the set of conversion operators, `U₀₁` (see [§15.10.1](classes.md#15101-general), [§15.10.4](classes.md#15104-conversion-operators)):
     - In an `unchecked` evaluation context, the user-defined implicit or regular explicit conversion operators declared by the classes or structs in `D₁`.
     - In a `checked` evaluation context, the user-defined implicit conversion operators and the checked and regular explicit conversion operators declared by the classes or structs in `D₁`, except for regular explicit conversion operators that have a pair-wise matching checked operator declaration within the same declaring type.
-  - Find the set of applicable user-defined and lifted conversion operators, `U₁`. This set consists of the operators in `U₀₁` that convert from a type encompassing `E` or encompassed by `S` (if it exists) to a type encompassing or encompassed by `T`.
+  - Find the set of applicable user-defined and lifted conversion operators, `U₁`. This set consists of the operators in `U₀₁` and their lifted forms that convert from a type encompassing `E` or encompassed by `S` (if it exists) to a type encompassing or encompassed by `T`.
   - If `U₁` is not empty, then `U` is `U₁`. Otherwise:
     - Find the set of types, `D₂`, from which user-defined conversion operators will be considered. This set consists of the effective interface set of `Sᵢ` and their base interfaces (if `Sᵢ` is a type parameter), and the effective interface set of `Tᵢ` and their base interfaces (if `Tᵢ` is a type parameter).
     - Find the set of conversion operators, `U₀₂`, using the same checked or unchecked evaluation-context rules as for `U₀₁`, from the interfaces in `D₂`.
-    - Find the set of applicable user-defined and lifted conversion operators, `U₂`. This set consists of the operators in `U₀₂` that convert from a type encompassing `E` or encompassed by `S` (if it exists) to a type encompassing or encompassed by `T`.
+    - Find the set of applicable user-defined and lifted conversion operators, `U₂`. This set consists of the operators in `U₀₂` and their lifted forms that convert from a type encompassing `E` or encompassed by `S` (if it exists) to a type encompassing or encompassed by `T`.
     - If `U₂` is not empty, then `U` is `U₂`.
 - If `U` is empty, the conversion is undefined and a compile-time error occurs.
 - Find the most-specific source type, `Sₓ`, of the operators in `U`:
@@ -1118,9 +1116,11 @@ Not every lambda expression can be converted to expression tree types. The conve
 >
 > *end note*
 
-The addition of support for checked operators resulted in the addition of the following factory methods to `System.Linq.Expressions.Expression`: `NegateChecked`, `AddChecked`, `SubtractChecked`, `MultiplyChecked`, and `ConvertChecked`. (There is no factory method for checked division.)
+A lambda expression that contains an application of a checked user-defined division operator shall not be converted to an expression tree type; a compile-time error occurs.
 
-> *Note*: As assignment is not supported in an expression tree, there are no such factory methods for checked increment or checked decrement. *end note*
+Checked user-defined unary negation, addition, subtraction, multiplication, and explicit conversions are represented using the existing `System.Linq.Expressions.Expression` factory methods `NegateChecked`, `AddChecked`, `SubtractChecked`, `MultiplyChecked`, and `ConvertChecked`, respectively, with a `System.Reflection.MethodInfo` identifying the selected operator. The `Method` property of the resulting `System.Linq.Expressions.UnaryExpression` or `System.Linq.Expressions.BinaryExpression` identifies that operator.
+
+> *Note*: The restriction on division does not exclude predefined division or regular user-defined division in a checked context. As assignment is not supported in an expression tree, there are no such factory methods for checked increment or checked decrement. *end note*
 
 ## 10.8 Method group conversions
 
