@@ -728,7 +728,7 @@ new «type» ( «arg₁», «arg₂», … , «argₓ» )
 - For an invocation expression, the definite assignment state of *v* before *primary_expression* is the same as the state of *v* before *expr*.
 - For an invocation expression, the definite assignment state of *v* before *arg₁* is the same as the state of *v* after *primary_expression*.
 - For an object creation expression, the definite assignment state of *v* before *arg₁* is the same as the state of *v* before *expr*.
-- For each argument *argᵢ*, the definite assignment state of *v* after *argᵢ* is determined by the normal expression rules, ignoring any `in`, `out`, or `ref` modifiers.
+- For each argument *argᵢ*, the definite assignment state of *v* after *argᵢ* is determined by the normal expression rules, ignoring any *parameter_mode_modifier*s.
 - For each argument *argᵢ* for any *i* greater than one, the definite assignment state of *v* before *argᵢ* is the same as the state of *v* after *argᵢ₋₁*.
 - If the variable *v* is passed as an `out` argument (i.e., an argument of the form “out *v*”) in any of the arguments, then the state of *v* after *expr* is definitely assigned. Otherwise, the state of *v* after *expr* is the same as the state of *v* after *argₓ*.
 - For array initializers ([§12.8.17.4](expressions.md#128174-array-creation-expressions)), object initializers ([§12.8.17.2.2](expressions.md#1281722-object-initializers)), collection initializers ([§12.8.17.2.3](expressions.md#1281723-collection-initializers)) and anonymous object initializers ([§12.8.17.3](expressions.md#128173-anonymous-object-creation-expressions)), the definite-assignment state is determined by the expansion that these constructs are defined in terms of.
@@ -1487,7 +1487,7 @@ The conditional operator ([§12.21](expressions.md#1221-conditional-operator)), 
 
 #### 9.7.2.6 Function invocation
 
-For these invocation rules, including the method-arguments-must-match and declaration-expression inference rules, a reference argument includes an argument corresponding to an `in` parameter or an `[UnscopedRef] out` parameter, except where a rule explicitly distinguishes parameter-passing modes. The storage location passed for an argument is determined by [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists). An explicit `ref` or `in` argument supplies the referenced variable’s ref-safe-context. An unmodified argument to an input parameter supplies the existing variable’s ref-safe-context when that variable is passed directly; otherwise, the temporary storage location supplies the nearest enclosing context ([§9.7.2.7](variables.md#9727-values)).
+For these invocation rules, including the method-arguments-must-match and declaration-expression inference rules, a reference argument includes an argument corresponding to an `in` parameter or an `[UnscopedRef] out` parameter, except where a rule explicitly distinguishes parameter-passing modes. The storage location passed for an argument is determined by [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists). An explicit `ref` or `in` argument supplies the referenced variable’s ref-safe-context. An unmodified argument to an input or `ref readonly` parameter supplies the existing variable’s ref-safe-context when that variable is passed directly; otherwise, the temporary storage location supplies the nearest enclosing context ([§9.7.2.7](variables.md#9727-values)).
 
 An argument, including the receiver, contributes contexts as follows:
 

@@ -1164,6 +1164,8 @@ For an explicit implementation, the qualified interface member name identifies `
 
 For operator matching, `A` and `B` shall agree in whether the `checked` modifier is present.
 
+In these parameter-list comparisons, corresponding `in` and `ref readonly` modifiers match as specified in [§7.5](basic-concepts.md#75-signatures-and-overloading).
+
 Notable implications of the interface-mapping algorithm are:
 
 - Explicit interface member implementations take precedence over other members in the same class or struct when determining the class or struct member that implements an interface member.
