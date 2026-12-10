@@ -623,14 +623,14 @@ A ***contextual keyword*** is an identifier-like sequence of characters that has
 
 ```ANTLR
 contextual_keyword
-    : 'add'      | 'alias'      | 'and'        | 'ascending'  | 'async'
+    : 'add'      | 'alias'      | 'and'        | 'ascending' | 'async'
     | 'await'    | 'by'         | 'Cdecl'      | 'descending' | 'dynamic'
-    | 'equals'   | 'Fastcall'   | 'from'       | 'get'        | 'global'
-    | 'group'    | 'init'       | 'into'       | 'join'       | 'let'
-    | 'managed'  | 'nameof'     | 'nint'       | 'not'        | 'notnull'
-    | 'nuint'    | 'on'         | 'or'         | 'orderby'    | 'partial'
-    | 'record'   | 'remove'     | 'select'     | 'set'        | 'Stdcall'
-    | 'Thiscall' | 'unmanaged'  | 'value'      | 'var'        | 'when'
+    | 'equals'   | 'Fastcall'   | 'from'       | 'get'       | 'global'
+    | 'group'    | 'init'       | 'into'       | 'join'      | 'let'
+    | 'managed'  | 'nameof'     | 'nint'       | 'not'       | 'notnull'
+    | 'nuint'    | 'on'         | 'or'         | 'orderby'   | 'partial'
+    | 'record'   | 'remove'     | 'select'     | 'set'       | 'Stdcall'
+    | 'Thiscall' | 'unmanaged'  | 'value'      | 'var'       | 'when'
     | 'where'    | 'yield'
     ;
 ```
@@ -644,6 +644,8 @@ In certain cases the grammar is not enough to distinguish contextual keyword usa
 Another example such disambiguation is the contextual keyword `await` ([§12.9.9.1](expressions.md#12991-general)), which is considered a keyword only when inside a method declared `async`, but can be used as an identifier elsewhere.
 
 Just as with keywords, contextual keywords can be used as ordinary identifiers by prefixing them with the `@` character.
+
+The recognition of `not`, `and`, and `or` as pattern operators is specified in [Logical pattern](patterns.md#11210-logical-pattern).
 
 > *Note*: When used as contextual keywords, these identifiers cannot contain *Unicode_Escape_Sequence*s. *end note*
 
