@@ -213,14 +213,14 @@ keyword
 
 // Source: §6.4.4 Keywords
 contextual_keyword
-    : 'add'      | 'alias'      | 'and'        | 'ascending'  | 'async'
+    : 'add'      | 'alias'      | 'and'        | 'ascending' | 'async'
     | 'await'    | 'by'         | 'Cdecl'      | 'descending' | 'dynamic'
-    | 'equals'   | 'Fastcall'   | 'from'       | 'get'        | 'global'
-    | 'group'    | 'init'       | 'into'       | 'join'       | 'let'
-    | 'managed'  | 'nameof'     | 'nint'       | 'not'        | 'notnull'
-    | 'nuint'    | 'on'         | 'or'         | 'orderby'    | 'partial'
-    | 'record'   | 'remove'     | 'select'     | 'set'        | 'Stdcall'
-    | 'Thiscall' | 'unmanaged'  | 'value'      | 'var'        | 'when'
+    | 'equals'   | 'Fastcall'   | 'from'       | 'get'       | 'global'
+    | 'group'    | 'init'       | 'into'       | 'join'      | 'let'
+    | 'managed'  | 'nameof'     | 'nint'       | 'not'       | 'notnull'
+    | 'nuint'    | 'on'         | 'or'         | 'orderby'   | 'partial'
+    | 'record'   | 'remove'     | 'select'     | 'set'       | 'Stdcall'
+    | 'Thiscall' | 'unmanaged'  | 'value'      | 'var'       | 'when'
     | 'where'    | 'yield'
     ;
 
