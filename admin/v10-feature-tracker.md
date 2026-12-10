@@ -23,3 +23,4 @@ Lambda expression improvements ([MS Proposal](https://github.com/dotnet/csharpla
 Extended property patterns ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/extended-property-patterns.md))	| [1551](https://github.com/dotnet/csharpstandard/pull/1551) | SPEC'D | small | N/A | |
 Global using directives ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/GlobalUsingDirective.md))	| [1565](https://github.com/dotnet/csharpstandard/pull/1565)  | SPEC'D | medium | N/A | |
 Parameterless struct constructors ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/parameterless-struct-constructors.md))	| [1561](https://github.com/dotnet/csharpstandard/pull/1561)  | SPEC'D | medium | Done | |
+Update Foreword for C# 10 | [1537](https://github.com/dotnet/csharpstandard/pull/1537) | Merged | N/A | N/A | Integrated in the local alpha review; hosted PR remains open. |
