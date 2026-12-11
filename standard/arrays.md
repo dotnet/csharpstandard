@@ -23,7 +23,7 @@ The element type of an array can itself be an array type ([§17.2.1](arrays.md#1
 >
 > *end example*
 
-Every array type is a reference type ([§8.2](types.md#82-reference-types)). The element type of an array can be any type, including value types and array types.
+Every array type is a reference type ([§8.2](types.md#82-reference-types)). The element type of an array can be any type except a potentially ref-like type ([§8.5](types.md#85-type-parameters)), including value types and array types.
 
 ## 17.2 Array types
 

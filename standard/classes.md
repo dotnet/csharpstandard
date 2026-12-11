@@ -469,6 +469,11 @@ type_parameter_constraints_clause
     ;
 
 type_parameter_constraints
+    : restrictive_type_parameter_constraints (',' anti_constraints_clause)?
+    | anti_constraints_clause
+    ;
+
+restrictive_type_parameter_constraints
     : primary_constraint (',' secondary_constraints)? (',' constructor_constraint)?
     | secondary_constraints (',' constructor_constraint)?
     | constructor_constraint
@@ -495,11 +500,31 @@ secondary_constraints
 constructor_constraint
     : 'new' '(' ')'
     ;
+
+anti_constraints_clause
+    : 'allows' anti_constraints
+    ;
+
+anti_constraints
+    : anti_constraint (',' anti_constraint)*
+    ;
+
+anti_constraint
+    : ref_struct_clause
+    ;
+
+ref_struct_clause
+    : 'ref' 'struct'
+    ;
 ```
 
-Each *type_parameter_constraints_clause* consists of the token `where`, followed by the name of a type parameter, followed by a colon and the list of constraints for that type parameter. There can be at most one `where` clause for each type parameter, and the `where` clauses can be listed in any order. Like the `get` and `set` tokens in a property accessor, the `where` token is not a keyword.
+Each *type_parameter_constraints_clause* consists of the token `where`, followed by the name of a type parameter, followed by a colon and the list of constraints and anti-constraints (see definition below) for that type parameter. There can be at most one `where` clause for each type parameter, and the `where` clauses can be listed in any order. Like the `get` and `set` tokens in a property accessor, the `where` token is not a keyword.
 
-The list of constraints given in a `where` clause can include any of the following components, in this order: a single primary constraint, one or more secondary constraints, and the constructor constraint, `new()`.
+The list of constraints and anti-constraints given in a `where` clause can include any of the following components, in this order: a *primary_constraint*, one or more *secondary_constraint*s, a *constructor_constraint*, and an *anti_constraints_clause*.
+
+An anti-constraint shall not be specified more than once in a given `where` clause.
+
+> *Note*: Although the grammar permits *anti_constraints* to contain multiple *anti_constraint*s, this is for future expansion, and in this edition of this specification the only anti-constraint is `ref struct`. *end note*
 
 A primary constraint can be a class type, the ***reference type constraint*** `class`, the ***value type constraint*** `struct`, the ***not null constraint*** `notnull`, the ***unmanaged type constraint*** `unmanaged`, or `default`. The class type and the reference type constraint can include the *nullable_type_annotation*.
 
@@ -661,6 +686,26 @@ It is valid for `S` to have the value type constraint and `T` to have the refer
 If the `where` clause for a type parameter includes a constructor constraint (which has the form `new()`), it is possible to use the `new` operator to create instances of the type ([§12.8.17.2](expressions.md#128172-object-creation-expressions)). Any type argument used for a type parameter with a constructor constraint shall be a value type, a non-abstract class having a public parameterless constructor, or a type parameter having the value type constraint or constructor constraint.
 
 It is a compile-time error for *type_parameter_constraints* having a *primary_constraint* of `struct` or `unmanaged` to also have a *constructor_constraint*.
+
+Ordinarily, a ref struct type cannot be used as a type argument for a generic type or method. However, the presence of an *anti_constraints_clause* containing `allows ref struct` permits such a use. This clause is referred to as an ***anti-constraint***, as it expands the set of allowed type arguments rather than limits them like all other constraints.
+When a type parameter has this anti-constraint, it is a potentially ref-like type ([§8.5](types.md#85-type-parameters)) and is subject to the storage, capture, boxing, and ref safety restrictions specified for that category.
+
+The anti-constraint is not inherited from a type parameter type constraint. In the code below, `S` cannot be substituted with a ref struct:
+
+```csharp
+class C<T, S>
+    where T : allows ref struct
+    where S : T
+{}
+```
+
+Given `where T : allows ref struct`, `T` shall not
+
+- Also be constrained to a known reference type
+- Also be constrained with `class` or `class?`
+- Be used as a generic argument unless the corresponding parameter also has the anti-constraint
+
+It is a compile-time error to access a non-virtual instance interface member on a type parameter with `allows ref struct`.
 
 > *Example*: The following are examples of constraints:
 >
@@ -5759,7 +5804,7 @@ A parameter in a *delimited_parameter_list* can be declared `ref`, `in`, or `out
 
 If a primary constructor parameter is referenced from the body of an instance method or instance accessor, and the reference is not within a `nameof` argument, it shall be captured into the state of the enclosing type, so that it remains accessible after the termination of the constructor. Such capture requires retained storage in an unspecified manner; neither a particular name nor a particular layout is required. Captured parameters are mutable, except that in a readonly struct they have the same restrictions as readonly instance fields. Within a readonly struct member, access to captured parameters has the same restrictions as access to instance fields in that context. Uses in instance member initializers or base constructor arguments do not by themselves require capture into the state of the enclosing type.
 
-Capturing is not permitted for a parameter that has ref-like type, and capturing is not permitted for `ref`, `in`, or `out` parameters.
+Capturing is not permitted for a parameter that has a potentially ref-like type ([§8.5](types.md#85-type-parameters)), and capturing is not permitted for `ref`, `in`, or `out` parameters.
 A warning may be issued for primary constructor parameters under the following circumstances:
 
 - For a by-value parameter, if the parameter is not captured and is not read within any instance initializers or base initializer.

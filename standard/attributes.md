@@ -1336,18 +1336,53 @@ Specifies that a nullable argument will not be `null` when the method returns th
 
 | UnscopedRef applied to | Original ref-safe-context | New ref-safe-context |
 | --- | --- | --- |
-| struct instance method or property (applies to `this`) | function-member | return-only |
+| struct instance method, property, or indexer (applies to `this`) | function-member | return-only |
 | `in` / `ref` parameter | return-only | caller-context |
 | `out` parameter | function-member | return-only |
 
 The permitted targets are:
 
-- A struct instance method or property, other than an `init` accessor or constructor, that does not implement an interface member.
+- A struct instance method, property, or indexer (including an accessor), other than an `init` accessor or constructor, subject to the interface implementation requirements below.
+- A virtual instance method, property, or indexer of an interface, including an accessor other than an `init` accessor.
 - A `ref`, `in`, or `out` parameter that is not explicitly declared `scoped`, including an ordinary `ref` or `in` parameter.
 
 An application to any other target is a compile-time error.
 
+`UnscopedRefAttribute` may also be applied to a virtual instance method, property, or indexer of an interface, including an accessor other than an `init` accessor. For a call to such a member on a type parameter not known to be a reference type, the receiver is treated as an unscoped `ref` argument for ref safety analysis ([§9.7.2.6](variables.md#9726-function-invocation), [§16.8.15.6](structs.md#168156-method-and-property-invocation)).
+
+An implementing struct member annotated with `UnscopedRefAttribute` shall not implement an interface member that lacks that attribute. If the interface member has the attribute, the implementing member is not required to have it. For a property or indexer, these requirements apply to the corresponding accessors; an attribute on the property or indexer applies to its accessors. A class member may implement an attributed interface member without itself having the attribute.
+
 See [§9.7.3](variables.md#973-the-scoped-modifier) for more information.
+
+> *Example*: An implementation may offer a narrower escape contract, but not a wider one:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"InterfaceUnscopedRef", expectedErrors:["CS9102","CS9101","CS9101"]} -->
+> ```csharp
+> using System.Diagnostics.CodeAnalysis;
+>
+> interface I
+> {
+>     [UnscopedRef] ref int M();
+>     ref int N();
+> }
+>
+> struct S : I
+> {
+>     public ref int M() => throw null;  // OK: attribute not required
+>     [UnscopedRef]
+>     public ref int N() => throw null;  // Error: wider contract
+> }
+>
+> interface Invalid
+> {
+>     [UnscopedRef]
+>     static ref int M() => throw null;  // Error: static
+>     [UnscopedRef]
+>     sealed ref int N() => throw null;  // Error: non-virtual
+> }
+> ```
+>
+> *end example*
 
 ### 23.5.9 The ScopedRef attribute
 
