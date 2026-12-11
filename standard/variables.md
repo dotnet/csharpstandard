@@ -1611,18 +1611,23 @@ In this relationship the *ref-safe-context* of a value can never be wider than t
 
 In summary, two `ref` locations are implicitly `scoped`: the `this` parameter of a struct instance method, and every `out` parameter. See [§9.7.2.3](variables.md#9723-parameter-ref-safe-context).
 
+A value parameter declared with `params` whose type is a ref struct is also implicitly `scoped`, unless annotated with `[UnscopedRef]` ([§15.6.2.4](classes.md#15624-parameter-collections)). Its safe-context, rather than its ref-safe-context, is restricted to function-member.
+
 ### 9.7.4 Parameter scope variance
 
-The `scoped` modifier ([§9.7.3](variables.md#973-the-scoped-modifier)) and `[UnscopedRef]` attribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)) on parameters affect overriding, interface implementation, and `delegate` conversion. The signature for an override, interface implementation, or `delegate` conversion may:
+The `scoped` modifier ([§9.7.3](variables.md#973-the-scoped-modifier)) and `[UnscopedRef]` attribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)) on parameters affect overriding, interface implementation, and `delegate` conversion. Scope comparisons use each parameter's effective scope, including implicit scoping from an explicitly specified `params` modifier, rather than requiring identical modifier spelling. Inheriting parameter-collection status without specifying `params` does not implicitly scope a parameter. The signature for an override, interface implementation, or `delegate` conversion may:
 
 - Add `scoped` to a `ref` or `in` parameter.
 - Add `scoped` to a parameter of a `ref struct` type.
 - Remove `[UnscopedRef]` from an `out` parameter.
 - Remove `[UnscopedRef]` from a `ref` parameter of a `ref struct` type.
+- Remove `[UnscopedRef]` from a parameter collection of a ref struct type.
 
 Any other difference with respect to `scoped` or `[UnscopedRef]` between the base and the overriding, implementing, or converting signature is a mismatch.
 
-A mismatch is unsafe when any of the following holds:
+For a mismatch involving the effective scope of a ref struct value parameter declared with `params` in either signature, a compile-time error is required only if the mismatch can affect ref safety: the member returns by reference, returns a ref struct value, has a `ref` or `out` parameter of a ref struct type, or the overriding or implementing member has a writable ref struct `this` parameter. Otherwise, that mismatch is permitted. Thus, omission of both `params` and `scoped` is an error when it removes a required scoped contract, not for every override or implementation of a parameter collection.
+
+For other mismatches, a mismatch is unsafe when any of the following holds:
 
 - The mismatch adds `[UnscopedRef]` to a `ref` or `out` parameter of ref struct type.
 - The signature returns a ref struct or returns by `ref` or `ref readonly`, and has a `ref`, `in`, or `out` parameter or a value parameter of ref struct type.
