@@ -159,7 +159,7 @@ A local variable introduced by a *local_variable_declaration* or *declaration_ex
 
 #### 9.2.9.2 Discards
 
-A ***discard*** is a variable that has no name. A discard is introduced by a declaration expression ([§12.20](expressions.md#1220-declaration-expressions)) with the identifier `_`; and is either implicitly typed (`_` or `var _`) or explicitly typed (`T _`). A discard can also be introduced as a parameter of an anonymous function ([§12.22.2](expressions.md#12222-anonymous-function-signatures)).
+A ***discard*** is a variable that has no name. A discard is introduced by a declaration expression ([§12.20](expressions.md#1220-declaration-expressions)) with the identifier `_`; and is either implicitly typed (`_` or `var _`) or explicitly typed (`T _`). An anonymous function can declare discard parameters, as specified in [§12.22.2](expressions.md#12222-anonymous-function-signatures).
 
 > *Note*: `_` is a valid identifier in many forms of declarations. *end note*
   
@@ -181,7 +181,7 @@ A discard introduced by a declaration expression is not initially assigned, so i
 > The example assumes that there is no declaration of the name `_` in scope.
 >
 > The assignment to `_` shows a simple pattern for ignoring the result of an expression.
-> The call of `M` shows the different forms of discards available in tuples and as output parameters.
+> The call of `M` shows the different forms of discards available in tuples and as output arguments.
 >
 > *end example*
 
@@ -197,6 +197,8 @@ The default value of a variable depends on the type of the variable and is deter
 
 - For a variable of a *value_type*, the default value is the default value of that type ([§8.3.3](types.md#833-default-constructors)), without invoking an explicitly declared instance constructor.
 - For a variable of a *reference_type* or a reference variable, the default value is `null`.
+
+Reading or writing the referent of a reference variable whose stored reference is null throws `System.NullReferenceException`.
 
 > *Note*: Initialization to default values is typically done by having the memory manager or garbage collector initialize memory to all-bits-zero before it is allocated for use. For this reason, it is convenient to use all-bits-zero to represent the null reference. *end note*
 <!-- markdownlint-disable MD028 -->
@@ -1057,8 +1059,40 @@ For an expression *expr* of the form:
 *expr_operand* is *pattern*
 
 - The definite-assignment state of *v* before *expr_operand* is the same as the definite-assignment state of *v* before *expr*.
-- If the variable ‘v’ is declared in *pattern*, then the definite-assignment state of ‘v’ after *expr* is “definitely assigned when true”.
+- If *v* is declared in *pattern*, its definite-assignment state after *expr* is determined by the sets of variables definitely assigned when *pattern* matches and when it does not match, as defined below. It is definitely assigned when *expr* evaluates to `true` if and only if it belongs to the former set, and when *expr* evaluates to `false` if and only if it belongs to the latter set.
 - Otherwise the definite assignment state of ‘v’ after *expr* is the same as the definite assignment state of ‘v’ after *expr_operand*.
+
+For each pattern, the sets of variables definitely assigned when it matches and when it does not match contain only variables declared within that pattern. The sets are determined recursively as follows:
+
+- A parenthesized pattern has the same sets as its enclosed pattern.
+- For a negated pattern `not P`, the set for a match is the set for a non-match of `P`, and the set for a non-match is the set for a match of `P`.
+- For a conjunctive pattern `P and Q`, the set for a match is the union of the sets for a match of its operands, and the set for a non-match is the intersection of the sets for a non-match of its operands.
+- For a disjunctive pattern `P or Q`, the set for a match is the intersection of the sets for a match of its operands, and the set for a non-match is the union of the sets for a non-match of its operands.
+- For a declaration pattern, var pattern, positional pattern, or property pattern, the set for a match contains all variables declared within the pattern, and the set for a non-match is empty.
+- For any other pattern, both sets are empty.
+
+The restrictions on where pattern variables may be declared are specified in [§11.2](patterns.md#112-pattern-forms).
+
+> *Example*: A variable declared under one negation is not definitely assigned when the is-pattern expression is `true`. Under two negations, it is not definitely assigned when that expression is `false`:
+>
+> <!-- Example: {template:"standalone-console", name:"NegatedPatternDefiniteAssignment", expectedErrors:["CS0165", "CS0165"]} -->
+> ```csharp
+> object value = 42;
+> if (value is not int number)
+> {
+>     Console.WriteLine(number); // Error: number is not definitely assigned
+> }
+>
+> if (value is not not int repeated)
+> {
+> }
+> else
+> {
+>     Console.WriteLine(repeated); // Error: repeated is not definitely assigned
+> }
+> ```
+>
+> *end example*
 
 #### 9.4.4.35 ?. expressions
 
@@ -1261,11 +1295,15 @@ A ***reference return*** is the *variable_reference* returned from a return-by-r
 
 All reference variables obey safety rules that ensure the ref-safe-context of the reference variable is not greater than the ref-safe-context of its referent.
 
+Ref-safety behavior across module boundaries involving different versions of C# is undefined.
+
 > *Note*: The related notion of a *safe-context* is defined in ([§16.8.15](structs.md#16815-safe-context-constraint)), along with associated constraints. *end note*
 
 For any variable, the ***ref-safe-context*** of that variable is the context where a *variable_reference* ([§9.5](variables.md#95-variable-references)) to that variable is valid. The referent of a reference variable shall have a ref-safe-context that is at least as wide as the ref-safe-context of the reference variable itself.
 
 > *Note*: A compiler determines the ref-safe-context through a static analysis of the program text. The ref-safe-context reflects the lifetime of a variable at runtime. *end note*
+
+The classifications below are subject to the local and parameter rules in [§9.7.2.2](variables.md#9722-local-variable-ref-safe-context) and [§9.7.2.3](variables.md#9723-parameter-ref-safe-context), including explicit `scoped` modifiers and applicable `[UnscopedRef]` attributes.
 
 There are four ref-safe-contexts:
 
@@ -1380,19 +1418,18 @@ A reference variable that is a local variable or parameter can be scoped explici
 
 For a local variable `v`:
 
-- If `v` is a reference variable, its ref-safe-context is the same as the ref-safe-context of its initializing expression.
+- If `v` is a reference variable explicitly declared `scoped`, its ref-safe-context is declaration-block.
+- Otherwise, if `v` is a reference variable, its ref-safe-context is the same as the ref-safe-context of its initializing expression.
 - Otherwise its ref-safe-context is declaration-block.
 
 #### 9.7.2.3 Parameter ref safe context
 
-For a parameter `p`:
+For a parameter `p`, an explicit `scoped` modifier takes precedence over the defaults below. It gives a reference, input, or output parameter a ref-safe-context of function-member. An applicable `[UnscopedRef]` attribute instead determines the ref-safe-context according to the table in [§23.5.8](attributes.md#2358-the-unscopedref-attribute). Otherwise:
 
+- If `p` is the `this` parameter of a struct instance member, its ref-safe-context is function-member. This parameter is implicitly `scoped ref`.
 - If `p` is a reference or input parameter, its ref-safe-context is return-only. If `p` is an input parameter, it cannot be returned as a writable `ref` but can be returned as `ref readonly`.
 - If `p` is an output parameter, its ref-safe-context is function-member. An output parameter is implicitly `scoped ref`.
-- Otherwise, if `p` is the `this` parameter of a struct type, its ref-safe-context is function-member. The `this` parameter of a struct instance method is implicitly `scoped ref`.
 - Otherwise, the parameter is a value parameter, and its ref-safe-context is the function-member.
-
-When a parameter is annotated with `[UnscopedRef]` ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)), its ref-safe-context is widened by one level from its default: function-member becomes return-only, and return-only becomes caller-context.
 
 > *Example*: The following illustrates how the implicit `this` parameter of a struct instance method is `scoped ref` (ref-safe-context of *function-member*), and how `[UnscopedRef]` widens it to *return-only*, enabling ref returns of fields:
 >
@@ -1450,21 +1487,22 @@ The conditional operator ([§12.21](expressions.md#1221-conditional-operator)), 
 
 #### 9.7.2.6 Function invocation
 
+For these invocation rules, including the method-arguments-must-match and declaration-expression inference rules, a reference argument includes an argument corresponding to an `in` parameter or an `[UnscopedRef] out` parameter, except where a rule explicitly distinguishes parameter-passing modes. The storage location passed for an argument is determined by [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists). An explicit `ref` or `in` argument supplies the referenced variable’s ref-safe-context. An unmodified argument to an input or `ref readonly` parameter supplies the existing variable’s ref-safe-context when that variable is passed directly; otherwise, the temporary storage location supplies the nearest enclosing context ([§9.7.2.7](variables.md#9727-values)).
+
+An argument, including the receiver, contributes contexts as follows:
+
+- It contributes safe-context if its corresponding parameter is not an output parameter and is not a value parameter declared `scoped`. In particular, `scoped ref` and `scoped in` do not suppress safe-context contribution.
+- It contributes ref-safe-context if its corresponding parameter is a reference or input parameter not declared `scoped`, or is an output parameter annotated `[UnscopedRef]`. An ordinary output parameter and the implicitly scoped `this` parameter of a struct do not contribute ref-safe-context.
+
 For a variable `c` resulting from a ref-returning function invocation, `ref e1.M(e2, ...)`, where `M()` does not return ref-to-ref-struct, its ref-safe-context is the narrowest of the following contexts:
 
 - The caller-context.
-- The safe-context ([§16.8.15](structs.md#16815-safe-context-constraint)) contributed by all argument expressions (including the receiver), excluding arguments corresponding to `scoped` parameters and excluding `out` arguments.
-- The ref-safe-context contributed by all `ref` and `ref readonly` arguments, excluding those corresponding to `scoped ref` parameters and excluding `out` arguments.
+- The safe-context ([§16.8.15](structs.md#16815-safe-context-constraint)) contributed by all argument expressions.
+- The ref-safe-context contributed by all reference arguments.
 
 If `M()` does return ref-to-ref-struct, the ref-safe-context is the narrowest ref-safe-context contributed by all arguments which are ref-to-ref-struct.
 
-For the purpose of these rules, a given argument `expr` passed to parameter `p`:
-
-1. If `p` is `scoped ref`, then `expr` does not contribute ref-safe-context.
-2. If `p` is `scoped`, then `expr` does not contribute safe-context.
-3. If `p` is `out`, then `expr` does not contribute ref-safe-context or safe-context.
-
-> *Example*: the last bullet is necessary to handle code such as
+> *Example*: A reference argument can restrict the ref-safe-context of a result:
 >
 > <!-- Example: {template:"standalone-console-without-using", name:"FunctionInvocation", expectedErrors:["CS8168","CS8347"], ignoredWarnings:["CS8321"]} -->
 > ```csharp
@@ -1499,26 +1537,30 @@ A `new` expression that invokes a constructor obeys the same rules as a method i
 
 #### 9.7.2.9 Limitations on reference variables
 
-- Neither a reference parameter, nor an output parameter, nor an input parameter, nor a `ref` local, nor a parameter or local of a `ref struct` type shall be captured by lambda expression or local function.
+- Neither a reference parameter, nor an output parameter, nor an input parameter, nor a `ref` local, nor a parameter or local of a potentially ref-like type ([§8.5](types.md#85-type-parameters)) shall be captured by lambda expression or local function.
 - Neither a reference parameter, nor an output parameter, nor an input parameter, nor a parameter of a `ref struct` type shall be an argument for an iterator method or an `async` method.
-- Neither a `ref` local, nor a local of a `ref struct` type shall be in context at the point of a `yield return` statement or an `await` expression.
+- Ref locals and locals of a `ref struct` type in async functions and iterators are subject to the restrictions in [§13.6.2.4](statements.md#13624-explicitly-typed-ref-local-variable-declarations).
 - For a ref reassignment `e1 = ref e2`, the ref-safe-context of `e2` shall be at least as wide a context as the *ref-safe-context* of `e1`.
 - For a ref return statement `return ref e1`, the ref-safe-context of `e1` shall be at least return-only.
+
+The restrictions in this subclause on parameters and locals of a `ref struct` type also apply when their type is a type parameter that allows `ref struct` type arguments.
 
 ### 9.7.3 The scoped modifier
 
 The contextual keyword `scoped` is used as a modifier to restrict the ref-safe-context ([§9.7.2](variables.md#972-ref-safe-contexts)) or safe-context ([§16.8.15](structs.md#16815-safe-context-constraint)) of a variable. The presence of this modifier requires that related code doesn’t extend the lifetime of the variable.
 
-`scoped` shall only be applied to reference variables (which includes non-value parameters) and to variables of a ref struct type. `scoped` shall not be applied to fields, array elements, or return types.
+`scoped` shall only be applied to reference variables (which includes non-value parameters) and to variables of a potentially ref-like type ([§8.5](types.md#85-type-parameters)). `scoped` shall not be applied to fields, array elements, or return types.
 
-Consider the following declarations and their safe contexts:
+The effect on ref-safe-context is specified in [§9.7.2.2](variables.md#9722-local-variable-ref-safe-context) and [§9.7.2.3](variables.md#9723-parameter-ref-safe-context). The effect on safe-context is specified in [§16.8.15.2](structs.md#168152-parameter-safe-context) and [§16.8.15.3](structs.md#168153-local-variable-safe-context). These rules take precedence over initializer and default-context inference.
+
+The following table illustrates local declarations whose initializers have caller-context for both safe-context and, where applicable, ref-safe-context:
 
 | Local Variable              | ref-safe-context | safe-context |
 |---|---|---|
-| `Span<int> s`               | *function-member*  | *caller-context* |
-| `scoped Span<int> s`        | *function-member*  | *function-member* |
+| `Span<int> s`               | *declaration-block* | *caller-context* |
+| `scoped Span<int> s`        | *declaration-block* | *declaration-block* |
 | `ref Span<int> s`           | *caller-context*   | *caller-context* |
-| `scoped ref Span<int> s`    | *function-member*  | *caller-context* |
+| `scoped ref Span<int> s`    | *declaration-block* | *caller-context* |
 
 In this relationship the *ref-safe-context* of a value can never be wider than the *safe-context*.
 
@@ -1571,16 +1613,52 @@ In this relationship the *ref-safe-context* of a value can never be wider than t
 
 In summary, two `ref` locations are implicitly `scoped`: the `this` parameter of a struct instance method, and every `out` parameter. See [§9.7.2.3](variables.md#9723-parameter-ref-safe-context).
 
+A value parameter declared with `params` whose type is a ref struct is also implicitly `scoped`, unless annotated with `[UnscopedRef]` ([§15.6.2.4](classes.md#15624-parameter-collections)). Its safe-context, rather than its ref-safe-context, is restricted to function-member.
+
 ### 9.7.4 Parameter scope variance
 
-The `scoped` modifier ([§9.7.3](variables.md#973-the-scoped-modifier)) and `[UnscopedRef]` attribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)) on parameters affect overriding, interface implementation, and `delegate` conversion. The signature for an override, interface implementation, or `delegate` conversion may:
+The `scoped` modifier ([§9.7.3](variables.md#973-the-scoped-modifier)) and `[UnscopedRef]` attribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)) on parameters affect overriding, interface implementation, and `delegate` conversion. Scope comparisons use each parameter's effective scope, including implicit scoping from an explicitly specified `params` modifier, rather than requiring identical modifier spelling. Inheriting parameter-collection status without specifying `params` does not implicitly scope a parameter. The signature for an override, interface implementation, or `delegate` conversion may:
 
 - Add `scoped` to a `ref` or `in` parameter.
-- Add `scoped` to a parameter of a `ref struct` type.
+- Add `scoped` to a parameter of a potentially ref-like type.
 - Remove `[UnscopedRef]` from an `out` parameter.
-- Remove `[UnscopedRef]` from a `ref` parameter of a `ref struct` type.
+- Remove `[UnscopedRef]` from a `ref` parameter of a potentially ref-like type.
+- Remove `[UnscopedRef]` from a parameter collection of a ref struct type.
 
 Any other difference with respect to `scoped` or `[UnscopedRef]` between the base and the overriding, implementing, or converting signature is a mismatch.
+
+For a mismatch involving the effective scope of a ref struct value parameter declared with `params` in either signature, a compile-time error is required only if the mismatch can affect ref safety: the member returns by reference, returns a value of a potentially ref-like type, has a `ref` or `out` parameter of a potentially ref-like type, or the overriding or implementing member has a writable ref struct `this` parameter. Otherwise, that mismatch is permitted. Thus, omission of both `params` and `scoped` is an error when it removes a required scoped contract, not for every override or implementation of a parameter collection.
+
+For other mismatches, a mismatch is unsafe when any of the following holds:
+
+- The mismatch adds `[UnscopedRef]` to a `ref` or `out` parameter of a potentially ref-like type.
+- The signature returns a value of a potentially ref-like type or returns by `ref` or `ref readonly`, and has a `ref`, `in`, or `out` parameter or a value parameter of a potentially ref-like type.
+- The signature has a `ref` or `out` parameter of a potentially ref-like type and at least one other `ref`, `in`, or `out` parameter or value parameter of a potentially ref-like type.
+
+An unsafe mismatch is a compile-time error. Other parameter-scope mismatches do not require a diagnostic.
+
+> *Example*: Scope variance is checked for a potentially ref-like type parameter, not only for a concrete ref struct:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"PotentiallyRefLikeScopeVariance", expectedErrors:["CS8987"]} -->
+> ```csharp
+> class Base
+> {
+>     public virtual T M<T>(scoped T value)
+>         where T : allows ref struct => default;
+> }
+>
+> class Good : Base
+> {
+>     public override T M<T>(scoped T value) => default;
+> }
+>
+> class Bad : Base
+> {
+>     public override T M<T>(T value) => value; // Error: wider contract
+> }
+> ```
+>
+> *end example*
 
 The `scoped` modifier and `[UnscopedRef]` attribute do not affect hiding.
 

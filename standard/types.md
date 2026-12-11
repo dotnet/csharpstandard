@@ -246,7 +246,7 @@ Every value type has a ***default value***, which is independent of any explicit
   - For `decimal`, the default value is `0m` (that is, value zero with scale 0).
   - For `bool`, the default value is `false`.
   - For an *enum_type* `E`, the default value is `0`, converted to the type `E`.
-- For a *struct_type*, the default value is the value produced by setting all value type fields to their default value and all reference type fields to `null`.
+- For a *struct_type*, the default value is the value produced by setting all instance fields to their default values ([§9.3](variables.md#93-default-values)), including null references for fields that are reference variables.
 - For a *nullable_value_type* the default value is an instance for which the `HasValue` property is false. The default value is also known as the ***null value*** of the nullable value type. Attempting to read the `Value` property of such a value causes an exception of type `System.InvalidOperationException` to be thrown ([§8.3.12](types.md#8312-nullable-value-types)).
 
 All value types have a public parameterless instance constructor. For a value type that does not explicitly declare one, an implicit parameterless instance constructor, called the ***default constructor***, produces the default value and does not execute instance field initializers. An explicitly declared parameterless instance constructor is not required to produce the default value.
@@ -337,6 +337,8 @@ The simple types are aliases for predefined `struct` types in the `System` names
   `double`  |   `System.Double`
   `bool`    |   `System.Boolean`
   `decimal` |   `System.Decimal`
+
+An implementation shall support the predefined conversions and operators specified for `nint` and `nuint` on their aliased types.
 
 Every simple type has members. Each simple type has its aliased struct type’s members.
 
@@ -635,7 +637,7 @@ The nullable value type `T?` implements no interfaces ([§19](interfaces.md#19-i
 
 ### 8.3.13 Boxing and unboxing
 
-The concept of boxing and unboxing provide a bridge between *value_type*s and *reference_type*s by permitting any value of a *value_type* to be converted to and from type `object`. Boxing and unboxing enables a unified view of the type system wherein a value of any type can ultimately be treated as an `object`.
+The concept of boxing and unboxing provides a bridge between *value_type*s and *reference_type*s by permitting values of value types other than ref struct types to be converted to and from type `object`. Values of potentially ref-like types ([§8.5](types.md#85-type-parameters)) cannot be boxed.
 
 Boxing is described in more detail in [§10.2.9](conversions.md#1029-boxing-conversions) and unboxing is described in [§10.3.7](conversions.md#1037-unboxing-conversions).
 
@@ -708,6 +710,10 @@ type_argument
 
 Each type argument shall satisfy any constraints on the corresponding type parameter ([§15.2.5](classes.md#1525-type-parameter-constraints)). A reference type argument whose nullability does not match the nullability of the type parameter satisfies the constraint; however a warning may be issued.
 
+An interface type argument shall satisfy the most specific implementation requirement for static abstract and virtual members ([§19.4.10](interfaces.md#19410-most-specific-implementation)).
+
+A potentially ref-like type ([§8.5](types.md#85-type-parameters)) shall be used as a type argument only if the corresponding type parameter has the `allows ref struct` anti-constraint.
+
 ### 8.4.3 Open and closed types
 
 A type is either an ***open type*** or a ***closed type***. An open type is a type that involves type parameters. More specifically:
@@ -732,7 +738,7 @@ An unbound type refers to the entity declared by a type declaration. An unbound 
 
 Whenever a constructed type or generic method is referenced, the supplied type arguments are checked against the type parameter constraints declared on the generic type or method ([§15.2.5](classes.md#1525-type-parameter-constraints)). For each `where` clause, the type argument `A` that corresponds to the named type parameter is checked against each constraint as follows:
 
-- If the constraint is a `class` type, an interface type, or a type parameter, let `C` represent that constraint with the supplied type arguments substituted for any type parameters that appear in the constraint. To satisfy the constraint, it shall be the case that type `A` is convertible to type `C` by one of the following:
+- If the constraint is a `class` type, an interface type, or a type parameter, let `C` represent that constraint with the supplied type arguments substituted for any type parameters that appear in the constraint. To satisfy the constraint, type `A` shall either satisfy it without a conversion as specified below, or be convertible to type `C` by one of the following:
   - An identity conversion ([§10.2.2](conversions.md#1022-identity-conversion))
   - An implicit reference conversion ([§10.2.8](conversions.md#1028-implicit-reference-conversions))
   - A boxing conversion ([§10.2.9](conversions.md#1029-boxing-conversions)), provided that type `A` is a non-nullable value type.
@@ -745,7 +751,7 @@ Whenever a constructed type or generic method is referenced, the supplied type a
   - `A` is a `struct` type or `enum` type, but not a nullable value type.
   > *Note*: `System.ValueType` and `System.Enum` are reference types that do not satisfy this constraint. *end note*
   - `A` is a type parameter having the value type constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
-- If the constraint is the constructor constraint `new()`, the type `A` shall not be `abstract`, it shall not have a required member list ([§15.7.1](classes.md#1571-general)), and it shall have a public parameterless constructor. This is satisfied if one of the following is true:
+- If the constraint is the constructor constraint `new()`, the type `A` shall not be `abstract`, and it shall have a public parameterless constructor. If `A` is a class or struct type with required members ([§15.7.1](classes.md#1571-general)), that constructor shall be decorated with the `SetsRequiredMembers` attribute ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)). The public parameterless constructor requirement is satisfied if one of the following is true:
   - `A` is a value type, since all value types have a public parameterless instance constructor ([§8.3.3](types.md#833-default-constructors)).
   - `A` is a type parameter having the constructor constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
   - `A` is a type parameter having the value type constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
@@ -753,6 +759,10 @@ Whenever a constructed type or generic method is referenced, the supplied type a
   - `A` is not `abstract` and has a default constructor ([§15.11.5](classes.md#15115-default-constructors)).
 
 A compile-time error occurs if one or more of a type parameter’s constraints are not satisfied by the given type arguments.
+
+For an interface constraint `C`, a ref struct type `A` satisfies the constraint without boxing if it implements an interface having an identity or implicit reference conversion to `C`. A type parameter `A` with the `allows ref struct` anti-constraint satisfies the constraint without boxing if an interface in its effective interface set ([§15.2.5](classes.md#1525-type-parameter-constraints)) has an identity or implicit reference conversion to `C`. These rules do not introduce a conversion from `A` to an interface type.
+
+A type parameter `A` with the `allows ref struct` anti-constraint also satisfies a type constraint `C` without a conversion if one of its type constraints satisfies `C` according to the rules of this subclause. This does not cause another type parameter to inherit the anti-constraint.
 
 Since type parameters are not inherited, constraints are never inherited either.
 
@@ -779,6 +789,45 @@ type_parameter
 
 Since a type parameter can be instantiated with many different type arguments, type parameters have slightly different operations and restrictions than other types.
 
+A ***potentially ref-like type*** is a ref struct type ([§16.2.3](structs.md#1623-ref-modifier)) or a type parameter with the `allows ref struct` anti-constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)). Such a type parameter is not necessarily a value type; it may also be instantiated with a reference type or a non-ref struct type.
+
+A potentially ref-like type shall not be the element type of an array, the type of a tuple element, or the declared type of a static field or of an instance field in a class or a non-ref struct. A variable of such a type shall not be captured by an anonymous function or local function, or be the receiver of an instance method group converted to a delegate. A value of such a type shall not be boxed. Variables of such types may be declared `scoped` ([§9.7.3](variables.md#973-the-scoped-modifier)) and their safe-contexts are determined by [§16.8.15](structs.md#16815-safe-context-constraint). These restrictions apply based on the compile-time type, regardless of the type argument supplied at run-time.
+
+> *Example*: The restrictions apply even if a caller would supply `int`:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"PotentiallyRefLikeRestrictions", expectedErrors:["CS8345","CS8345","CS0611","CS0029","CS9108","CS8352"]} -->
+> ```csharp
+> using System;
+>
+> class Storage<T> where T : allows ref struct
+> {
+>     public T Field = default;               // Error: heap storage
+>     public static T StaticField = default;  // Error: static storage
+> }
+>
+> class C
+> {
+>     static void Array<T>() where T : allows ref struct
+>     {
+>         T[] values = null;                  // Error: array element type
+>         _ = values;
+>     }
+>
+>     static object Box<T>(T value) where T : allows ref struct
+>         => value;                          // Error: boxing
+>
+>     static Func<int> Capture<T>(T value) where T : allows ref struct
+>         => () => { _ = value; return 0; };  // Error: capture
+>
+>     static T Escape<T>(scoped T value) where T : allows ref struct
+>         => value;                          // Error: escape
+> }
+> ```
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
 > *Note*: These include:
 >
 > - A type parameter cannot be used directly to declare a base class ([§15.2.4.2](classes.md#15242-base-classes)) or interface ([§19.2.4](interfaces.md#1924-base-interfaces)).
@@ -786,8 +835,8 @@ Since a type parameter can be instantiated with many different type arguments, t
 > - The available conversions for a type parameter depend on the constraints, if any, applied to the type parameter. They are detailed in [§10.2.12](conversions.md#10212-implicit-conversions-involving-type-parameters) and [§10.3.8](conversions.md#1038-explicit-conversions-involving-type-parameters).
 > - The literal `null` cannot be converted to a type given by a type parameter, except if the type parameter is known to be a reference type ([§10.2.12](conversions.md#10212-implicit-conversions-involving-type-parameters)). However, a default expression ([§12.8.21](expressions.md#12821-default-value-expressions)) can be used instead. In addition, a value with a type given by a type parameter *can* be compared with null using `==` and `!=` ([§12.15.7](expressions.md#12157-reference-type-equality-operators)) unless the type parameter has the value type constraint.
 > - A `new` expression ([§12.8.17.2](expressions.md#128172-object-creation-expressions)) can only be used with a type parameter if the type parameter is constrained by a *constructor_constraint* or the value type constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
-> - A type parameter cannot be used anywhere within an attribute ([§23.2.1](attributes.md#2321-general)).
-> - A type parameter cannot be used in a member access ([§12.8.7](expressions.md#1287-member-access)) or type name ([§7.7](basic-concepts.md#77-namespace-and-type-names)) to identify a static member or a nested type.
+> - A type parameter cannot be used within an attribute ([§23.2.1](attributes.md#2321-general)), except within a `nameof` expression in which that type parameter is in scope ([§7.6.1](basic-concepts.md#761-general)).
+> - A type parameter can identify a static abstract or virtual interface member in a member access as specified in [§12.8.7](expressions.md#1287-member-access). It cannot identify other static members or nested types.
 > - A type parameter can only be used as an *unmanaged_type* ([§8.8](types.md#88-unmanaged-types)) if the type parameter is constrained by the unmanaged constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
 > - Except when a type parameter is explicitly constrained to value types, the nullable type annotation (`?`) can only be applied to an occurrence of a type parameter when the nullable annotations flag is enabled ([§6.5.9](lexical-structure.md#659-nullable-directive), [§15.2.5](classes.md#1525-type-parameter-constraints)).
 >
@@ -875,11 +924,11 @@ unmanaged_type
     ;
 ```
 
-An *unmanaged_type* is any type that is neither a *reference_type* nor a *type_parameter* that is not constrained to be unmanaged, and contains no instance fields whose type is not an *unmanaged_type*. In other words, an *unmanaged_type* is one of the following:
+An *unmanaged_type* is any type that is neither a *reference_type* nor a *type_parameter* that is not constrained to be unmanaged, and contains neither instance fields that are reference variables nor instance fields whose type is not an *unmanaged_type*. In other words, an *unmanaged_type* is one of the following:
 
 - `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `nint`, `nuint`, `long`, `ulong`, `char`, `float`, `double`, `decimal`, or `bool`.
 - Any *enum_type*.
-- Any user-defined *struct_type* that contains instance fields of *unmanaged_type*s only.
+- Any user-defined *struct_type* that contains instance fields of *unmanaged_type*s only, none of which are reference variables.
 - Any type parameter which is constrained to be unmanaged.
 - Any *pointer_type* ([§24.3](unsafe-code.md#243-pointer-types)).
 

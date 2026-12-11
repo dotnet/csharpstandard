@@ -119,8 +119,6 @@ In most cases, an identity conversion has no effect at runtime. However, since f
 
 There is an identity conversion between `nint` and `System.IntPtr`, and between `nuint` and `System.UIntPtr`.
 
-For the compound types array, nullable type, constructed type, and tuple, there is an identity conversion between native integers ([§8.3.6](types.md#836-integral-types)) and their underlying types.
-
 ### 10.2.3 Implicit numeric conversions
 
 The implicit numeric conversions are:
@@ -150,7 +148,7 @@ An implicit enumeration conversion permits a *constant_expression* ([§12.26](ex
 
 An implicit interpolated string conversion permits an *interpolated_string_expression* ([§12.8.3](expressions.md#1283-interpolated-string-expressions)) to be converted to `System.IFormattable` or `System.FormattableString` (which implements `System.IFormattable`). When this conversion is applied, a string value is not composed from the interpolated string. Instead an instance of `System.FormattableString` is created, as further described in [§12.8.3](expressions.md#1283-interpolated-string-expressions).
 
-For any type `T` that is an applicable interpolated string handler type ([§23.5.11.1.1](attributes.md#2351111-declaring-a-custom-handler)), there exists an implicit interpolated string handler conversion to `T` from an *interpolated_string_handler_expression* ([§12.8.3](expressions.md#1283-interpolated-string-expressions)), including a constant interpolated string. This conversion exists, regardless of whether errors are found later when attempting to lower the interpolation using the handler pattern. This ensures that there are predictable and useful errors, and that runtime behavior doesn't change based on the content of an interpolated string.
+For any type `T` that is an applicable interpolated string handler type ([§23.5.11.1.1](attributes.md#2351111-declaring-a-custom-handler)), there exists an implicit interpolated string handler conversion to `T` from an *interpolated_string_handler_expression* ([§12.8.3](expressions.md#1283-interpolated-string-expressions)), including a constant interpolated string. This conversion exists, regardless of whether errors are found later when attempting to lower the interpolation using the handler pattern. This ensures that there are predictable and useful errors, and that runtime behavior doesn’t change based on the content of an interpolated string.
 
 ### 10.2.6 Implicit nullable conversions
 
@@ -165,9 +163,9 @@ An implicit conversion exists from the `null` literal to any reference type or n
 The implicit reference conversions are:
 
 - A null literal conversion ([§10.2.7](conversions.md#1027-null-literal-conversions)) to any *reference_type*.
-- From any *reference_type* to `object` and `dynamic`. A warning shall be issued when *reference_type* is `System.Threading.Lock`.
-- From any *class_type* `S` to any *class_type* `T`, provided `S` is derived from `T`. A warning shall be issued when `S` is `System.Threading.Lock`.
-- From any *class_type* `S` to any *interface_type* `T`, provided `S` implements `T`. A warning shall be issued when `S` is `System.Threading.Lock`.
+- From any *reference_type* to `object` and `dynamic`.
+- From any *class_type* `S` to any *class_type* `T`, provided `S` is derived from `T`.
+- From any *class_type* `S` to any *interface_type* `T`, provided `S` implements `T`.
 - From any *interface_type* `S` to any *interface_type* `T`, provided `S` is derived from `T`.
 - From an *array_type* `S` with an element type `Sᵢ` to an *array_type* `T` with an element type `Tᵢ`, provided all of the following are true:
   - `S` and `T` differ only in element type. In other words, `S` and `T` have the same number of dimensions.
@@ -185,9 +183,36 @@ Reference conversions, implicit or explicit, never change the referential identi
 
 > *Note*: In other words, while a reference conversion can change the type of the reference, it never changes the type or value of the object being referred to. *end note*
 
+A warning shall be issued for an implicit reference conversion from an expression whose compile-time type is `System.Threading.Lock` to `object`, `dynamic`, a base class type, or an implemented interface type, or for an equivalent explicit conversion. However, no such warning shall be issued for an implicit conversion applied to an operand of the predefined reference type equality operators `==` or `!=` ([§12.15.7](expressions.md#12157-reference-type-equality-operators)). These conversions can change the locking mechanism used by a `lock` statement ([§13.13](statements.md#1313-the-lock-statement)).
+
+> *Example*:
+>
+> <!-- Example: {template:"code-in-class-lib", name:"LockUpcastWarnings", expectedWarnings:["CS9216","CS9216","CS9216","CS9216","CS9216","CS9216","CS9216"]} -->
+> ```csharp
+> static void M(System.Threading.Lock value, System.Threading.Lock other)
+> {
+>     object a = value;                  // Warning
+>     dynamic b = value;                 // Warning
+>     object c = (object)value;          // Warning
+>     dynamic d = (dynamic)value;        // Warning
+>     _ = value == null;                // No warning
+>     _ = null != value;                // No warning
+>     _ = value == other;               // No warning
+>     _ = value != a;                   // No warning
+>     _ = (object)value == other;       // Warning for the explicit conversion
+>     _ = ReferenceEquals(value, other); // Warning for each argument
+> }
+> ```
+>
+> The equality exemption does not apply to an explicit conversion within an operand or to the arguments of `ReferenceEquals`.
+>
+> *end example*
+
 ### 10.2.9 Boxing conversions
 
 A boxing conversion permits a *value_type* to be implicitly converted to a *reference_type*. The following boxing conversions exist:
+
+No boxing conversion exists from a potentially ref-like type ([§8.5](types.md#85-type-parameters)). In particular, implementing an interface does not introduce a boxing conversion from a ref struct type to that interface.
 
 - From any *value_type* to the type `object`.
 - From any *value_type* to the type `System.ValueType`.
@@ -330,6 +355,8 @@ An implicit constant expression conversion permits the following conversions:
 > *Note*: The range for constants of type `nint` is the same range as `int`, and the range for constants of type `nuint` is the same range as `uint` ([§12.26](expressions.md#1226-constant-expressions)). This is a consequence of `nint`/`nuint` being the same size as, or larger than, `int`/`uint` ([§8.3.6](types.md#836-integral-types)). *end note*
 
 ### 10.2.12 Implicit conversions involving type parameters
+
+The conversions described in this subclause do not exist if the source or destination is a type parameter with the `allows ref struct` anti-constraint. This does not affect identity conversions ([§10.2.2](conversions.md#1022-identity-conversion)). In particular, a type parameter constraint does not introduce a conversion between two distinct type parameters when either has that anti-constraint.
 
 For a *type_parameter* `T` that is known to be a reference type ([§15.2.5](classes.md#1525-type-parameter-constraints)), the following implicit reference conversions ([§10.2.8](conversions.md#1028-implicit-reference-conversions)) exist:
 
@@ -525,17 +552,26 @@ The following additional implicit conversions exist from a collection expression
 
 - To an interface type `I` where there is a collection-creation method associated with `I` that returns a type `V` and there is an implicit boxing conversion from `V` to `I`. The conversion is a collection expression conversion to `V` followed by an implicit boxing conversion from `V` to `I`.
 
-When a collection expression is converted to a ref struct type, all ref safety requirements ([§9.7.2](variables.md#972-ref-safe-contexts), [§16.8.15](structs.md#16815-safe-context-constraint)) shall be met.
+When a collection expression is converted to a ref struct type, its safe-context is determined as specified in [§12.8.25](expressions.md#12825-collection-expressions), and all ref safety requirements ([§9.7.2](variables.md#972-ref-safe-contexts), [§16.8.15](structs.md#16815-safe-context-constraint)) shall be met.
 
 ### 10.2.23 Implicit inline array conversions
 
 The implicit inline array ([§16.6](structs.md#166-inline-arrays)) conversions are:
 
-- From an expression designating a writable inline array with element type `T` to `System.Span<T>`
-- From an expression designating a writable inline array with element type `T` to `System.ReadonlySpan<T>`
-- From an expression designating a readonly inline array with element type `T` to `System.ReadonlySpan<T>`
+- From an expression designating a writable inline array variable with element type `T` to `System.Span<T>`.
+- From an expression designating a writable inline array variable with element type `T` to `System.ReadOnlySpan<T>`.
+- From an expression designating a readonly inline array variable with element type `T` to `System.ReadOnlySpan<T>`.
 
-The conversion of an inline array to a `System.Span` or `System.ReadonlySpan` ignores any declared operators in the inline array type that might otherwise appear to be applicable. See [§16.6](structs.md#166-inline-arrays) for more information.
+The resulting span contains all elements of the designated inline array, in order, and refers to its storage. For ref-safety analysis, the safe-context of the conversion is that of a method invocation ([§16.8.15.6](structs.md#168156-method-and-property-invocation)) with the corresponding signature:
+
+```csharp
+static System.Span<T> Convert(ref «InlineArrayType» array)
+static System.ReadOnlySpan<T> Convert(in «InlineArrayType» array)
+```
+
+The modeled invocation passes the designated variable as a reference argument for `System.Span<T>`, or as an input argument for `System.ReadOnlySpan<T>`. The actual storage's ref-safe-context contributes to the resulting span's safe-context, together with the safe-context of the argument, under the invocation rules. In particular, a conversion does not extend the lifetime of local or temporary storage. These signatures specify the conversion's ref-safety semantics, not a requirement to declare or invoke such methods.
+
+The conversion of an inline array to `System.Span<T>` or `System.ReadOnlySpan<T>` ignores any declared operators in the inline array type that might otherwise appear to be applicable. See [§16.6](structs.md#166-inline-arrays) for more information.
 
 ## 10.3 Explicit conversions
 
@@ -669,6 +705,8 @@ An explicit conversion exists from the tuple type `T = (T₁, ..., Tₙ)` to the
 
 An unboxing conversion permits a *reference_type* to be explicitly converted to a *value_type*. The following unboxing conversions exist:
 
+No unboxing conversion exists to a ref struct type.
+
 - From the type `object` to any *value_type*.
 - From the type `System.ValueType` to any *value_type*.
 - From the type `System.Enum` to any *enum_type*.
@@ -705,6 +743,8 @@ For an unboxing conversion to a given *non_nullable_value_type* to succeed at ru
 For an unboxing conversion to a given *nullable_value_type* to succeed at run-time, the value of the source operand shall be either null or a reference to a boxed value of the underlying *non_nullable_value_type* of the *nullable_value_type*. If the source operand is a reference to an incompatible object, a `System.InvalidCastException` is thrown.
 
 ### 10.3.8 Explicit conversions involving type parameters
+
+The conversions described in this subclause do not exist if the source or destination is a type parameter with the `allows ref struct` anti-constraint. This does not affect identity conversions ([§10.2.2](conversions.md#1022-identity-conversion)).
 
 For a *type_parameter* `T` that is known to be a reference type ([§15.2.5](classes.md#1525-type-parameter-constraints)), the following explicit reference conversions ([§10.3.5](conversions.md#1035-explicit-reference-conversions)) exist:
 
@@ -878,11 +918,11 @@ A user-defined explicit conversion from an expression `E` to a type `T` is pro
   - Find the set of conversion operators, `U₀₁` (see [§15.10.1](classes.md#15101-general), [§15.10.4](classes.md#15104-conversion-operators)):
     - In an `unchecked` evaluation context, the user-defined implicit or regular explicit conversion operators declared by the classes or structs in `D₁`.
     - In a `checked` evaluation context, the user-defined implicit conversion operators and the checked and regular explicit conversion operators declared by the classes or structs in `D₁`, except for regular explicit conversion operators that have a pair-wise matching checked operator declaration within the same declaring type.
-  - Find the set of applicable user-defined and lifted conversion operators, `U₁`. This set consists of the operators in `U₀₁` that convert from a type encompassing `E` or encompassed by `S` (if it exists) to a type encompassing or encompassed by `T`.
+  - Find the set of applicable user-defined and lifted conversion operators, `U₁`. This set consists of the operators in `U₀₁` and their lifted forms that convert from a type encompassing `E` or encompassed by `S` (if it exists) to a type encompassing or encompassed by `T`.
   - If `U₁` is not empty, then `U` is `U₁`. Otherwise:
     - Find the set of types, `D₂`, from which user-defined conversion operators will be considered. This set consists of the effective interface set of `Sᵢ` and their base interfaces (if `Sᵢ` is a type parameter), and the effective interface set of `Tᵢ` and their base interfaces (if `Tᵢ` is a type parameter).
     - Find the set of conversion operators, `U₀₂`, using the same checked or unchecked evaluation-context rules as for `U₀₁`, from the interfaces in `D₂`.
-    - Find the set of applicable user-defined and lifted conversion operators, `U₂`. This set consists of the operators in `U₀₂` that convert from a type encompassing `E` or encompassed by `S` (if it exists) to a type encompassing or encompassed by `T`.
+    - Find the set of applicable user-defined and lifted conversion operators, `U₂`. This set consists of the operators in `U₀₂` and their lifted forms that convert from a type encompassing `E` or encompassed by `S` (if it exists) to a type encompassing or encompassed by `T`.
     - If `U₂` is not empty, then `U` is `U₂`.
 - If `U` is empty, the conversion is undefined and a compile-time error occurs.
 - Find the most-specific source type, `Sₓ`, of the operators in `U`:
@@ -1015,7 +1055,7 @@ Specifically, an anonymous function `F` is compatible with a delegate type `D`
 
 - If `F` contains an *anonymous_function_signature*, then `D` and `F` have the same number of parameters.
 - If `F` does not contain an *anonymous_function_signature*, then `D` may have zero or more parameters of any type, as long as no parameter of `D` is an output parameter.
-- If `F` has an explicitly typed parameter list, each parameter in `D` has the same modifiers as the corresponding parameter in `F`, ignoring `params` modifiers and default values, and an identity conversion exists between the corresponding parameter in `F`.
+- If `F` has an explicitly typed parameter list, ignoring `params` modifiers and default values, each parameter in `F` has a modifier compatible with the corresponding parameter in `D` as specified for method parameters in [§21.4](delegates.md#214-delegate-compatibility), and an identity conversion exists between their types. A warning may be issued for each pair of corresponding parameters with differing compatible modifiers.
 - If `F` has an implicitly typed parameter list, `D` has no reference or output parameters.
 - If `F` has an explicit return type, an identity conversion shall exist from the return type of `F` to the return type of `D`.
 - If the body of `F` is an expression, and *either* `D` has a void return type *or* `F` is async and `D` has a `«TaskType»` return type  ([§15.14.1](classes.md#15141-general)), then when each parameter of `F` is given the type of the corresponding parameter in `D`, the body of `F` is a valid expression (w.r.t [§12](expressions.md#12-expressions)) that would be permitted as a *statement_expression* ([§13.7](statements.md#137-expression-statements)).
@@ -1103,6 +1143,13 @@ Specifically, an anonymous function `F` is compatible with a delegate type `D`
 
 A lambda expression `F` is compatible with an expression tree type `Expression<D>` if `F` is compatible with the delegate type `D`. This does not apply to anonymous methods, only lambda expressions.
 
+When a lambda expression `F` is converted to a delegate type `D` or an expression tree type `Expression<D>`, a warning may be issued if any corresponding parameter pair meets either of the following conditions:
+
+- The parameter in `F` has a *default_argument*, and the parameter in `D` has no default value or has a different default value.
+- The parameter in `F` has a `params` modifier, and the parameter in `D` does not.
+
+These warnings are considered after any applicable overload resolution has selected a function member; they do not affect compatibility or overload resolution. Invocation of a delegate of type `D` is governed by the default values and `params` modifiers of `D`.
+
 Anonymous functions may influence overload resolution, and participate in type inference. See [§12.6](expressions.md#126-function-members) for further details.
 
 ### 10.7.2 Evaluation of anonymous function conversions to delegate types
@@ -1111,7 +1158,7 @@ Conversion of an anonymous function to a delegate type produces a delegate insta
 
 The invocation list of a delegate produced from an anonymous function contains a single entry. The exact target object and target method of the delegate are unspecified. In particular, it is unspecified whether the target object of the delegate is `null`, the `this` value of the enclosing function member, or some other object.
 
-When a delegate is produced from a lambda expression, attributes explicitly specified on the lambda whose target is the method shall be emitted in metadata on the method referenced by the delegate's `Method` property. Attributes with a `return` target shall be emitted on that method's return parameter, and attributes on lambda parameters shall be emitted on the corresponding method parameters. These requirements do not specify a synthesized method name or the representation of captured variables.
+When a delegate is produced from a lambda expression, attributes explicitly specified on the lambda whose target is the method shall be emitted in metadata on the method referenced by the delegate’s `Method` property. Attributes with a `return` target shall be emitted on that method’s return parameter, and attributes on lambda parameters shall be emitted on the corresponding method parameters. These requirements do not specify a synthesized method name or the representation of captured variables.
 
 > *Example*: Explicit lambda attributes can be inspected through the resulting delegate:
 >
@@ -1175,9 +1222,11 @@ Not every lambda expression can be converted to expression tree types. The conve
 >
 > *end note*
 
-The addition of support for checked operators resulted in the addition of the following factory methods to `System.Linq.Expressions.Expression`: `NegateChecked`, `AddChecked`, `SubtractChecked`, `MultiplyChecked`, and `ConvertChecked`. (There is no factory method for checked division.)
+A lambda expression that contains an application of a checked user-defined division operator shall not be converted to an expression tree type; a compile-time error occurs.
 
-> *Note*: As assignment is not supported in an expression tree, there are no such factory methods for checked increment or checked decrement. *end note*
+Checked user-defined unary negation, addition, subtraction, multiplication, and explicit conversions are represented using the existing `System.Linq.Expressions.Expression` factory methods `NegateChecked`, `AddChecked`, `SubtractChecked`, `MultiplyChecked`, and `ConvertChecked`, respectively, with a `System.Reflection.MethodInfo` identifying the selected operator. The `Method` property of the resulting `System.Linq.Expressions.UnaryExpression` or `System.Linq.Expressions.BinaryExpression` identifies that operator.
+
+> *Note*: The restriction on division does not exclude predefined division or regular user-defined division in a checked context. As assignment is not supported in an expression tree, there are no such factory methods for checked increment or checked decrement. *end note*
 
 ## 10.8 Method group conversions
 
@@ -1186,9 +1235,10 @@ An implicit conversion exists from a method group ([§12.2](expressions.md#122-e
 The compile-time application of the conversion from a method group `E` to a delegate type `D` is described in the following.
 
 - A single method `M` is selected corresponding to a method invocation ([§12.8.10.2](expressions.md#128102-method-invocations)) of the form `E(A)`, with the following modifications:
-  - The argument list `A` is a list of expressions, each classified as a variable and with the type and modifier (`in`, `out`, or `ref`) of the corresponding parameter in the *parameter_list* of `D` — excepting parameters of type `dynamic`, where the corresponding expression has the type `object` instead of `dynamic`.
+  - The argument list `A` is a list of expressions, each classified as a variable and with the type of the corresponding parameter in the *parameter_list* of `D` — excepting parameters of type `dynamic`, where the corresponding expression has the type `object` instead of `dynamic`. For this selection, corresponding parameter modifiers are matched using the method-parameter compatibility rules of [§21.4](delegates.md#214-delegate-compatibility), rather than the argument-modifier rules for an ordinary invocation.
   - The candidate methods considered are only those methods that are applicable in their normal form and do not omit any optional parameters ([§12.6.4.2](expressions.md#12642-applicable-function-member)). Thus, candidate methods are ignored if they are applicable only in their expanded form, or if one or more of their optional parameters do not have a corresponding parameter in `D`.
 - A conversion is considered to exist if the algorithm of [§12.8.10.2](expressions.md#128102-method-invocations) produces a single best method `M` which is compatible ([§21.4](delegates.md#214-delegate-compatibility)) with `D`.
+- For a successful conversion, a warning may be issued for each pair of corresponding parameters in `M` and `D` with differing compatible modifiers.
 - If the selected method `M` is an instance method, the instance expression associated with `E` determines the target object of the delegate.
 - If the selected method `M` is an extension method which is denoted by means of a member access on an instance expression, that instance expression determines the target object of the delegate.
 - The result of the conversion is a value of type `D`, namely a delegate that refers to the selected method and target object.

@@ -372,6 +372,16 @@ namespace System.Reflection
     {
         protected MemberInfo();
     }
+
+    public abstract class MethodBase : MemberInfo
+    {
+        protected MethodBase();
+    }
+
+    public abstract class MethodInfo : MethodBase
+    {
+        protected MethodInfo();
+    }
 }
 
 namespace System.Runtime.CompilerServices
@@ -788,13 +798,6 @@ namespace System.Diagnostics.CodeAnalysis
         public NotNullWhenAttribute(bool returnValue);
     }
 
-    [System.AttributeUsage(System.AttributeTargets.Constructor,
-      AllowMultiple=false, Inherited=false)]
-    public sealed class SetsRequiredMembersAttribute : Attribute
-    {
-        public SetsRequiredMembersAttribute() {}
-    }
-
     [System.AttributeUsage(System.AttributeTargets.Method
       | System.AttributeTargets.Parameter
       | System.AttributeTargets.Property,
@@ -803,23 +806,47 @@ namespace System.Diagnostics.CodeAnalysis
     {
         public UnscopedRefAttribute();
     }
+
+    [System.AttributeUsage(System.AttributeTargets.Constructor,
+      AllowMultiple=false, Inherited=false)]
+    public sealed class SetsRequiredMembersAttribute : Attribute
+    {
+        public SetsRequiredMembersAttribute() {}
+    }
 }
 
 namespace System.Linq.Expressions
 {
-    public sealed class Expression<TDelegate>
+    public class BinaryExpression : Expression
+    {
+        public System.Reflection.MethodInfo? Method { get; }
+    }
+
+    public abstract class Expression
+    {
+        protected Expression();
+        public static UnaryExpression NegateChecked(Expression expression,
+            System.Reflection.MethodInfo? method);
+        public static BinaryExpression AddChecked(Expression left,
+            Expression right, System.Reflection.MethodInfo? method);
+        public static BinaryExpression SubtractChecked(Expression left,
+            Expression right, System.Reflection.MethodInfo? method);
+        public static BinaryExpression MultiplyChecked(Expression left,
+            Expression right, System.Reflection.MethodInfo? method);
+        public static UnaryExpression ConvertChecked(Expression expression,
+            System.Type type, System.Reflection.MethodInfo? method);
+    }
+
+    public sealed class Expression<TDelegate> : LambdaExpression
     {
         public TDelegate Compile();
-        public static UnaryExpression NegateChecked(Expression expression,
-            MethodInfo? method);
-        public static BinaryExpression AddChecked(Expression left,
-            Expression right, MethodInfo? method);
-        public static BinaryExpression SubtractChecked(Expression left,
-            Expression right, MethodInfo? method);
-        public static BinaryExpression MultiplyChecked(Expression left,
-            Expression right, MethodInfo? method);
-        public static UnaryExpression ConvertChecked(Expression expression,
-            Type type, MethodInfo? method);
+    }
+
+    public abstract class LambdaExpression : Expression { }
+
+    public sealed class UnaryExpression : Expression
+    {
+        public System.Reflection.MethodInfo? Method { get; }
     }
 }
 
@@ -981,11 +1008,20 @@ namespace System.Runtime.CompilerServices
         public ModuleInitializerAttribute() { }
     }
 
+    /// <summary>
+    ///    Specifies a member's priority during overload resolution.
+    /// </summary>
     [System.AttributeUsage(System.AttributeTargets.Constructor
     | System.AttributeTargets.Method | System.AttributeTargets.Property,
       AllowMultiple=false, Inherited=false)]
     public sealed class OverloadResolutionPriorityAttribute : Attribute
     {
+        /// <summary>
+        ///    Initializes the attribute with the specified priority.
+        /// </summary>
+        /// <param name="priority">
+        ///    The overload resolution priority.
+        /// </param>
         public OverloadResolutionPriorityAttribute(int priority) {}
     }
 
@@ -1051,14 +1087,38 @@ namespace System.Threading
         public bool IsCancellationRequested { get; }
     }
 
+    /// <summary>
+    ///    Provides mutual exclusion for the <c>lock</c> statement.
+    /// </summary>
     public sealed class Lock
     {
+        /// <summary>
+        ///    Initializes a new instance of the <see cref="Lock"/> class.
+        /// </summary>
         public Lock();
+        /// <summary>
+        ///    Enters the lock and returns a scope that releases it
+        ///    when disposed.
+        /// </summary>
         public System.Threading.Lock.Scope EnterScope();
-        public ref struct Lock.Scope
+        /// <summary>
+        ///    Represents a lock scope returned by <see cref="Lock.EnterScope"/>.
+        /// </summary>
+        public ref struct Scope
         {
+            /// <summary>
+            ///    Exits the lock associated with this scope.
+            /// </summary>
             public void Dispose();
         }
+    }
+}
+
+namespace System.Numerics
+{
+    public interface INumberBase<TSelf>
+        where TSelf : INumberBase<TSelf>
+    {
     }
 }
 
@@ -1560,8 +1620,8 @@ The following library types are referenced in this specification. The full names
 - `global::System.Diagnostics.CodeAnalysis.NotNullAttribute`
 - `global::System.Diagnostics.CodeAnalysis.NotNullIfNotNullAttribute`
 - `global::System.Diagnostics.CodeAnalysis.NotNullWhenAttribute`
-- `global::System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute`
 - `global::System.Diagnostics.CodeAnalysis.UnscopedRefAttribute`
+- `global::System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute`
 - `global::System.Linq.Expressions.Expression<TDelegate>`
 - `global::System.Reflection.MemberInfo`
 - `global::System.Runtime.CompilerServices.AsyncMethodBuilderAttribute`
