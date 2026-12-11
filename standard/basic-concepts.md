@@ -38,6 +38,8 @@ A method qualifies as a canditate entry point by satisfying the following requir
 - It shall not be an optional partial method ([§15.6.9.2](classes.md#15692-optional-partial-methods)) without an implementing declaration.
 - The parameter list shall either be empty, or have a single value parameter of type `string[]`.
 
+For a method declared in an extension block (§Extension-members), these requirements are applied to its static implementation method (§Extension-implementation-methods), rather than separately to the extension member declaration.
+
 The declared accessibility ([§7.4.2](basic-concepts.md#742-declared-accessibility)) of a method is ignored for the purposes of qualifying as a candidate entry point. At application startup the selected entry point is invoked regardless of its declared accessibility. However any declared accessibility continues to apply if the selected candidate entry point is invoked after application startup.
 
 > *Note*: The requirements here do not specify that `Main` should be a class member, it can be a struct member. *end note*
