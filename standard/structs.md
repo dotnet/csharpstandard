@@ -95,22 +95,22 @@ It is a compile-time error if a ref struct type is used in any of the following 
 
 - As the element type of an array.
 - As the declared type of a field of a class or a struct that does not have the `ref` modifier.
-- As a type argument.
 - As the type of a tuple element.
 - In an async method.
 - In an iterator.
 - As the receiver type for a method group conversion from an instance method to a delegate type.
 - As a captured variable in a lambda expression or a local function.
 
-In addition, the following restrictions apply to a `ref struct` type:
+The storage, capture, and boxing restrictions for potentially ref-like types ([§8.5](types.md#85-type-parameters)) also apply. In addition, the following restrictions apply to a `ref struct` type:
 
-- A `ref struct` type shall not be boxed to `System.ValueType` or `System.Object`.
-- A `ref struct` type shall not be declared to implement any interface.
+- A `ref struct` type shall not be boxed to `System.ValueType`, `System.Object`, or an interface type.
 - An instance method declared in `object` or in `System.ValueType` but not overridden in a `ref struct` type shall not be called with a receiver of that `ref struct` type.
 
 > *Note*: A `ref struct` shall not declare `async` instance methods nor use a `yield return` or `yield break` statement within an instance method, because the implicit `this` parameter cannot be used in those contexts. *end note*
 
 These constraints ensure that a variable of `ref struct` type does not refer to stack memory that is no longer valid, or to variables that are no longer valid.
+
+Although a `ref struct` type may implement an interface, that `ref struct` type shall implement all instance members of that interface, even if they have default implementations.
 
 ### 16.2.4 Partial modifier
 
@@ -903,7 +903,7 @@ A field declared with `ref`, optionally preceded or followed by `readonly`, is a
 
 - It shall only be declared in a `ref struct`.
 - It shall not be declared `static`, `volatile`, or `const`.
-- Its type shall not itself be a `ref struct` type.
+- Its type shall not itself be a potentially ref-like type ([§8.5](types.md#85-type-parameters)).
 - In a `readonly ref struct`, every `ref` field shall be declared `readonly ref` (it may additionally be declared `readonly ref readonly`).
 
 A *ref_field_initializer* establishes the initial referent of a ref field. Its *variable_reference* shall be definitely assigned, and its ref-safe-context shall permit assignment to the field. An identity conversion ([§10.2.2](conversions.md#1022-identity-conversion)) shall exist from the type of the *variable_reference* to the field type without applying, directly or recursively, the rule for identity conversions between `object` and `dynamic`. For a field declared without `readonly` after `ref`, the *variable_reference* shall be writable. Subsequent assignments of a value through the field modify its referent; ref assignments ([§12.24.4](expressions.md#12244-ref-assignment)) change its referent.
@@ -1120,13 +1120,13 @@ An *event_declaration* ([§15.8.1](classes.md#1581-general)) for an instance, no
 
 At compile-time, each expression is associated with a context where that instance and all its fields can be safely accessed, its ***safe-context***. The safe-context is a context, enclosing an expression, which it is safe for the value to escape to.
 
-Any expression whose compile-time type is not a ref struct has a safe-context of caller-context.
+Any expression whose compile-time type is not a potentially ref-like type ([§8.5](types.md#85-type-parameters)) has a safe-context of caller-context.
 
 A `default` expression, for any type, has safe-context of caller-context.
 
 A UTF-8 string literal ([§6.4.5.6](lexical-structure.md#6456-string-literals)) has a safe-context of caller-context.
 
-For any non-default expression whose compile-time type is a ref struct has a safe-context defined by the following sections.
+Any non-default expression whose compile-time type is a potentially ref-like type has a safe-context defined by the following subclauses.
 
 The safe-context records which context a value may be copied into. Given an assignment from an expression `E1` with a safe-context `S1`, to an expression `E2` with safe-context `S2`, it is an error if `S2` is a wider context than `S1`.
 
@@ -1138,15 +1138,15 @@ There are four different safe-context values, the same as the ref-safe-context v
 
 #### 16.8.15.2 Parameter safe context
 
-A value parameter of ref struct type declared `scoped` has a safe-context of function-member. Otherwise, a parameter of a ref struct type, including the `this` parameter of an instance method, has a safe-context of caller-context, subject to the following exceptions.
+A value parameter of a potentially ref-like type ([§8.5](types.md#85-type-parameters)) declared `scoped` has a safe-context of function-member. Otherwise, a parameter of a potentially ref-like type, including the `this` parameter of an instance method, has a safe-context of caller-context, subject to the following exceptions.
 
-An `out` parameter of a ref struct type has a safe-context of return-only.
+An `out` parameter of a potentially ref-like type has a safe-context of return-only.
 
 A `this` parameter in a struct constructor has a safe-context of return-only.
 
 #### 16.8.15.3 Local variable safe context
 
-A local variable of a ref struct type has a safe-context as follows:
+A local variable of a potentially ref-like type has a safe-context as follows:
 
 - If the variable is declared `scoped` without `ref`, its safe-context is declaration-block.
 - Otherwise if the variable is an iteration variable of a `foreach` loop, then the variable’s safe-context is the same as the safe-context of the `foreach` loop’s expression.
@@ -1157,7 +1157,7 @@ See [§9.7.2.1](variables.md#9721-general) and [§9.7.2.2](variables.md#9722-loc
 
 #### 16.8.15.4 Field safe context
 
-A reference to a field `e.F`, where the type of `F` is a ref struct type, has a safe-context that is the same as the safe-context of `e`.
+A reference to a field `e.F`, where the type of `F` is a potentially ref-like type, has a safe-context that is the same as the safe-context of `e`.
 
 #### 16.8.15.5 Operators
 
@@ -1169,13 +1169,13 @@ For an operator that yields a value, such as `e1 + e2` or `c ? e1 : e2`, the saf
 
 #### 16.8.15.6 Method and property invocation
 
-A value resulting from a method invocation `e1.M(e2, ...)` or property invocation `e.P`, where `M()` does not return ref-to-ref-struct, has safe-context of the smallest of the following contexts:
+A value resulting from a method invocation `e1.M(e2, ...)` or property invocation `e.P`, where the result is not a reference to a potentially ref-like type, has safe-context of the smallest of the following contexts:
 
 - The caller-context.
-- When the return is a `ref struct`, the safe-context contributed by all argument expressions (including the receiver).
-- When the return is a `ref struct`, the ref-safe-context contributed by all reference arguments.
+- When the return type is potentially ref-like, the safe-context contributed by all argument expressions (including the receiver).
+- When the return type is potentially ref-like, the ref-safe-context contributed by all reference arguments.
 
-If `M()` does return ref-to-ref-struct, the safe-context is the same as the safe-context of all arguments which are ref-to-ref-struct. It is an error if there are multiple such arguments with different safe-contexts.
+If the result is a reference to a potentially ref-like type, the safe-context is the same as the safe-context of all arguments which are references to potentially ref-like types. It is an error if there are multiple such arguments with different safe-contexts.
 
 Argument contributions and the generalization of reference arguments to input and annotated output parameters are specified in [§9.7.2.6](variables.md#9726-function-invocation). They also apply to [§16.8.15.7](structs.md#168157-method-arguments-must-match) and [§16.8.15.8](structs.md#168158-infer-safe-context-of-declaration-expressions).
 
@@ -1221,7 +1221,7 @@ For any method invocation `e.M(a1, a2, ... aN)`:
    - The safe-context contributed by all arguments.
    - The ref-safe-context contributed by all reference arguments whose corresponding parameters have a ref-safe-context of caller-context.
 
-2. All `ref` arguments of `ref struct` types shall be assignable by a value with that safe-context. In this rule, `ref` does **not** generalize to include `in` and `out`.
+2. All `ref` arguments of potentially ref-like types shall be assignable by a value with that safe-context. In this rule, `ref` does **not** generalize to include `in` and `out`.
 
 For any method invocation `e.M(a1, a2, ... aN)`:
 
@@ -1230,7 +1230,7 @@ For any method invocation `e.M(a1, a2, ... aN)`:
    - The safe-context contributed by all arguments.
    - The ref-safe-context contributed by all reference arguments.
 
-2. All `out` arguments of `ref struct` types shall be assignable by a value with that safe-context.
+2. All `out` arguments of potentially ref-like types shall be assignable by a value with that safe-context.
 
 The `scoped` modifier restricts the contributions in (1) as specified in [§9.7.2.6](variables.md#9726-function-invocation).
 
@@ -1262,7 +1262,7 @@ The `scoped` modifier restricts the contributions in (1) as specified in [§9.7.
 The safe-context of a declaration variable explicitly declared `scoped` is declaration-block. Otherwise, for a declaration variable from an `out` argument (`M(x, out var y)`) or deconstruction (`(var x, var y) = M()`), it is the narrowest of the following:
 
 - caller-context.
-- If the out variable's type is a `ref struct`, consider all arguments to the containing invocation, including the receiver:
+- If the out variable's type is potentially ref-like, consider all arguments to the containing invocation, including the receiver:
   - The safe-context contributed by any argument where its corresponding parameter has safe-context of return-only or wider.
   - The ref-safe-context contributed by any argument where its corresponding parameter has ref-safe-context of return-only or wider.
 
