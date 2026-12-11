@@ -447,7 +447,9 @@ Interface properties are declared using *property_declaration*s ([§15.7.1](clas
 - An explicit interface member implementation shall not contain an *accessor_modifier* ([§15.7.3](classes.md#1573-accessors)).
 - A derived interface may explicitly implement an abstract or virtual interface property declared in a base interface.
 
-  > *Note*: As an interface cannot contain instance fields, an interface property cannot be an instance auto-property, as that would require the declaration of implicit hidden instance fields. *end note*
+- A field-backed interface property (§field-backed-property) shall be static.
+
+  > *Note*: An instance interface property with only semicolon accessor bodies is abstract, not field-backed. *end note*
 
 - The type of an interface property shall be output-safe if there is a get accessor, and shall be input-safe if there is a set or init accessor.
 - An interface instance property or interface property accessor declaration that has a block body or expression body is `virtual`; the `virtual` modifier is not required, but is allowed. For a static property or property accessor the `virtual` modifier is permitted.

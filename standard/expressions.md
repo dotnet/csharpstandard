@@ -1528,6 +1528,7 @@ primary_expression
     | element_access
     | null_conditional_element_access
     | this_access
+    | field_expression
     | base_access
     | post_increment_expression
     | post_decrement_expression
@@ -3038,6 +3039,22 @@ A *this_access* is permitted only in the *block* of an instance constructor, an 
 
 Use of `this` in a *primary_expression* in a context other than the ones listed above is a compile-time error. In particular, it is not possible to refer to `this` in a static method, a static property accessor, or in a *variable_initializer* of a field declaration.
 
+### §field-expression Backing field access
+
+A *field_expression* accesses the backing field of a property (§field-backed-property).
+
+```ANTLR
+field_expression
+    : 'field'
+    ;
+```
+
+The contextual keyword `field` is recognized as a *field_expression* when used as a *primary_expression* in a property accessor body, an attribute applied to such an accessor, or the expression body of a property. This includes occurrences within nested anonymous functions, local functions, and query expressions. The property shall be non-ref-valued.
+
+A *field_expression* has the type of the property and is classified in the same way as a field access ([§12.8.7](expressions.md#1287-member-access)) to its backing field. For a static property, it accesses the static backing field. For an instance property, it accesses the backing field of `this`; the usual restrictions on accessing and capturing `this` apply.
+
+Within these contexts, an identifier named `field` declared as a local variable, local constant, local function, parameter, type parameter, or query range variable shall use the `@` prefix or a Unicode character escape. Identifiers spelled `@field` or using a Unicode character escape, and identifiers in member accesses such as `this.field`, are resolved by the ordinary name lookup rules, not as *field_expression*s.
+
 ### 12.8.15 Base access
 
 A *base_access* consists of the keyword `base` followed by either a “`.`” token and an identifier and optional *type_argument_list* or an *argument_list* enclosed in square brackets:
@@ -4191,7 +4208,7 @@ Because `nameof` is not a keyword, a *nameof_expression* is always syntactically
 
 Simple name and member access lookups are performed on the *named_entity* at compile time, following the rules described in [§12.8.4](expressions.md#1284-simple-names) and [§12.8.7](expressions.md#1287-member-access). However, where the lookup described in [§12.8.4](expressions.md#1284-simple-names) and [§12.8.7](expressions.md#1287-member-access) results in an error because an instance member was found in a static context, a *nameof_expression* produces no such error.
 
-It is a compile-time error for a *named_entity* designating a method group to have a *type_argument_list*. It is a compile time error for a *named_entity_target* to have the type `dynamic`.
+It is a compile-time error for a *named_entity* designating a method group to have a *type_argument_list*. In a context where `field` denotes a property’s backing field (§field-expression), it is a compile-time error for the *named_entity* to be the unescaped keyword `field`. It is a compile time error for a *named_entity_target* to have the type `dynamic`.
 
 A *nameof_expression* is a constant expression of type `string`, and has no effect at runtime. Specifically, its *named_entity* is not evaluated, and is ignored for the purposes of definite assignment analysis ([§9.4.4.22](variables.md#94422-general-rules-for-simple-expressions)). Its value is the last identifier of the *named_entity* before the optional final *type_argument_list*, transformed in the following way:
 

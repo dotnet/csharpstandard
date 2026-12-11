@@ -625,16 +625,18 @@ A ***contextual keyword*** is an identifier-like sequence of characters that has
 contextual_keyword
     : 'add'       | 'alias'      | 'allows'    | 'and'       | 'ascending'
     | 'async'     | 'await'      | 'by'        | 'Cdecl'     | 'descending'
-    | 'dynamic'   | 'equals'     | 'Fastcall'  | 'file'      | 'from'
-    | 'get'       | 'global'     | 'group'     | 'init'      | 'into'
-    | 'join'      | 'let'        | 'managed'   | 'nameof'    | 'nint'
-    | 'not'       | 'notnull'    | 'nuint'     | 'on'        | 'or'
-    | 'orderby'   | 'partial'    | 'record'    | 'remove'    | 'required'
-    | 'scoped'    | 'select'     | 'set'       | 'Stdcall'   | 'Thiscall'
-    | 'unmanaged' | 'value'      | 'var'       | 'when'      | 'where'
-    | 'yield'
+    | 'dynamic'   | 'equals'     | 'field'     | 'Fastcall'  | 'file'
+    | 'from'      | 'get'        | 'global'    | 'group'     | 'init'
+    | 'into'      | 'join'       | 'let'       | 'managed'   | 'nameof'
+    | 'nint'      | 'not'        | 'notnull'   | 'nuint'     | 'on'
+    | 'or'        | 'orderby'    | 'partial'   | 'record'    | 'remove'
+    | 'required'  | 'scoped'     | 'select'    | 'set'       | 'Stdcall'
+    | 'Thiscall'  | 'unmanaged'  | 'value'     | 'var'       | 'when'
+    | 'where'     | 'yield'
     ;
 ```
+
+The contexts in which `field` denotes a property’s backing field are specified in §field-expression. In other contexts, it is an identifier.
 
 > *Note*: The rules *keyword* and *contextual_keyword* are parser rules as they do not introduce new token kinds. All keywords and contextual keywords are defined by implicit lexical rules as they occur as literal strings in the grammar ([§6.2.3](lexical-structure.md#623-lexical-grammar)). *end note*
 
