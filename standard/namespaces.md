@@ -370,7 +370,7 @@ The *type_name* referenced by a *global_using_static_directive* is resolved in t
 
 Within global attributes, top-level statements, and member declarations in a program that contains a *global_using_static_directive*, the accessible nested types and static members (except extension methods) contained directly in the declaration of the given type can be referenced directly.
 
-A *global_using_static_directive* specifically does not import extension methods directly as static methods, but makes them available for extension method invocation.
+A *global_using_static_directive* makes extension methods and members of extension blocks in the given type available for extension access (§Extension-member-lookup). Implementation methods are imported as specified in §Extension-implementation-methods.
 
 A *global_using_static_directive* only imports members and types declared directly in the given type, not members and types declared in base classes.
 
@@ -927,7 +927,7 @@ Within member declarations in a compilation unit or namespace body that contains
 >
 > *end example*
 
-A *using_static_directive* specifically does not import extension methods directly as static methods, but makes them available for extension method invocation ([§12.8.10.3](expressions.md#128103-extension-method-invocations)).
+A *using_static_directive* makes extension methods and members of extension blocks in the given type available for extension access (§Extension-member-lookup). Implementation methods are imported as specified in §Extension-implementation-methods.
 
 > *Example*:
 >

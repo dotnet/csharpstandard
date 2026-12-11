@@ -189,7 +189,7 @@ Precedence and associativity can be controlled using parentheses.
 
 ### 12.4.3 Operator overloading
 
-All unary and binary operators have predefined implementations. In addition, user-defined implementations can be introduced by including operator declarations ([§15.10](classes.md#1510-operators)) in classes and structs. User-defined operator implementations always take precedence over predefined operator implementations: Only when no applicable user-defined operator implementations exist will the predefined operator implementations be considered, as described in [§12.4.4](expressions.md#1244-unary-operator-overload-resolution) and [§12.4.5](expressions.md#1245-binary-operator-overload-resolution).
+All unary and binary operators have predefined implementations. In addition, user-defined implementations can be introduced by including operator declarations ([§15.10](classes.md#1510-operators)) in classes and structs. Non-extension user-defined operator implementations take precedence over predefined operator implementations. When neither provides an applicable operator, extension operators (§Extension-operators) are considered, as described in [§12.4.4](expressions.md#1244-unary-operator-overload-resolution) and [§12.4.5](expressions.md#1245-binary-operator-overload-resolution).
 
 The ***overloadable unary operator***s are:
 
@@ -227,9 +227,9 @@ In expressions, operators are referenced using operator notation, and in declara
   |`x «op»`               | `operator «op»(x)`       |
   |`x «op» y`             | `operator «op»(x, y)`    |
 
-User-defined operator declarations always require at least one of the parameters to be of the class or struct type that contains the operator declaration.
+For user-defined operator declarations outside extension blocks, at least one of the parameters shall be of the class or struct type that contains the operator declaration. For extension operators, the requirements in §Extension-operators apply instead.
 
-> *Note*: Thus, it is not possible for a user-defined operator to have the same signature as a predefined operator. *end note*
+> *Note*: Thus, an operator declared outside an extension block cannot have the same signature as a predefined operator. *end note*
 
 User-defined operator declarations cannot modify the syntax, precedence, or associativity of an operator.
 
@@ -247,6 +247,7 @@ An operation of the form `«op» x` or `x «op»`, where «op» is an overloada
 
 - The set of class or struct candidate user-defined operators provided by `X` for the operation `operator «op»(x)` is determined using [§12.4.6](expressions.md#1246-candidate-user-defined-operators). If that set is empty, the interface candidates provided by `X` are used instead.
 - If the set of candidate user-defined operators is not empty, then this becomes the set of candidate operators for the operation. Otherwise, the predefined unary `operator «op»` implementations, including their lifted forms, become the set of candidate operators for the operation. The predefined implementations of a given operator are specified in the description of the operator. The predefined operators provided by an enum or delegate type are only included in this set when the binding-time type—or the underlying type if it is a nullable type—of either operand is the enum or delegate type.
+- If none of these candidates is applicable, extension operator lookup (§Extension-operators) is performed, and its result is the result of unary operator overload resolution.
 - The overload resolution rules of [§12.6.4](expressions.md#1264-overload-resolution) are applied to the set of candidate operators to select the best operator with respect to the argument list `(x)`, and this operator becomes the result of the overload resolution process. If overload resolution fails to select a single best operator, a binding-time error occurs.
 
 ### 12.4.5 Binary operator overload resolution
@@ -257,6 +258,7 @@ An operation of the form `x «op» y`, where «op» is an overloadable binary 
   - If `X` and `Y` are identity convertible, or if `X` and `Y` are derived from a common base type, then shared candidate operators only occur in the combined set once.
   - If there is an identity conversion between `X` and `Y`, an operator `«op»Y` provided by `Y` has the same return type as an `«op»X` provided by `X` and the operand types of `«op»Y` have an identity conversion to the corresponding operand types of `«op»X` then only `«op»X` occurs in the set.
 - If the set of candidate user-defined operators is not empty, then this becomes the set of candidate operators for the operation. Otherwise, the predefined binary `operator «op»` implementations, including their lifted forms, become the set of candidate operators for the operation. The predefined implementations of a given operator are specified in the description of the operator. For predefined enum and delegate operators, the only operators considered are those provided by an enum or delegate type that is the binding-time type of one of the operands.
+- If none of these candidates is applicable, extension operator lookup (§Extension-operators) is performed, and its result is the result of binary operator overload resolution.
 - The overload resolution rules of [§12.6.4](expressions.md#1264-overload-resolution) are applied to the set of candidate operators to select the best operator with respect to the argument list `(x, y)`, and this operator becomes the result of the overload resolution process. If overload resolution fails to select a single best operator, a binding-time error occurs.
 
 ### 12.4.6 Candidate user-defined operators
@@ -2105,7 +2107,8 @@ The *member_access* is evaluated and classified as follows, subject to the file-
   - If `I` identifies an instance event:
     - If the reference occurs within the class or struct in which the event is declared, and the event was declared without *event_accessor_declarations* ([§15.8.1](classes.md#1581-general)), and the reference does not occur as the left-hand side of `a +=` or `-=` operator, then `E.I` is processed exactly as if `I` was an instance field.
     - Otherwise, the result is an event access with an associated instance expression of `E`.
-- Otherwise, an attempt is made to process `E.I` as an extension method invocation ([§12.8.10.3](expressions.md#128103-extension-method-invocations)). If this fails, `E.I` is an invalid member reference, and a binding-time error occurs.
+- Otherwise, if `E` is a type other than a type parameter, or is a property access, indexer access, variable, or value, extension member lookup (§Extension-member-lookup) is performed for `E.I`, including any type arguments. The result is a method group or a property access, as specified there. If lookup fails, `E.I` is an invalid member reference, and a binding-time error occurs.
+- Otherwise, `E.I` is an invalid member reference, and a binding-time error occurs.
 
 A static abstract or virtual interface member shall be accessed only through a type parameter constrained by an interface that declares or inherits that member. It cannot be accessed directly through an interface name or an instance expression. For such an access through a type parameter, the implementation invoked is the most specific implementation for the actual type argument ([§19.4.10](interfaces.md#19410-most-specific-implementation)), including an explicit implementation or a default implementation supplied by an interface. The same dispatch rule applies to abstract or virtual operators and conversions selected through a type parameter.
 
@@ -2442,34 +2445,9 @@ In a method invocation ([§12.8.10.2](expressions.md#128102-method-invocations))
 «expr» . «identifier» < «typeargs» > ( «args» )
 ```
 
-if the normal processing of the invocation finds no applicable methods, an attempt is made to process the construct as an extension method invocation. If «expr» or any of the «args» has compile-time type `dynamic`, extension methods will not apply.
+if the normal processing of the invocation finds no applicable methods, extension member lookup (§Extension-member-lookup) is performed using «expr» as the receiver and «args» as the arguments. The receiver may be an expression for instance extension access or a type for static extension access. If the receiver or any argument has compile-time type `dynamic`, extension methods will not apply.
 
-The objective is to find the best *type_name* `C`, so that the corresponding static method invocation can take place:
-
-```csharp
-C . «identifier» ( «expr» )  
-C . «identifier» ( «expr» , «args» )  
-C . «identifier» < «typeargs» > ( «expr» )  
-C . «identifier» < «typeargs» > ( «expr» , «args» )
-```
-
-An extension method `Cᵢ.Mₑ` is ***eligible*** if:
-
-- `Cᵢ` is a non-generic, non-nested class
-- The name of `Mₑ` is *identifier*
-- `Mₑ` is accessible and applicable when applied to the arguments as a static method as shown above
-- An implicit identity, reference or boxing conversion exists from *expr* to the type of the first parameter of `Mₑ`.
-
-The search for `C` proceeds as follows:
-
-- Starting with the closest enclosing namespace declaration, continuing with each enclosing namespace declaration, and ending with the containing compilation unit, successive attempts are made to find a candidate set of extension methods:
-  - If the given namespace or compilation unit directly contains non-generic type declarations `Cᵢ` with eligible extension methods `Mₑ`, then the set of those extension methods is the candidate set.
-  - If types `Cᵢ` imported by *using_static_directive*s and directly declared in namespaces imported by *using_namespace_directive*s in the given namespace or compilation unit, and, if the containing compilation unit is reached, imported by *global_using_static_directive*s and directly declared in namespaces imported by *global_using_namespace_directive*s in the program, directly contain eligible extension methods `Mₑ`, then the set of those extension methods is the candidate set.
-- If no candidate set is found in any enclosing namespace declaration or compilation unit, a compile-time error occurs.
-- Otherwise, overload resolution is applied to the candidate set as described in [§12.6.4](expressions.md#1264-overload-resolution). If no single best method is found, a compile-time error occurs.
-- `C` is the type within which the best method is declared as an extension method.
-
-Using `C` as a target, the method call is then processed as a static method invocation ([§12.6.6](expressions.md#1266-function-member-invocation)).
+Original-style extension methods and methods declared in extension blocks participate in the same lookup and type inference. The selected method is invoked through its static implementation method ([§12.6.6](expressions.md#1266-function-member-invocation)). If an invocable extension property is selected, its value is obtained and invoked according to [§12.8.10.1](expressions.md#128101-general).
 
 > *Note*: Unlike an instance method invocation, no exception is thrown when *expr* evaluates to a null reference. Instead, this `null` value is passed to the extension method as it would be via a regular static method invocation. It is up to the extension method implementation to decide how to respond to such a call. *end note*
 
@@ -3069,6 +3047,8 @@ post_decrement_expression
     ;
 ```
 
+Instance extension operators are selected by extension operator lookup (§Extension-operators) and use the binding and evaluation rules for the corresponding ordinary instance operator, invoking the implementation method instead. The following rules describe value-producing operators.
+
 The operand of a postfix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access. The result of the operation is a value of the same type as the operand.
 
 If the *primary_expression* has the compile-time type `dynamic` then the operator is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)), the *post_increment_expression* or *post_decrement_expression* has the compile-time type `dynamic` and the following rules are applied at run-time using the run-time type of the *primary_expression*.
@@ -3207,7 +3187,7 @@ initializer_value
     ;
 ```
 
-An object initializer consists of a sequence of member initializers, enclosed by `{` and `}` tokens and separated by commas. Each *member_initializer* shall designate a target for the initialization. An *identifier* shall name an accessible field or property of the object being initialized, whereas an *argument_list* enclosed in square brackets shall specify arguments for an accessible indexer on the object being initialized. It is an error for an object initializer to include more than one member initializer for the same field or property.
+An object initializer consists of a sequence of member initializers, enclosed by `{` and `}` tokens and separated by commas. Each *member_initializer* shall designate a target for the initialization. An *identifier* shall name an accessible field or property of the object being initialized, whereas an *argument_list* enclosed in square brackets shall specify arguments for an accessible indexer on the object being initialized. If ordinary member lookup for an *identifier* finds no match, extension member lookup (§Extension-member-lookup) is performed with the object being initialized as the receiver; the result shall be an instance property. It is an error for an object initializer to include more than one member initializer for the same field or property.
 
 > *Note*: While an object initializer is not permitted to set the same field or property more than once, there are no such restrictions for indexers. An object initializer may contain multiple initializer targets referring to indexers, and may even use the same indexer arguments multiple times. *end note*
 
@@ -4489,6 +4469,8 @@ pre_decrement_expression
     ;
 ```
 
+Instance extension operators are selected by extension operator lookup (§Extension-operators) and use the binding and evaluation rules for the corresponding ordinary instance operator, invoking the implementation method instead. The following rules describe value-producing operators.
+
 The operand of a prefix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access. The result of the operation is a value of the same type as the operand.
 
 If the operand of a prefix increment or decrement operation is a property or indexer access, the property or indexer shall have both a get and a set or init accessor. If this is not the case, a binding-time error occurs.
@@ -4627,7 +4609,7 @@ The receiver is the *switch_expression* preceding `with`. Its compile-time type 
 - An anonymous type ([§12.8.17.3](expressions.md#128173-anonymous-object-creation-expressions)).
 - A value type other than `void`, or a type parameter constrained to be a value type.
 
-Each *identifier* in the *member_initializer_list* shall name an accessible instance field or property of the receiver’s type. A member shall not be initialized more than once.
+Each *identifier* in the *member_initializer_list* shall name an accessible instance field or property of the receiver’s type. If ordinary member lookup finds no match, extension member lookup (§Extension-member-lookup) is performed with the copied receiver as the receiver; the result shall be an instance property. A member shall not be initialized more than once.
 
 For a receiver other than an anonymous type, each member initializer is subject to the same rules as an assignment to the corresponding member of a variable of the receiver’s type. A property assignment requires an accessible `set` or `init` accessor, but does not require a `get` accessor. An `init` accessor is permitted in this context ([§15.7.3](classes.md#1573-accessors)); the usual accessibility and readonly-field restrictions apply.
 
@@ -5966,6 +5948,8 @@ When the operands of `&&` or `||` are of type `bool`, or when the operands are
 - The operation `x || y` is evaluated as `x ? true : y`. In other words, `x` is first evaluated and converted to type `bool`. Then, if `x` is `true`, the result of the operation is `true`. Otherwise, `y` is evaluated and converted to type `bool`, and this becomes the result of the operation.
 
 ### 12.17.3 User-defined conditional logical operators
+
+When the selected `operator &` or `operator |` is an extension operator, the requirements in §Extension-operators apply. The operation has the short-circuit evaluation described below, using the corresponding extension implementation methods for `false` or `true` and for `&` or `|`. Otherwise, the following requirements apply.
 
 When the operands of `&&` or `||` are of types that declare an applicable user-defined `operator &` or `operator |`, both of the following shall be true, where `T` is the type in which the selected operator is declared:
 
@@ -8223,7 +8207,7 @@ The expression `a ??= b` is equivalent to `(T) (a ?? (a = b))`, except that `a` 
 
 > *Note*: From the definition of `??` ([§12.18](expressions.md#1218-the-null-coalescing-operator)) `b` is only evaluated if the value of `a` is `null`.
 
-Otherwise, an operation of the form `x «op»= y` is processed by applying binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) as if the operation was written `x «op» y`. Then
+Otherwise, an operation of the form `x «op»= y` is processed by applying binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) as if the operation was written `x «op» y`. When this requires extension operator lookup, that lookup considers the compound assignment as a whole (§Extension-operators). A selected instance extension operator uses the binding and evaluation rules for the corresponding ordinary instance operator, invoking its implementation method instead. When a binary operator is selected, the following rules apply:
 
 - If the return type of the selected operator is implicitly convertible to the type of `x`, the operation is evaluated as `x = x «op» y`, except that `x` is evaluated only once.
 - Otherwise, if the selected operator is a predefined operator, if the return type of the selected operator is explicitly convertible to the type of `x` , and if `y` is implicitly convertible to the type of `x`  or the operator is a shift operator, then the operation is evaluated as `x = (T)(x «op» y)`, where `T` is the type of `x`, except that `x` is evaluated only once.
@@ -8233,7 +8217,7 @@ The term “evaluated only once” means that in the evaluation of `x «op» y
 
 > *Example*: In the assignment `A()[B()] += C()`, where `A` is a method returning `int[]`, and `B` and `C` are methods returning `int`, the methods are invoked only once, in the order `A`, `B`, `C`. *end example*
 
-When the left operand of a compound assignment is a property access or indexer access, the property or indexer shall have both a get accessor and a set or init accessor. If this is not the case, a binding-time error occurs.
+For the binary-operator form of compound assignment, when the left operand is a property access or indexer access, the property or indexer shall have both a get accessor and a set or init accessor. If this is not the case, a binding-time error occurs.
 
 The second rule above permits `x «op»= y` to be evaluated as `x = (T)(x «op» y)` in certain contexts. The rule exists such that the predefined operators can be used as compound operators when the left operand is of type `sbyte`, `byte`, `short`, `ushort`, or `char`. Even when both arguments are of one of those types, the predefined operators produce a result of type `int`, as described in [§12.4.7.3](expressions.md#12473-binary-numeric-promotions). Thus, without a cast it would not be possible to assign the result to the left operand.
 
