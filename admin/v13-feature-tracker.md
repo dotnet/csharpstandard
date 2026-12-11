@@ -8,7 +8,7 @@ Rex started with a set of [MS proposals](https://github.com/dotnet/csharplang/tr
 
 Feature | PR | Status | Effort | Annotation | Notes
 ------- | -- | ------ | ------ | ---------- | ------
-Better conversion from collection expression element ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-13.0/collection-expressions-better-conversion.md)) | [1772](https://github.com/dotnet/csharpstandard/pull/1772) | SPEC'D | Small | N/A |
+Better conversion from collection expression element ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-13.0/collection-expressions-better-conversion.md)) | [1772](https://github.com/dotnet/csharpstandard/pull/1772) | Merged | Small | N/A |
 params collections ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-13.0/params-collections.md)) | [1783](https://github.com/dotnet/csharpstandard/pull/1783) | SPEC'D | Medium | done |
 New lock object ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-13.0/lock-object.md)) | [1770](https://github.com/dotnet/csharpstandard/pull/1770) | SPEC'D | small | N/A |
 New escape sequence (`\e`) ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-13.0/esc-escape-sequence.md)) | [1769](https://github.com/dotnet/csharpstandard/pull/1769) | SPEC'D | Tiny | N/A |
