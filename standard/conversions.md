@@ -1055,13 +1055,40 @@ Specifically, an anonymous function `F` is compatible with a delegate type `D`
 
 - If `F` contains an *anonymous_function_signature*, then `D` and `F` have the same number of parameters.
 - If `F` does not contain an *anonymous_function_signature*, then `D` may have zero or more parameters of any type, as long as no parameter of `D` is an output parameter.
-- If `F` has an explicitly typed parameter list, ignoring `params` modifiers and default values, each parameter in `F` has a modifier compatible with the corresponding parameter in `D` as specified for method parameters in [§21.4](delegates.md#214-delegate-compatibility), and an identity conversion exists between their types. A warning may be issued for each pair of corresponding parameters with differing compatible modifiers.
-- If `F` has an implicitly typed parameter list, `D` has no reference or output parameters.
+- If `F` has an explicitly or implicitly typed parameter list, ignoring `params` modifiers and default values, each parameter in `F` has a modifier compatible with the corresponding parameter in `D` as specified for method parameters in [§21.4](delegates.md#214-delegate-compatibility). A warning may be issued for each pair of corresponding parameters with differing compatible modifiers.
+- If `F` has an explicitly typed parameter list, an identity conversion shall exist between the type of each parameter in `F` and the type of the corresponding parameter in `D`.
 - If `F` has an explicit return type, an identity conversion shall exist from the return type of `F` to the return type of `D`.
 - If the body of `F` is an expression, and *either* `D` has a void return type *or* `F` is async and `D` has a `«TaskType»` return type  ([§15.14.1](classes.md#15141-general)), then when each parameter of `F` is given the type of the corresponding parameter in `D`, the body of `F` is a valid expression (w.r.t [§12](expressions.md#12-expressions)) that would be permitted as a *statement_expression* ([§13.7](statements.md#137-expression-statements)).
 - If the body of `F` is a block, and *either* `D` has a void return type *or* `F` is async and `D` has a `«TaskType»` return type , then when each parameter of `F` is given the type of the corresponding parameter in `D`, the body of `F` is a valid block (w.r.t [§13.3](statements.md#133-blocks)) in which no `return` statement specifies an expression.
 - If the body of `F` is an expression, and *either* `F` is non-async and `D` has a non-`void` return type `T`, *or* `F` is async and `D` has a `«TaskType»<T>` return type ([§15.14.1](classes.md#15141-general)), then when each parameter of `F` is given the type of the corresponding parameter in `D`, the body of `F` is a valid expression (w.r.t [§12](expressions.md#12-expressions)) that is implicitly convertible to `T`.
 - If the body of `F` is a block, and *either* `F` is non-async and `D` has a non-void return type `T`, *or* `F` is async and `D` has a `«TaskType»<T>` return type, then when each parameter of `F` is given the type of the corresponding parameter in `D`, the body of `F` is a valid statement block (w.r.t [§13.3](statements.md#133-blocks)) with a non-reachable end point in which each return statement specifies an expression that is implicitly convertible to `T`.
+
+> *Example*: Differing compatible parameter modifiers are permitted for both explicitly and implicitly typed lambda parameters:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"InferredLambdaCompatibleModifiers", expectedWarnings:["CS9198","CS9198"]} -->
+> ```csharp
+> delegate void D(ref int x);
+> class C
+> {
+>     public static D Explicit = (in int x) => { };
+>     public static D Inferred = (in x) => { };
+> }
+> ```
+>
+> Each conversion may produce a warning. A modifier mismatch that is not compatible remains an error:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"InferredLambdaIncompatibleModifiers", expectedErrors:["CS1676"]} -->
+> ```csharp
+> delegate void D(in int x);
+> class C
+> {
+>     public static D Inferred = (ref x) => { };
+> }
+> ```
+>
+> *end example*
+
+<!-- -->
 
 > *Example*: The following examples illustrate these rules:
 >

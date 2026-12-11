@@ -6214,7 +6214,7 @@ explicit_anonymous_function_signature
 
 implicit_anonymous_function_signature
     : '(' implicit_anonymous_function_parameter_list? ')'
-    | implicit_anonymous_function_parameter
+    | identifier
     ;
 
 implicit_anonymous_function_parameter_list
@@ -6223,7 +6223,7 @@ implicit_anonymous_function_parameter_list
     ;
 
 implicit_anonymous_function_parameter
-    : attributes? identifier
+    : attributes? parameter_modifier? identifier
     ;
 
 anonymous_function_body
@@ -6278,7 +6278,7 @@ An anonymous function with the `async` modifier is an async function and follows
 
 The parameters of an anonymous function in the form of a *lambda_expression* can be explicitly or implicitly typed. In an explicitly typed parameter list, the type of each parameter is explicitly stated. In an implicitly typed parameter list, the types of the parameters are inferred from the context in which the anonymous function occurs—specifically, when the anonymous function is converted to a compatible delegate type or expression tree type, that type provides the parameter types ([§10.7](conversions.md#107-anonymous-function-conversions)).
 
-In a *lambda_expression* with a single, implicitly typed parameter, the parentheses may be omitted from the parameter list, provided that *lambda_expression* has no *attributes* on the whole expression or on its *implicit_anonymous_function_parameter*, and it has no explicit return type. In other words, an anonymous function of the form
+In a *lambda_expression* with a single, implicitly typed parameter, the parentheses may be omitted from the parameter list provided that the parameter has no *attributes* or *parameter_modifier*, and the *lambda_expression* has no *attributes* or explicit return type. In other words, an anonymous function of the form
 
 ```csharp
 ( «param» ) => «expr»
