@@ -10,7 +10,7 @@ Rex started with a set of [MS proposals](https://github.com/dotnet/csharplang/tr
 
 Feature | PR | Branch | Status | Effort | Annotation | Notes
 ------- | -- | ------ | ------ | ------ | ---------- | ------
-Init accessors ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-9.0/init.md))         | [#1452](https://github.com/dotnet/csharpstandard/pull/1452) | `v9-init-accessors` | SPEC'D | medium | Done | See review notes in [#978](https://github.com/dotnet/csharpstandard/pull/978)
+Init accessors ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-9.0/init.md))         | [#1452](https://github.com/dotnet/csharpstandard/pull/1452) | `v9-init-accessors` | Merged | medium | Done | See review notes in [#978](https://github.com/dotnet/csharpstandard/pull/978)
 Top-level statements ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-9.0/top-level-statements.md))	| [#1454](https://github.com/dotnet/csharpstandard/pull/1454) | N/A (merged) | Merged | small | Done | Merged 2026-10-07.
 Native sized integers ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-9.0/native-integers.md))	| [#1457](https://github.com/dotnet/csharpstandard/pull/1457) | N/A (merged) | Merged | medium | Done | Merged 2026-11-11; no remaining feature branch. See review notes in [#1060](https://github.com/dotnet/csharpstandard/pull/1060).
 Records ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-9.0/records.md))	| [#1458](https://github.com/dotnet/csharpstandard/pull/1458)  | `v9-records` | SPEC'D | large | Done | See open issues in the PR intro
