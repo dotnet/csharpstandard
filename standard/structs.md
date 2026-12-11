@@ -96,15 +96,16 @@ It is a compile-time error if a ref struct type is used in any of the following 
 - As the element type of an array.
 - As the declared type of a field of a class or a struct that does not have the `ref` modifier.
 - As the type of a tuple element.
-- In an async method.
-- In an iterator.
+- As the type of a parameter, including the implicit `this` parameter, of an async function ([§15.14](classes.md#1514-async-functions)) or an iterator ([§15.15](classes.md#1515-synchronous-and-asynchronous-iterators)).
 - As the receiver type for a method group conversion from an instance method to a delegate type.
 - As a captured variable in a lambda expression or a local function.
 
-In addition, the following restrictions apply to a `ref struct` type:
+The storage, capture, and boxing restrictions for potentially ref-like types ([§8.5](types.md#85-type-parameters)) also apply. In addition, the following restrictions apply to a `ref struct` type:
 
-- A `ref struct` type shall not be boxed to `System.ValueType` or `System.Object`.
+- A `ref struct` type shall not be boxed to `System.ValueType`, `System.Object`, or an interface type.
 - An instance method declared in `object` or in `System.ValueType` but not overridden in a `ref struct` type shall not be called with a receiver of that `ref struct` type.
+
+Locals of a `ref struct` type in async functions and iterators are subject to the restrictions in [§13.6.2.4](statements.md#13624-explicitly-typed-ref-local-variable-declarations).
 
 > *Note*: A `ref struct` shall not declare `async` instance methods nor use a `yield return` or `yield break` statement within an instance method, because the implicit `this` parameter cannot be used in those contexts. *end note*
 
@@ -217,9 +218,9 @@ An instance member definition or accessor of an instance property, indexer, or e
 
 As with a non-record class, a non-record struct with a *delimited_parameter_list* has a primary constructor ([§15.11.6](classes.md#15116-primary-constructors)) provided by the implementation. The semantics of the non-record class version apply here as well and are augmented by the text in this subclause.
 
-In the case of a non-record class, the implementation shall provide a private, init-only field for each parameter. However, for a non-record struct, the storage is read-write and provided in some unspecified manner.
+Capture and access to captured parameters follow [§15.11.6](classes.md#15116-primary-constructors), including the restrictions for readonly structs and readonly members. A primary constructor parameter does not by itself cause a property to be provided.
 
-Instance field declarations for a non-record struct are permitted to include variable initializers. If there is no primary constructor, the instance initializers execute as part of the parameterless constructor. Otherwise, at runtime the primary constructor executes the instance initializers appearing in the *struct_body*.
+Instance field declarations for a non-record struct are permitted to include variable initializers. Instance constructors execute these initializers according to [§16.8.8.1](structs.md#16881-field-initializers) and [§16.8.9](structs.md#1689-constructors), whether or not the struct has a primary constructor. A primary constructor initializes any retained storage for captured parameters and then executes the instance initializers in the *struct_body* in textual order ([§15.5.6.1](classes.md#15561-general)); it does not invoke a base class constructor. Every other explicitly declared instance constructor shall chain to the primary constructor as specified in [§15.11.6](classes.md#15116-primary-constructors). Execution of the implicitly provided default parameterless constructor and default initialization ([§16.8.5](structs.md#1685-default-values)), including default initialization of array elements ([§17.3](arrays.md#173-array-creation)), do not execute instance initializers.
 
 ## 16.5 Record structs
 
@@ -238,8 +239,6 @@ record_struct_declaration
 A *record_struct_declaration* consists of an optional set of *attributes* ([§23](attributes.md#23-attributes)), followed by an optional set of *struct_modifier*s ([§16.2.2](structs.md#1622-struct-modifiers)), followed by an optional partial modifier ([§15.2.7](classes.md#1527-partial-type-declarations)), followed by the keyword `record`, followed by the keyword `struct` and an *identifier* that names the struct, followed by an optional *type_parameter_list* specification ([§15.2.3](classes.md#1523-type-parameters)), followed by an optional *delimited_parameter_list* specification ([§15.6.2.1](classes.md#15621-general)), followed by an optional *struct_interfaces* specification ([§16.2.5](structs.md#1625-struct-interfaces)), followed by an optional *type_parameter_constraints-clauses* specification ([§15.2.5](classes.md#1525-type-parameter-constraints)), followed by a *struct_body* ([§16.2.6](structs.md#1626-struct-body)).
 
 A *record_struct_declaration* having a *delimited_parameter_list* declares a ***positional record struct***.
-
-At most only one *record_struct_declaration* containing `partial` may provide a *delimited_parameter_list*.
 
 The parameters in *delimited_parameter_list* shall not have `ref`, `out` or `this` modifiers; however, `in` and `params` modifiers are permitted.
 
@@ -348,7 +347,7 @@ private bool PrintMembers(System.Text.StringBuilder builder);
 This method performs the following tasks:
 
 1. For each of the record struct’s printable members (non-static public field and readable property members), appends that member’s name followed by “` = `“ followed by the member’s value separated with “`, “`,
-2. Returns true if the record struct has printable members.
+1. Returns true if the record struct has printable members.
 
 For a member that has a value type, its value shall be converted to a string representation.
 
@@ -369,10 +368,10 @@ This method can be declared explicitly. It is an error if the explicit declarati
 This method performs the following tasks:
 
 1. Creates a `StringBuilder` instance,
-2. Appends the record struct name to the builder, followed by “` { `“,
-3. Invokes the record struct’s `PrintMembers` method giving it the builder, followed by “` `” if it returned true,
-4. Appends “`}`”,
-5. Returns the builder’s contents with `builder.ToString()`.
+1. Appends the record struct name to the builder, followed by “` { `“,
+1. Invokes the record struct’s `PrintMembers` method giving it the builder, followed by “` `” if it returned true,
+1. Appends “`}`”,
+1. Returns the builder’s contents with `builder.ToString()`.
 
 > *Example*: Consider the following record struct:
 >
@@ -498,7 +497,7 @@ The method can be declared explicitly. It is an error if the explicit declaratio
 
 ## 16.6 Inline arrays
 
-A struct type decorated with the attribute `System.Runtime.CompilerServices.InlineArrayAttribute` ([§23.5.14](attributes.md#23514-the-inlinearray-attribute)) is an ***inline array type***, which is a managed type. An instance of that type is an ***inline array***, a structure that contains a contiguous block of a given number of elements of the same type, and nothing else. It’s the safe-code equivalent of unsafe-code’s fixed-size buffer ([§24.8](unsafe-code.md#248-fixed-size-buffers)).
+A struct type decorated with the attribute `System.Runtime.CompilerServices.InlineArrayAttribute` ([§23.5.14](attributes.md#23514-the-inlinearray-attribute)) is an ***inline array type***. An instance of that type is an ***inline array***, whose layout repeats the storage of its single instance field to contain a contiguous block of the specified number of elements of that field's type. The first element occupies the same storage as the instance field. Managed and unmanaged classification follows the ordinary rules for struct types ([§8.8](types.md#88-unmanaged-types)). It’s the safe-code equivalent of unsafe-code’s fixed-size buffer ([§24.8](unsafe-code.md#248-fixed-size-buffers)).
 
 With some limitations (see later below), an inline array can be used like an array ([§17](arrays.md#17-arrays)).
 
@@ -541,7 +540,7 @@ buffer[^2]        = >3<
 buffer[1..^0][0]  = >1<
 ```
 
-The attribute constructor requires a positive-valued `int` argument that indicates the number of elements in each inline array created from this type, in this case, five. The struct type shall declare exactly one instance field, whose type becomes that of the inline array’s elements. The accessibility of the instance field has no impact on the program’s ability to access the inline array via its struct-instance name, in this case, `buffer`.
+The attribute constructor requires a positive-valued `int` argument that indicates the number of elements in each inline array created from this type, in this case, five. The target shall be a struct type declared without `record`, and shall have a layout other than explicit layout (specified by `System.Runtime.InteropServices.StructLayoutAttribute` with `System.Runtime.InteropServices.LayoutKind.Explicit`). The struct type shall have exactly one instance field, whose type becomes that of the inline array’s elements. The accessibility of the instance field has no impact on the program’s ability to access the inline array via its struct-instance name, in this case, `buffer`.
 
 There are a number of restrictions on the instance field’s declaration:
 
@@ -551,15 +550,13 @@ There are a number of restrictions on the instance field’s declaration:
 
 `buffer` is an instance of `Buffer`, and contains an array of five `int` with element `buffer[0]` occupying the same memory as `buffer._element0`. However, unlike an array type, which has a public `Length` property, `buffer` is not derived from `System.Array`, and has no such member.
 
-> *Note*: One could add a public `Length` property to `Buffer` (which returns `sizeof(Buffer)/sizeof(int)`, but that property would have to be an unsafe member. Alternatively, one could perform an implicit conversion to `System.Span<int>` or `System.ReadOnlySpan<int>` and use their `Length` property. *end note*
+> *Note*: One could add a public `Length` property to `Buffer` (for example, returning the constant `5`). An implementation using `sizeof(Buffer)/sizeof(int)` requires an unsafe context; a `Length` property is not inherently unsafe. Alternatively, one could perform an implicit conversion to `System.Span<int>` or `System.ReadOnlySpan<int>` and use its `Length` property. *end note*
 
-An inline array is a collection; as such, it can be iterated over by a `foreach` statement, as shown.
+An inline array can be iterated over by a synchronous `foreach` statement as specified in [§13.9.5.2](statements.md#13952-synchronous-foreach), as shown.
 
 The elements of the inline array can be accessed for read or write via subscripting ([§12.8.12.3](expressions.md#128123-inline-array-element-access)).
 
 A list pattern ([§11.2.11](patterns.md#11211-list-pattern)) shall not be used in the context of an inline array.
-
-An inline array type is a valid constructible collection target type for a collection literal.
 
 Any indexers or `Slice` methods declared for an inline array type that have signatures matching those defined for non-inline array processing, shall not be used during inline array element access.
 > *Example*: Consider the following:
@@ -698,7 +695,7 @@ When a property or indexer of a struct is the target of an assignment, the insta
 
 ### 16.8.5 Default values
 
-As described in [§9.3](variables.md#93-default-values), several kinds of variables are automatically initialized to their default value when they are created. For variables of class types and other reference types, as well as reference variable fields, this default value is `null`. However, since structs are value types that cannot be `null`, the default value of a struct is the value produced by setting all value type fields to their default value and all reference variable fields and reference type fields to `null`.
+As described in [§9.3](variables.md#93-default-values), several kinds of variables are automatically initialized to their default value when they are created. For variables of class types and other reference types, as well as reference variable fields, this default value is `null`. However, since structs are value types that cannot be `null`, the default value of a struct is the value produced by setting all instance fields to their default values as specified in that subclause.
 
 > *Example*: Referring to the `Point` struct declared above, the example
 >
@@ -843,7 +840,7 @@ Similarly, boxing never implicitly occurs when accessing a member on a constrain
 
 #### 16.8.8.1 Field initializers
 
-As described in [§16.8.5](structs.md#1685-default-values), the default value of a struct consists of the value that results from setting all value type and reference variable fields to their default value and all reference type fields to `null`. Static and instance fields of a struct are permitted to include variable initializers; however, in the case of an instance field initializer, at least one instance constructor shall also be declared, or for a record struct, a *delimited_parameter_list* shall be present.
+The default value of a struct is described in [§16.8.5](structs.md#1685-default-values). Static and instance fields of a struct are permitted to include variable initializers; however, in the case of an instance field initializer, at least one instance constructor shall also be declared, or for a record struct, a *delimited_parameter_list* shall be present.
 
 > *Example*:
 >
@@ -871,9 +868,9 @@ As described in [§16.8.5](structs.md#1685-default-values), the default value of
 >
 > *end example*
 
-When a struct instance constructor has no constructor initializer, that constructor implicitly performs the initializations specified by the *variable_initializer*s of the instance fields declared in its struct. This corresponds to a sequence of assignments that are executed immediately upon entry to the constructor.
+When a struct instance constructor has no constructor initializer, that constructor implicitly performs the initializations specified by the *variable_initializer*s and *ref_field_initializer*s of the instance fields declared in its struct. This corresponds to a sequence of assignments that are executed immediately upon entry to the constructor.
 
-When a struct instance constructor has a `this()` constructor initializer that represents the default parameterless constructor, the declared constructor implicitly clears all instance fields and performs the initializations specified by the *variable_initializer*s of the instance fields declared in its struct. Immediately upon entry to the constructor, all value type fields are set to their default value and all reference type fields are set to `null`. Immediately after that, a sequence of assignments corresponding to the *variable_initializer*s are executed.
+When a struct instance constructor has a `this()` constructor initializer that represents the default parameterless constructor, the declared constructor implicitly clears all instance fields and performs the initializations specified by the *variable_initializer*s and *ref_field_initializer*s of the instance fields declared in its struct. Immediately upon entry to the constructor, all instance fields are set to their default values ([§9.3](variables.md#93-default-values)). Immediately after that, a sequence of assignments corresponding to the field initializers are executed.
 
 A *field_declaration* declared directly inside a *struct_declaration* having the *struct_modifier* `readonly` shall have the *field_modifier* `readonly`.
 
@@ -881,21 +878,38 @@ A *field_declaration* declared directly inside a *struct_declaration* having the
 
 ```ANTLR
 struct_field_declaration
-    : attributes? field_modifier* ('readonly'? 'ref' 'readonly'?)? type
-      variable_declarators ';'
+    : field_declaration
+    | attributes? field_modifier* 'ref' 'readonly'? type
+      ref_field_declarators ';'
+    ;
+
+ref_field_declarators
+    : ref_field_declarator (',' ref_field_declarator)*
+    ;
+
+ref_field_declarator
+    : identifier ('=' ref_field_initializer)?
+    ;
+
+ref_field_initializer
+    : 'ref' variable_reference
     ;
 ```
 
 *field_modifier* is described in [§15.5.1](classes.md#1551-general).
 
-A *struct_field_declaration* without `ref`, `readonly ref`, or `ref readonly` is as described in [§15.5](classes.md#155-fields).
+A *struct_field_declaration* that is a *field_declaration* is as described in [§15.5](classes.md#155-fields).
 
-A `ref` or `readonly ref` field is a reference variable and is subject to the following constraints:
+A field declared with `ref`, optionally preceded or followed by `readonly`, is a reference variable and is subject to the following constraints:
 
 - It shall only be declared in a `ref struct`.
 - It shall not be declared `static`, `volatile`, or `const`.
-- Its type shall not itself be a `ref struct` type.
+- Its type shall not itself be a potentially ref-like type ([§8.5](types.md#85-type-parameters)).
 - In a `readonly ref struct`, every `ref` field shall be declared `readonly ref` (it may additionally be declared `readonly ref readonly`).
+
+A *ref_field_initializer* establishes the initial referent of a ref field. Its *variable_reference* shall be definitely assigned, and its ref-safe-context shall permit assignment to the field. An identity conversion ([§10.2.2](conversions.md#1022-identity-conversion)) shall exist from the type of the *variable_reference* to the field type without applying, directly or recursively, the rule for identity conversions between `object` and `dynamic`. For a field declared without `readonly` after `ref`, the *variable_reference* shall be writable. Subsequent assignments of a value through the field modify its referent; ref assignments ([§12.24.4](expressions.md#12244-ref-assignment)) change its referent.
+
+> *Note*: The restriction on identity conversions between `object` and `dynamic` is applied recursively to prohibit identity conversions between tuple element types, array element types, or corresponding generic type arguments with identity conversions between `object` and `dynamic`. *end note*
 
 Consider the following ref struct declaration:
 
@@ -916,7 +930,7 @@ ref struct RwS
 
 `rwRefToRwData` is a writable reference variable, whose referent is seen as a writable `int`. `rwRefToRoData` is a writable reference variable, whose referent is seen as a read-only `int`. `roRefToRwData` is a read-only reference variable, whose referent is seen as a writable `int`. `roRefToRoData` is a read-only reference variable, whose referent is seen as a read-only `int`. The read/write field `rwField` can be written directly, and via the reference variables `rwRefToRwData` and `roRefToRwData`.
 
-A readonly reference variable may take on a value via an initializer, or via an assignment inside a constructor or an init-only setter.
+For a ref field, `readonly` before `ref` restricts changing its referent to its initializer or a ref assignment to the field on `this` within an instance constructor or `init` accessor of the declaring type. `readonly` after `ref` makes access to its referent read-only.
 
 Consider the following readonly ref struct declaration:
 
@@ -937,7 +951,7 @@ readonly ref struct RoS
 
 ### 16.8.9 Constructors
 
-A struct can declare instance constructors, with zero or more parameters. If a struct has no explicitly declared parameterless instance constructor, one is synthesized, with public accessibility, which always returns the value that results from setting all value type fields to their default value, all reference variable fields to null references, and all reference type fields to `null` ([§8.3.3](types.md#833-default-constructors)). In such a case, any instance field initializers are ignored when that constructor executes.
+A struct can declare instance constructors, with zero or more parameters. If a struct has no explicitly declared parameterless instance constructor, one is synthesized, with public accessibility, which always returns the default value of the struct ([§16.8.5](structs.md#1685-default-values)). In such a case, any instance field initializers are ignored when that constructor executes.
 
 An explicitly declared parameterless instance constructor shall have public accessibility.
 
@@ -1107,13 +1121,13 @@ An *event_declaration* ([§15.8.1](classes.md#1581-general)) for an instance, no
 
 At compile-time, each expression is associated with a context where that instance and all its fields can be safely accessed, its ***safe-context***. The safe-context is a context, enclosing an expression, which it is safe for the value to escape to.
 
-Any expression whose compile-time type is not a ref struct has a safe-context of caller-context.
+Any expression whose compile-time type is not a potentially ref-like type ([§8.5](types.md#85-type-parameters)) has a safe-context of caller-context.
 
 A `default` expression, for any type, has safe-context of caller-context.
 
 A UTF-8 string literal ([§6.4.5.6](lexical-structure.md#6456-string-literals)) has a safe-context of caller-context.
 
-For any non-default expression whose compile-time type is a ref struct has a safe-context defined by the following sections.
+Any non-default expression whose compile-time type is a potentially ref-like type has a safe-context defined by the following subclauses.
 
 The safe-context records which context a value may be copied into. Given an assignment from an expression `E1` with a safe-context `S1`, to an expression `E2` with safe-context `S2`, it is an error if `S2` is a wider context than `S1`.
 
@@ -1125,17 +1139,18 @@ There are four different safe-context values, the same as the ref-safe-context v
 
 #### 16.8.15.2 Parameter safe context
 
-A parameter of a ref struct type, including the `this` parameter of an instance method, has a safe-context of caller-context.
+A value parameter of a potentially ref-like type ([§8.5](types.md#85-type-parameters)) explicitly or implicitly `scoped` has a safe-context of function-member. Otherwise, a parameter of a potentially ref-like type, including the `this` parameter of an instance method, has a safe-context of caller-context, subject to the following exceptions.
 
-An `out` parameter of a ref struct type has a safe-context of return-only.
+An `out` parameter of a potentially ref-like type has a safe-context of return-only.
 
 A `this` parameter in a struct constructor has a safe-context of return-only.
 
 #### 16.8.15.3 Local variable safe context
 
-A local variable of a ref struct type has a safe-context as follows:
+A local variable of a potentially ref-like type has a safe-context as follows:
 
-- If the variable is an iteration variable of a `foreach` loop, then the variable’s safe-context is the same as the safe-context of the `foreach` loop’s expression.
+- If the variable is declared `scoped` without `ref`, its safe-context is declaration-block.
+- Otherwise if the variable is an iteration variable of a `foreach` loop, then the variable’s safe-context is the same as the safe-context of the `foreach` loop’s expression.
 - Otherwise if the variable’s declaration has an initializer then the variable’s safe-context is the same as the safe-context of that initializer.
 - Otherwise the variable is uninitialized at the point of declaration and has a safe-context of caller-context.
 
@@ -1143,7 +1158,7 @@ See [§9.7.2.1](variables.md#9721-general) and [§9.7.2.2](variables.md#9722-loc
 
 #### 16.8.15.4 Field safe context
 
-A reference to a field `e.F`, where the type of `F` is a ref struct type, has a safe-context that is the same as the safe-context of `e`.
+A reference to a field `e.F`, where the type of `F` is a potentially ref-like type, has a safe-context that is the same as the safe-context of `e`.
 
 #### 16.8.15.5 Operators
 
@@ -1155,19 +1170,15 @@ For an operator that yields a value, such as `e1 + e2` or `c ? e1 : e2`, the saf
 
 #### 16.8.15.6 Method and property invocation
 
-A value resulting from a method invocation `e1.M(e2, ...)` or property invocation `e.P`, where `M()` does not return ref-to-ref-struct, has safe-context of the smallest of the following contexts:
+A value resulting from a method invocation `e1.M(e2, ...)` or property invocation `e.P`, where the result is not a reference to a potentially ref-like type, has safe-context of the smallest of the following contexts:
 
 - The caller-context.
-- When the return is a `ref struct`, the safe-context contributed by all argument expressions (including the receiver), excluding arguments corresponding to `scoped` parameters and excluding `out` arguments.
-- When the return is a `ref struct`, the ref-safe-context contributed by all `ref` arguments, excluding those corresponding to `scoped ref` parameters and excluding `out` arguments.
+- When the return type is potentially ref-like, the safe-context contributed by all argument expressions (including the receiver).
+- When the return type is potentially ref-like, the ref-safe-context contributed by all reference arguments.
 
-If `M()` does return ref-to-ref-struct, the safe-context is the same as the safe-context of all arguments which are ref-to-ref-struct. It is an error if there are multiple such arguments with different safe-contexts.
+If the result is a reference to a potentially ref-like type, the safe-context is the same as the safe-context of all arguments which are references to potentially ref-like types. It is an error if there are multiple such arguments with different safe-contexts.
 
-For the purpose of these rules, a given argument `expr` passed to parameter `p`:
-
-1. If `p` is `scoped ref`, then `expr` does not contribute ref-safe-context.
-2. If `p` is `scoped`, then `expr` does not contribute safe-context.
-3. If `p` is `out`, then `expr` does not contribute ref-safe-context or safe-context.
+Argument contributions and the generalization of reference arguments to input and annotated output parameters are specified in [§9.7.2.6](variables.md#9726-function-invocation). They also apply to [§16.8.15.7](structs.md#168157-method-arguments-must-match) and [§16.8.15.8](structs.md#168158-infer-safe-context-of-declaration-expressions).
 
 A property invocation (either `get` or `set`) is treated as a method invocation of the underlying method by the above rules.
 
@@ -1208,21 +1219,21 @@ For any method invocation `e.M(a1, a2, ... aN)`:
 
 1. Calculate the narrowest safe-context from:
    - caller-context.
-   - The safe-context of all arguments.
-   - The ref-safe-context of all `ref` arguments whose corresponding parameters have a ref-safe-context of caller-context.
+   - The safe-context contributed by all arguments.
+   - The ref-safe-context contributed by all reference arguments whose corresponding parameters have a ref-safe-context of caller-context.
 
-2. All `ref` arguments of `ref struct` types shall be assignable by a value with that safe-context. In this rule, `ref` does **not** generalize to include `in` and `out`.
+2. All `ref` arguments of potentially ref-like types shall be assignable by a value with that safe-context. In this rule, `ref` does **not** generalize to include `in` and `out`.
 
 For any method invocation `e.M(a1, a2, ... aN)`:
 
 1. Calculate the narrowest safe-context from:
    - caller-context.
-   - The safe-context of all arguments.
-   - The ref-safe-context of all `ref` arguments whose corresponding parameters are not `scoped`.
+   - The safe-context contributed by all arguments.
+   - The ref-safe-context contributed by all reference arguments.
 
-2. All `out` arguments of `ref struct` types shall be assignable by a value with that safe-context.
+2. All `out` arguments of potentially ref-like types shall be assignable by a value with that safe-context.
 
-The presence of `scoped` allows developers to reduce the friction this rule creates by marking parameters which are not returned as `scoped`. This removes their arguments from (1) in both cases above and provides greater flexibility to callers.
+The `scoped` modifier restricts the contributions in (1) as specified in [§9.7.2.6](variables.md#9726-function-invocation).
 
 > *Example*: The following illustrates how the method-arguments-must-match rule prevents a value with a narrower safe-context from being stored into a `ref` argument with a wider safe-context:
 >
@@ -1249,13 +1260,12 @@ The presence of `scoped` allows developers to reduce the friction this rule crea
 
 #### 16.8.15.8 Infer safe-context of declaration expressions
 
-The safe-context of a declaration variable from an `out` argument (`M(x, out var y)`) or deconstruction (`(var x, var y) = M()`) is the narrowest of the following:
+The safe-context of a declaration variable explicitly declared `scoped` is declaration-block. Otherwise, for a declaration variable from an `out` argument (`M(x, out var y)`) or deconstruction (`(var x, var y) = M()`), it is the narrowest of the following:
 
 - caller-context.
-- If the out variable is marked `scoped`, then declaration-block (i.e., function-member or narrower).
-- If the out variable’s type is a `ref struct`, consider all arguments to the containing invocation, including the receiver:
-  - The safe-context of any argument where its corresponding parameter is not `out` and has safe-context of return-only or wider.
-  - The ref-safe-context of any argument where its corresponding parameter has ref-safe-context of return-only or wider.
+- If the out variable's type is potentially ref-like, consider all arguments to the containing invocation, including the receiver:
+  - The safe-context contributed by any argument where its corresponding parameter has safe-context of return-only or wider.
+  - The ref-safe-context contributed by any argument where its corresponding parameter has ref-safe-context of return-only or wider.
 
 > *Example*: The following illustrates how the safe-context of an `out` declaration variable is inferred from the other arguments to the invocation:
 >
@@ -1338,4 +1348,4 @@ The result of a stackalloc expression has safe-context of function-member.
 
 A `new` expression that invokes a constructor obeys the same rules as a method invocation that is considered to return the type being constructed.
 
-In addition the safe-context is the smallest of the safe-contexts of all arguments and operands of all object initializer expressions, recursively, if any initializer is present. See [§16.8.15.9](structs.md#168159-object-initializer-safe-context) for details.
+If an object initializer is present, the resulting safe-context is determined by [§16.8.15.9](structs.md#168159-object-initializer-safe-context).

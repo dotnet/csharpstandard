@@ -395,13 +395,17 @@ fragment Raw_String_Literal_Delimiter
     ;
 
 fragment Raw_String_Literal_Content
+    : Raw_String_Literal_Character+
+    ;
+
+fragment Raw_String_Literal_Character
     // anything except New_Line
     : ~[\u000D\u000A\u0085\u2028\u2029]
     ;
 
 fragment Multi_Line_Raw_String_Literal
     : Raw_String_Literal_Delimiter Whitespace* New_Line
-      (Raw_String_Literal_Content | New_Line)* New_Line
+      (Raw_String_Literal_Content? New_Line)+
       Whitespace* Raw_String_Literal_Delimiter
     ;
 
@@ -961,9 +965,10 @@ argument_name
 
 argument_value
     : expression
-    | 'in' 'scoped'? variable_reference
-    | 'ref' 'scoped'? variable_reference
-    | 'out' 'scoped'? variable_reference
+    | 'in' variable_reference
+    | 'ref' variable_reference
+    | 'out' variable_reference
+    | 'out' declaration_expression
     ;
 
 // Source: §12.8.1 General
@@ -1065,8 +1070,8 @@ fragment Interpolated_Regular_String_Element
 
 fragment Interpolated_Regular_String_Character
     // Any character except " (U+0022), \\ (U+005C),
-    // { (U+007B), and } (U+007D).
-    : ~["\\{}]
+    // { (U+007B), } (U+007D), and New_Line_Character.
+    : ~["\\{}\u000D\u000A\u0085\u2028\u2029]
     ;
 
 // interpolated verbatim string expressions
@@ -1146,7 +1151,7 @@ Interpolated_Raw_String_Start
 // the following two lexical rules are context sensitive, see details below
 
 Interpolated_Raw_String_Mid
-    : Raw_String_Literal_Content+
+    : Raw_String_Literal_Character+
     ;
 
 Interpolated_Raw_String_End
@@ -1171,12 +1176,12 @@ raw_interpolation_end
 
 Raw_Interpolation_Format
     : ':' Interpolated_Raw_String_Character+
-;
+    ;
 
 fragment Interpolated_Raw_String_Character
-    // Any character except " (U+0022), \\ (U+005C),
+    // Any character except " (U+0022),
     // { (U+007B), } (U+007D), and New_Line_Character.
-    : ~["\\{}\u000D\u000A\u0085\u2028\u2029]
+    : ~["{}\u000D\u000A\u0085\u2028\u2029]
     ;
 
 multi_line_interpolated_raw_string_expression
@@ -1311,7 +1316,7 @@ member_initializer_list
     ;
 
 member_initializer
-    : initializer_target '=' 'ref'? initializer_value
+    : initializer_target '=' initializer_value
     ;
 
 initializer_target
@@ -1320,7 +1325,8 @@ initializer_target
     ;
 
 initializer_value
-    : 'ref'? expression
+    : expression
+    | 'ref' variable_reference
     | object_or_collection_initializer
     ;
 
@@ -1470,7 +1476,7 @@ named_entity_target
 
 // Source: §12.8.25 Collection expressions
 collection_expression
-    : '[' (collection_element (',' collection_element)*)? ']'
+    : '[' (collection_element (',' collection_element)* ','?)? ']'
     ;
 
 collection_element
@@ -2106,7 +2112,7 @@ foreach_statement
       'foreach' '(' 'scoped'? ref_kind? local_variable_type identifier 'in' expression ')'
           embedded_statement
     | // asynchronous foreach
-      'await' 'foreach' '(' 'scoped'? ref_kind? local_variable_type identifier 'in' expression ')'
+      'await' 'foreach' '(' local_variable_type identifier 'in' expression ')'
           embedded_statement
     | // deconstructing foreach
       'await'? 'foreach' '(' deconstructor 'in' expression ')'
@@ -2422,15 +2428,19 @@ constructor_constraint
 
 anti_constraints_clause
     : 'allows' anti_constraints
+    ;
 
 anti_constraints
     : anti_constraint (',' anti_constraint)*
+    ;
 
 anti_constraint
     : ref_struct_clause
+    ;
 
 ref_struct_clause
     : 'ref' 'struct'
+    ;
 
 // Source: §15.2.6 Class body
 class_body
@@ -2603,7 +2613,7 @@ parameter_mode_modifier
     ;
 
 parameter_collection
-    : attributes? 'params' type identifier
+    : attributes? 'params' 'scoped'? type identifier
     ;
 
 // Source: §15.7.1 General
@@ -2784,7 +2794,8 @@ operator_declarator
     ;
 
 unary_operator_declarator
-    : type 'operator' overloadable_unary_operator '(' fixed_parameter ')'
+    : type (interface_type '.')? 'operator' overloadable_unary_operator
+      '(' fixed_parameter ')'
     ;
 
 logical_negation_operator
@@ -2796,18 +2807,18 @@ overloadable_unary_operator
     ;
 
 binary_operator_declarator
-    : type 'operator' overloadable_binary_operator
+    : type (interface_type '.')? 'operator' overloadable_binary_operator
         '(' fixed_parameter ',' fixed_parameter ')'
     ;
 
 overloadable_binary_operator
     : 'checked'? '+'  | 'checked'? '-'  | 'checked'? '*'  | 'checked'? '/'  | '%'  | '&' | '|' | '^'  | '<<'
-    | right_shift | unsigned_right_shift | '==' | '!=' | '>' | '<' | '>=' | '<='
+      | right_shift | unsigned_right_shift | '==' | '!=' | '>' | '<' | '>=' | '<='
     ;
 
 conversion_operator_declarator
-    : 'implicit' 'operator' type '(' fixed_parameter ')'
-    | 'explicit' 'operator' 'checked'? type '(' fixed_parameter ')'
+    : 'implicit' (interface_type '.')? 'operator' type '(' fixed_parameter ')'
+    | 'explicit' (interface_type '.')? 'operator' 'checked'? type '(' fixed_parameter ')'
     ;
 
 operator_body
@@ -2959,8 +2970,21 @@ record_struct_declaration
 
 // Source: §16.8.8.2 Ref fields
 struct_field_declaration
-    : attributes? field_modifier* ('readonly'? 'ref' 'readonly'?)? type
-      variable_declarators ';'
+    : field_declaration
+    | attributes? field_modifier* 'ref' 'readonly'? type
+      ref_field_declarators ';'
+    ;
+
+ref_field_declarators
+    : ref_field_declarator (',' ref_field_declarator)*
+    ;
+
+ref_field_declarator
+    : identifier ('=' ref_field_initializer)?
+    ;
+
+ref_field_initializer
+    : 'ref' variable_reference
     ;
 
 // Source: §17.7 Array initializers
