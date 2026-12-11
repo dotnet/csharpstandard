@@ -490,7 +490,7 @@ Interface indexers are declared using *indexer_declaration*s ([§15.9](classes.m
 
 This subclause augments the description of *operator_declaration* members in classes [§15.10](classes.md#1510-operators) for operators declared in interfaces.
 
-For an abstract *operator_declaration* in an interface the *operator_body* shall be a semicolon. For a non-abstract, non-extern operator it shall be a block body or an expression body ([§15.6.1](classes.md#1561-general)).
+The *operator_body* is determined as specified in [§15.10.1](classes.md#15101-general).
 
 A static *operator_declaration* may have the `abstract`, `virtual`, or `sealed` modifier. An operator without one of these modifiers is non-virtual. An operator other than an explicit interface member implementation shall be public, either implicitly or explicitly.
 

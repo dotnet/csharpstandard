@@ -1619,37 +1619,44 @@ The following method names are reserved. While many have corresponding operators
 | **Method Name** | **C# Operator** |
 |--------------|----------------------|
 | `op_Addition` | `+` (binary) |
-| `op_AdditionAssignment` | (reserved) |
+| `op_AdditionAssignment` | `+=` |
 | `op_AddressOf` | (reserved) |
 | `op_Assign` | (reserved) |
 | `op_BitwiseAnd` | `&` (binary) |
-| `op_BitwiseAndAssignment` | (reserved) |
+| `op_BitwiseAndAssignment` | `&=` |
 | `op_BitwiseOr` | `\|` |
-| `op_BitwiseOrAssignment` | (reserved) |
+| `op_BitwiseOrAssignment` | `\|=` |
 | `op_CheckedAddition` | checked addition `+` |
-| `op_CheckedDecrement` | checked decrement `--` |
+| `op_CheckedAdditionAssignment` | checked `+=` |
+| `op_CheckedDecrement` | static checked decrement `--` |
+| `op_CheckedDecrementAssignment` | instance checked decrement `--` |
 | `op_CheckedDivision` | checked division `/` |
 | `op_CheckedExplicit` | checked explicit (narrowing) coercion |
-| `op_CheckedIncrement` | checked increment `++` |
+| `op_CheckedIncrement` | static checked increment `++` |
+| `op_CheckedIncrementAssignment` | instance checked increment `++` |
 | `op_CheckedMultiply` | checked multiply `*` |
 | `op_CheckedSubtraction` | checked subtraction `-` |
+| `op_CheckedSubtractionAssignment` | checked `-=` |
 | `op_CheckedUnaryNegation` | checked unary negation `-` |
 | `op_Comma` | (reserved) |
-| `op_Decrement` | `--` (prefix and postfix) |
+| `op_Decrement` | static `--` |
+| `op_DecrementAssignment` | instance `--` |
 | `op_Division` | `/` |
-| `op_DivisionAssignment` | (reserved) |
+| `op_DivisionAssignment` | `/=` |
+| `op_CheckedDivisionAssignment` | checked `/=` |
 | `op_Equality` | `==` |
 | `op_ExclusiveOr` | `^` |
-| `op_ExclusiveOrAssignment` | (reserved) |
+| `op_ExclusiveOrAssignment` | `^=` |
 | `op_Explicit` | explicit (narrowing) coercion |
 | `op_False` | `false` |
 | `op_GreaterThan` | `>` |
 | `op_GreaterThanOrEqual` | `>=` |
 | `op_Implicit` | implicit (widening) coercion |
-| `op_Increment` | `++` (prefix and postfix) |
+| `op_Increment` | static `++` |
+| `op_IncrementAssignment` | instance `++` |
 | `op_Inequality` | `!=` |
 | `op_LeftShift` | `<<` |
-| `op_LeftShiftAssignment` | (reserved) |
+| `op_LeftShiftAssignment` | `<<=` |
 | `op_LessThan` | `<` |
 | `op_LessThanOrEqual` | `<=` |
 | `op_LogicalAnd` | (reserved) |
@@ -1657,22 +1664,23 @@ The following method names are reserved. While many have corresponding operators
 | `op_LogicalOr` | (reserved) |
 | `op_MemberSelection` | (reserved) |
 | `op_Modulus` | `%` |
-| `op_ModulusAssignment` | (reserved) |
-| `op_MultiplicationAssignment` | (reserved) |
+| `op_ModulusAssignment` | `%=` |
+| `op_MultiplicationAssignment` | `*=` |
+| `op_CheckedMultiplicationAssignment` | checked `*=` |
 | `op_Multiply` | `*` (binary) |
 | `op_OnesComplement` | `~` |
 | `op_PointerDereference` | (reserved) |
 | `op_PointerToMemberSelection` | (reserved) |
 | `op_RightShift` | `>>` |
-| `op_RightShiftAssignment` | (reserved) |
+| `op_RightShiftAssignment` | `>>=` |
 | `op_SignedRightShift` | (reserved) |
 | `op_Subtraction` | `-` (binary) |
-| `op_SubtractionAssignment` | (reserved) |
+| `op_SubtractionAssignment` | `-=` |
 | `op_True` | `true` |
 | `op_UnaryNegation` | `-` (unary) |
 | `op_UnaryPlus` | `+` (unary) |
 | `op_UnsignedRightShift` | `>>>` |
-| `op_UnsignedRightShiftAssignment` | (reserved) |
+| `op_UnsignedRightShiftAssignment` | `>>>=` |
 
 ## 15.4 Constants
 
@@ -5399,6 +5407,9 @@ operator_modifier
     | 'abstract'
     | 'virtual'
     | 'sealed'
+    | 'override'
+    | 'new'
+    | 'readonly'
     | unsafe_modifier   // unsafe code support
     ;
 
@@ -5406,6 +5417,8 @@ operator_declarator
     : unary_operator_declarator
     | binary_operator_declarator
     | conversion_operator_declarator
+    | increment_operator_declarator
+    | compound_assignment_operator_declarator
     ;
 
 unary_operator_declarator
@@ -5418,7 +5431,7 @@ logical_negation_operator
     ;
 
 overloadable_unary_operator
-    : '+' | 'checked'? '-' | logical_negation_operator | '~' | 'checked'? '++' | 'checked'? '--' | 'true' | 'false'
+    : '+' | 'checked'? '-' | logical_negation_operator | '~' | 'true' | 'false'
     ;
 
 binary_operator_declarator
@@ -5436,6 +5449,28 @@ conversion_operator_declarator
     | 'explicit' (interface_type '.')? 'operator' 'checked'? type '(' fixed_parameter ')'
     ;
 
+increment_operator_declarator
+    : type 'operator' overloadable_increment_operator '(' fixed_parameter ')'
+    | 'void' 'operator' overloadable_increment_operator '(' ')'
+    ;
+
+overloadable_increment_operator
+    : 'checked'? '++'
+    | 'checked'? '--'
+    ;
+
+compound_assignment_operator_declarator
+    : 'void' 'operator' overloadable_compound_assignment_operator
+        '(' fixed_parameter ')'
+    ;
+
+overloadable_compound_assignment_operator
+    : 'checked'? '+=' | 'checked'? '-=' | 'checked'? '*=' | 'checked'? '/=' |
+      '%=' | '&=' | '|=' | '^=' | '<<='
+    | right_shift_assignment
+    | unsigned_right_shift_assignment
+    ;
+
 operator_body
     : block
     | '=>' expression ';'
@@ -5447,16 +5482,15 @@ operator_body
 
 *Note*: The prefix logical negation ([§12.9.4](expressions.md#1294-logical-negation-operator)) and postfix null-forgiving operators ([§12.8.9](expressions.md#1289-null-forgiving-expressions)), while represented by the same lexical token (`!`), are distinct. The latter is not an overloadable operator. *end note*
 
-There are three categories of overloadable operators: Unary operators ([§15.10.2](classes.md#15102-unary-operators)), binary operators ([§15.10.3](classes.md#15103-binary-operators)), and conversion operators ([§15.10.4](classes.md#15104-conversion-operators)).
+The following categories of overloadable operators exist: unary operators ([§15.10.2](classes.md#15102-unary-operators)), binary operators ([§15.10.3](classes.md#15103-binary-operators)), conversion operators ([§15.10.4](classes.md#15104-conversion-operators)), increment operators (§increment-operators), and compound assignment operators (§compound-assignment-operators).
 
-The *operator_body* is either a semicolon, a block body ([§15.6.1](classes.md#1561-general)) or an expression body ([§15.6.1](classes.md#1561-general)). A block body consists of a *block*, which specifies the statements to execute when the operator is invoked. The *block* shall conform to the rules for value-returning methods described in [§15.6.11](classes.md#15611-method-body). An expression body consists of `=>` followed by an expression and a semicolon, and denotes a single expression to perform when the operator is invoked.
+The *operator_body* is either a semicolon, a block body ([§15.6.1](classes.md#1561-general)) or an expression body ([§15.6.1](classes.md#1561-general)). A block body consists of a *block*, which specifies the statements to execute when the operator is invoked. The *block* shall conform to the rules for `void` methods when the operator’s return type is `void`, and to the rules for value-returning methods otherwise, as described in [§15.6.11](classes.md#15611-method-body). An expression body consists of `=>` followed by an expression and a semicolon, and denotes a single expression to perform when the operator is invoked.
 
-For `extern` operators, the *operator_body* consists simply of a semicolon. For an abstract operator declaration in an interface ([§19.4.7](interfaces.md#1947-interface-operators)), the *operator_body* is a semicolon. For all other operators, the *operator_body* is either a block body or an expression body.
+For abstract or `extern` operators, the *operator_body* consists simply of a semicolon. For all other operators, the *operator_body* is either a block body or an expression body.
 
 The following rules apply to all operator declarations:
 
-- An operator declaration shall include a `static` modifier. Except in an explicit interface member implementation, an operator declared in a class or struct shall also include a `public` modifier. Operators declared in interfaces are subject to [§19.4.7](interfaces.md#1947-interface-operators).
-- The `abstract`, `virtual`, and `sealed` modifiers are permitted only on operators declared in interfaces.
+- Except in an explicit interface member implementation, an operator declared in a class or struct shall also include a `public` modifier. Operators declared in interfaces are subject to [§19.4.7](interfaces.md#1947-interface-operators).
 - An operator declarator that includes an *interface_type* followed by a “`.`” is an explicit interface member implementation and is subject to [§19.6.2](interfaces.md#1962-explicit-interface-member-implementations). The operand and result type restrictions in [§15.10.2](classes.md#15102-unary-operators), [§15.10.3](classes.md#15103-binary-operators), and [§15.10.4](classes.md#15104-conversion-operators) apply to the implemented interface declaration rather than to its explicit implementation.
 - The parameters of an operator shall have no modifiers other than `in`.
 - Except in an explicit interface member implementation, the signature of an operator ([§15.10.2](classes.md#15102-unary-operators), [§15.10.3](classes.md#15103-binary-operators), [§15.10.4](classes.md#15104-conversion-operators)) shall differ from the signatures of all other non-explicitly implemented operators declared in the same type.
@@ -5465,7 +5499,11 @@ The following rules apply to all operator declarations:
 
 Each operator category imposes additional restrictions, as described in the following subclauses.
 
-Like other members, operators declared in a base class are inherited by derived classes. Because operator declarations always require the class or struct in which the operator is declared to participate in the signature of the operator, it is not possible for an operator declared in a derived class to hide an operator declared in a base class. Thus, the `new` modifier is never required, and therefore never permitted, in an operator declaration.
+The permitted modifiers on a static operator are `public`, `static`, `extern`, and `unsafe`, together with `abstract`, `virtual`, and `sealed` for operators declared in interfaces ([§19.4.7](interfaces.md#1947-interface-operators)).
+
+For instance operators, the rules for modifier combinations, inheritance, hiding, overriding, and bodies are those for instance methods ([§15.6.1](classes.md#1561-general), [§15.6.4](classes.md#1564-virtual-methods), [§15.6.5](classes.md#1565-override-methods), [§15.6.6](classes.md#1566-sealed-methods), [§15.6.7](classes.md#1567-abstract-methods), and [§15.6.8](classes.md#1568-external-methods)), treating the operator tokens, including `checked` if present, as the method name and using the operator’s parameter list. In particular, `new` has its usual meaning ([§15.3.5](classes.md#1535-the-new-modifier)). The corresponding rules for struct methods ([§16.8.3](structs.md#1683-inheritance), [§16.8.12](structs.md#16812-methods)) and interface methods ([§19.4.3](interfaces.md#1943-interface-methods)) apply to instance operators declared in those types. An instance operator declared in a struct may include `readonly` and is subject to the readonly-member rules ([§16.3.2](structs.md#1632-readonly-members)).
+
+Like other members, operators declared in a base class are inherited by derived classes.
 
 Additional information on unary and binary operators can be found in [§12.4](expressions.md#124-operators).
 
@@ -5487,52 +5525,32 @@ The presence of `checked` in a checked operator declaration has no effect on the
 
 The following rules apply to unary operator declarations, where `T` denotes the instance type of the class or struct that contains the operator declaration:
 
+- *operator_declaration* shall include a `static` modifier.
 - A unary `+`, `-`, `!` (logical negation only), or `~` operator shall take a single parameter of type `T` or `T?` and can return any type.
-- A unary `++` or `--` operator shall take a single parameter of type `T` or `T?` and shall return that same type or a type derived from it.
 - A unary `true` or `false` operator shall take a single parameter of type `T` or `T?` and shall return type `bool`.
 
-The signature of a unary operator consists of the operator token (`+`, `-`, `!`, `~`, `++`, `--`, `true`, or `false`), whether the operator is checked or regular, and the type of the single parameter. The return type is not part of a unary operator’s signature, nor is the name of the parameter.
+The signature of a unary operator consists of the operator token (`+`, `-`, `!`, `~`, `true`, or `false`), whether the operator is checked or regular, and the type of the single parameter. The return type is not part of a unary operator’s signature, nor is the name of the parameter.
 
 The `true` and `false` unary operators require pair-wise declaration. A compile-time error occurs if a class declares one of these operators without also declaring the other. The `true` and `false` operators are described further in [§12.27](expressions.md#1227-boolean-expressions).
 
-> *Note*: A unary `++`, `--`, or `-` operator may have a checked form (see [§15.10.1](classes.md#15101-general)). *end note*
+> *Note*: A unary `-` operator may have a checked form (see [§15.10.1](classes.md#15101-general)). *end note*
 
 <!-- markdownlint-disable MD028 -->
 
-> *Example*: The following example shows an implementation and subsequent usage of operator++ for an integer vector class:
+> *Example*: The following example shows an implementation of operator- for an integer scalar class:
 >
-> <!-- Example: {template:"standalone-console-without-using", name:"UnaryOperators", replaceEllipsis:true, customEllipsisReplacements:[null,"return 0;","return 0;",null]} -->
+> <!-- Example: {template:"standalone-lib-without-using", name:"UnaryOperators"} -->
 > ```csharp
-> public class IntVector
+> public class MyNumber
 > {
->     public IntVector(int length) {...}
->     public int Length { get { ... } }                      // Read-only property
->     public int this[int index] { get { ... } set { ... } } // Read-write indexer
->
->     public static IntVector operator++(IntVector iv)
+>     private int val;
+>     public MyNumber(int val = 0)
 >     {
->         IntVector temp = new IntVector(iv.Length);
->         for (int i = 0; i < iv.Length; i++)
->         {
->             temp[i] = iv[i] + 1;
->         }
->         return temp;
+>         this.val = val;
 >     }
-> }
-> 
-> class Test
-> {
->     static void Main()
->     {
->         IntVector iv1 = new IntVector(4); // Vector of 4 x 0
->         IntVector iv2;
->         iv2 = iv1++;              // iv2 contains 4 x 0, iv1 contains 4 x 1
->         iv2 = ++iv1;              // iv2 contains 4 x 2, iv1 contains 4 x 2
->     }
+>     public static MyNumber operator-(MyNumber x) => new MyNumber(-x.val);
 > }
 > ```
->
-> Note how the operator method returns the value produced by adding 1 to the operand, just like the postfix increment and decrement operators ([§12.8.16](expressions.md#12816-postfix-increment-and-decrement-operators)), and the prefix increment and decrement operators ([§12.9.7](expressions.md#1297-prefix-increment-and-decrement-operators)). Unlike in C++, this method should not modify the value of its operand directly as this would violate the standard semantics of the postfix increment operator ([§12.8.16](expressions.md#12816-postfix-increment-and-decrement-operators)).
 >
 > *end example*
 
@@ -5540,6 +5558,7 @@ The `true` and `false` unary operators require pair-wise declaration. A compile-
 
 The following rules apply to binary operator declarations, where `T` denotes the instance type of the class or struct that contains the operator declaration:
 
+- *operator_declaration* shall include a `static` modifier.
 - A binary non-shift operator shall take two parameters, at least one of which shall have type `T` or `T?`, and can return any type.
 - A binary `<<`, `>>`, or `>>>` operator ([§12.14](expressions.md#1214-shift-operators)) shall take two parameters, the first of which shall have type `T` or `T?`, and can return any type.
 
@@ -5554,6 +5573,8 @@ Certain binary operators require pair-wise declaration. For every declaration of
 > *Note*: A binary `+`, `-`, `*`, or `/` operator may have a checked form (see [§15.10.1](classes.md#15101-general)). *end note*
 
 ### 15.10.4 Conversion operators
+
+*operator_declaration* shall include a `static` modifier.
 
 A conversion operator declaration introduces a ***user-defined conversion*** ([§10.5](conversions.md#105-user-defined-conversions)), which augments the pre-defined implicit and explicit conversions.
 
@@ -5682,6 +5703,84 @@ The signature of a conversion operator consists of the source type and the targe
 > ```
 >
 > the conversion from `Digit` to `byte` is implicit because it never throws exceptions or loses information, but the conversion from `byte` to `Digit` is explicit since `Digit` can only represent a subset of the possible values of a `byte`.
+>
+> *end example*
+
+### §increment-operators Increment operators
+
+The following rules apply to static increment operator declarations, where `T` denotes the instance type of the class or struct that contains the operator declaration:
+
+- *operator_declaration* shall include a `static` modifier.
+- An operator shall take a single parameter of type `T` or `T?` and shall return that same type or a type derived from it.
+
+The signature of a static increment operator consists of the operator tokens ('checked'? `++`, 'checked'? `--`) and the type of the single parameter. The return type is not part of a static increment operator’s signature, nor is the name of the parameter.
+
+The following rules apply to instance increment operator declarations:
+
+- *operator_declaration* shall not include a `static` modifier.
+- An operator shall take no parameters.
+- An operator shall have `void` return type.
+
+Effectively, an instance increment operator is a void-returning instance method that has no parameters.
+
+The signature of an instance increment operator consists of the operator tokens ('checked'? '++' | 'checked'? '--').
+
+A checked operator declaration requires a pair-wise declaration of an unchecked operator. A compile-time error occurs otherwise.
+
+The purpose of the method is to adjust the value of the instance to the result of the requested increment operation, whatever that means in context of the declaring type.
+
+> *Example*: The following example shows an implementation of operator++ for an integer scalar class:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"IncrementOperators"} -->
+> ```csharp
+> public class MyNumber
+> {
+>     private int val;
+>     public MyNumber(int val = 0)
+>     {
+>         this.val = val;
+>     }
+>     public void operator++()
+>     {
+>         ++val;
+>     }
+> }
+> ```
+>
+> *end example*
+
+### §compound-assignment-operators Compound assignment operators
+
+The following rules apply to compound assignment operator declarations:
+
+- An operator declaration shall not include a `static` modifier.
+- An operator shall take one parameter.
+- An operator shall have `void` return type.
+
+Effectively, a compound assignment operator is a `void`-returning instance method that takes one parameter.
+
+The signature of a compound assignment operator consists of the operator tokens
+(`'checked'? '+='`, `'checked'? '-='`, `'checked'? '*='`, `'checked'? '/='`, `'%='`, `'&='`, `'|='`, `'^='`, `'<<='`, *right_shift_assignment*, *unsigned_right_shift_assignment*) and the type of the single parameter. The name of the parameter is not part of the signature.
+
+A checked-operator declaration requires a pair-wise declaration of a regular operator. A compile-time error occurs otherwise.
+
+> *Example*: The following example shows an implementation of operator+= for an integer scalar class:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"CompAssignOperators"} -->
+> ```csharp
+> public class MyNumber
+> {
+>     private int val;
+>     public MyNumber(int val = 0)
+>     {
+>         this.val = val;
+>     }
+>     public void operator+=(int x)
+>     {
+>         val += x;
+>     }
+> }
+> ```
 >
 > *end example*
 
