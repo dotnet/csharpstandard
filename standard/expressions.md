@@ -2217,6 +2217,8 @@ A  *null_conditional_member_access* expression `E` is of the form `P?.A`. The me
 
     Except that `P` is evaluated only once.
 
+For pointer result types, see [§24.6.1](unsafe-code.md#2461-general).
+
 > *Note*: In an expression of the form:
 >
 > ```csharp
@@ -3000,6 +3002,8 @@ A *null_conditional_element_access* expression `E` is of the form `P?[A]B`; wher
     ```
 
     Except that `P` is evaluated only once.
+
+For pointer result types, see [§24.6.1](unsafe-code.md#2461-general).
 
 > *Note*: In an expression of the form:
 >
@@ -7820,14 +7824,15 @@ assignment
     | simple_assignment
     | compound_assignment
     | ref_assignment
+    | null_conditional_assignment
     ;
 ```
 
 If the input can be syntactically recognised as both a *deconstructing_assignment* and any of the other alternatives then the *deconstructing_assignment* shall be chosen.
 
-> *Note*: ANTLR grammar semantics enforce this requirement due to the ordering of the alternatives. *Semantically* there is no overlap between the four alternatives, this is a syntactic disambiguation.
+> *Note*: ANTLR grammar semantics enforce this requirement due to the ordering of the alternatives. *Semantically* there is no overlap between the alternatives; this is a syntactic disambiguation.
 
-The *simple_assignment* and *compound_assignment* expressions assign a new value to a variable, a property, or an indexer element. Event assignment ([§12.24.6](expressions.md#12246-event-assignment)), a subset of *compound_assignment*, assigns a new value to an event. The *ref_assignment* expression assigns a variable reference ([§9.5](variables.md#95-variable-references)) to a reference variable ([§9.7](variables.md#97-reference-variables-and-returns)). The *deconstructing_assignment* assigns values to the non-discard targets of a *deconstructor*.
+The *simple_assignment* and *compound_assignment* expressions assign a new value to a variable, a property, or an indexer element. Event assignment ([§12.24.6](expressions.md#12246-event-assignment)), a subset of *compound_assignment*, assigns a new value to an event. The *ref_assignment* expression assigns a variable reference ([§9.5](variables.md#95-variable-references)) to a reference variable ([§9.7](variables.md#97-reference-variables-and-returns)). The *deconstructing_assignment* assigns values to the non-discard targets of a *deconstructor*. A *null_conditional_assignment* performs simple, compound, or null-coalescing assignment within a null-conditional access.
 
 The target of a *simple_assignment*, *ref_assignment*, or any target of a *deconstructing_assignment* may be a discard ([§9.2.9.2](variables.md#9292-discards)). The left operand of a *compound_assignment* shall not be a discard. When the left operand of an assignment is a discard, the corresponding right-side expression is evaluated but no value is stored.
 
@@ -8271,6 +8276,35 @@ An event assignment is a subset of *compound_assignment* where the left operand 
 - An event accessor of the event is invoked, with an argument list consisting of the value computed in the previous step. If the operator was `+=`, the add accessor is invoked; if the operator was `-=`, the remove accessor is invoked.
 
 An event assignment expression does not yield a value. Thus, an event assignment expression is valid only in the context of a *statement_expression* ([§13.7](statements.md#137-expression-statements)).
+
+### §Null-Cond-Assign Null-conditional assignment
+
+A *null_conditional_assignment* performs an assignment in the non-null continuation of a null-conditional member access ([§12.8.8](expressions.md#1288-null-conditional-member-access)) or element access ([§12.8.13](expressions.md#12813-null-conditional-element-access)).
+
+```ANTLR
+null_conditional_assignment
+    : null_conditional_member_access
+      ('=' | compound_assignment_operator) expression
+    | null_conditional_element_access
+      ('=' | compound_assignment_operator) expression
+    ;
+```
+
+A null-conditional assignment is of the form `P?A «op» B`, where `A` is the remainder of the conditional access, starting with `.` or `[` and including its *dependent_access*es, and `«op»` is one of the assignment operators admitted by the grammar above. Let `X` denote the concatenation of `P` and `A`, or of `P.Value` and `A` when `P` has a nullable value type.
+
+The receiver and dependent accesses are processed according to the corresponding conditional-access rules, with the entire ordinary assignment `X «op» B` forming the final non-null operation:
+
+- The receiver `P` is evaluated once. Its null test and any nullable-value unwrapping are those of the corresponding conditional access.
+- When the receiver is null, the remaining target expressions and `B` are not evaluated, and no assignment is performed.
+- When the receiver is non-null, the entire ordinary assignment is processed, including target classification, operator selection, conversions, accessor invocations, and evaluation order, as specified for simple assignment ([§12.24.2](expressions.md#12242-simple-assignment)), compound assignment ([§12.24.5](expressions.md#12245-compound-assignment)), or event assignment ([§12.24.6](expressions.md#12246-event-assignment)). References to `P` in `X` denote the already evaluated receiver. The target's index and invocation arguments and `B` are evaluated only as required by that ordinary operation. In particular, `??=` evaluates `B` only when the non-null branch's target value is null.
+
+For a sequence of conditional accesses, this processing applies to each non-null continuation, so that the entire assignment occurs only within the final non-null continuation. Assignment operators retain their right associativity ([§12.24.1](expressions.md#12241-general)).
+
+The target shall satisfy the requirements of the ordinary assignment before conditional result lifting is applied. This includes targets supplied by ref-returning invocations among the *dependent_access*es. Conditional accesses retain their existing expression classification ([§12.2](expressions.md#122-expression-classifications)).
+
+If the ordinary operation yields no value, the null-conditional assignment is classified as nothing and has the same permitted statement-expression contexts as that operation. In particular, an event assignment yields no value.
+
+Otherwise, when the result is used, the null-conditional assignment is classified as a value. Let `T` be the type of the ordinary assignment in the non-null continuation. The result type shall be permitted by, and is determined from `T` using, the conditional-access result-type rules ([§12.8.8](expressions.md#1288-null-conditional-member-access), [§12.8.13](expressions.md#12813-null-conditional-element-access)). In the null branch the result is null of that type. In the non-null branch the result is the ordinary assignment's value, converted to the conditional result type.
 
 ## 12.25 Expression
 
