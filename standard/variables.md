@@ -1539,9 +1539,11 @@ A `new` expression that invokes a constructor obeys the same rules as a method i
 
 - Neither a reference parameter, nor an output parameter, nor an input parameter, nor a `ref` local, nor a parameter or local of a `ref struct` type shall be captured by lambda expression or local function.
 - Neither a reference parameter, nor an output parameter, nor an input parameter, nor a parameter of a `ref struct` type shall be an argument for an iterator method or an `async` method.
-- Neither a `ref` local, nor a local of a `ref struct` type shall be in context at the point of a `yield return` statement or an `await` expression.
+- Ref locals and locals of a `ref struct` type in async functions and iterators are subject to the restrictions in [§13.6.2.4](statements.md#13624-explicitly-typed-ref-local-variable-declarations).
 - For a ref reassignment `e1 = ref e2`, the ref-safe-context of `e2` shall be at least as wide a context as the *ref-safe-context* of `e1`.
 - For a ref return statement `return ref e1`, the ref-safe-context of `e1` shall be at least return-only.
+
+The restrictions in this subclause on parameters and locals of a `ref struct` type also apply when their type is a type parameter that allows `ref struct` type arguments.
 
 ### 9.7.3 The scoped modifier
 
