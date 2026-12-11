@@ -183,6 +183,31 @@ Reference conversions, implicit or explicit, never change the referential identi
 
 > *Note*: In other words, while a reference conversion can change the type of the reference, it never changes the type or value of the object being referred to. *end note*
 
+A warning shall be issued for an implicit reference conversion from an expression whose compile-time type is `System.Threading.Lock` to `object`, `dynamic`, a base class type, or an implemented interface type, or for an equivalent explicit conversion. However, no such warning shall be issued for an implicit conversion applied to an operand of the predefined reference type equality operators `==` or `!=` ([§12.15.7](expressions.md#12157-reference-type-equality-operators)). These conversions can change the locking mechanism used by a `lock` statement ([§13.13](statements.md#1313-the-lock-statement)).
+
+> *Example*:
+>
+> <!-- Example: {template:"code-in-class-lib", name:"LockUpcastWarnings", expectedWarnings:["CS9216","CS9216","CS9216","CS9216","CS9216","CS9216","CS9216"]} -->
+> ```csharp
+> static void M(System.Threading.Lock value, System.Threading.Lock other)
+> {
+>     object a = value;                  // Warning
+>     dynamic b = value;                 // Warning
+>     object c = (object)value;          // Warning
+>     dynamic d = (dynamic)value;        // Warning
+>     _ = value == null;                // No warning
+>     _ = null != value;                // No warning
+>     _ = value == other;               // No warning
+>     _ = value != a;                   // No warning
+>     _ = (object)value == other;       // Warning for the explicit conversion
+>     _ = ReferenceEquals(value, other); // Warning for each argument
+> }
+> ```
+>
+> The equality exemption does not apply to an explicit conversion within an operand or to the arguments of `ReferenceEquals`.
+>
+> *end example*
+
 ### 10.2.9 Boxing conversions
 
 A boxing conversion permits a *value_type* to be implicitly converted to a *reference_type*. The following boxing conversions exist:
