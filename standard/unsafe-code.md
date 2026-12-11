@@ -18,14 +18,16 @@ An implementation that does not support unsafe code is required to diagnose any 
 
 ## 24.2 Unsafe contexts
 
-The unsafe features of C# are available only in unsafe contexts. An unsafe context is introduced by including an `unsafe` modifier in the declaration of a type, member, or local function, or by employing an *unsafe_statement*:
+The unsafe features of C# are available only in unsafe contexts. An unsafe context is introduced by including an `unsafe` modifier in the declaration of a type, member, or local function, by employing an *unsafe_statement*, or by including `unsafe` in a using alias or using static directive:
 
 - A declaration of a class, struct, interface, or delegate may include an `unsafe` modifier, in which case, the entire textual extent of that type declaration (including the body of the class, struct, or interface) is considered an unsafe context.
   > *Note*: If the *type_declaration* is partial, only that part is an unsafe context. *end note*
 - A declaration of a field, method, property, event, indexer, operator, instance constructor, finalizer, static constructor, or local function may include an `unsafe` modifier, in which case, the entire textual extent of that member declaration is considered an unsafe context.
 - An *unsafe_statement* enables the use of an unsafe context within a *block*. The entire textual extent of the associated *block* is considered an unsafe context. A local function declared within an unsafe context is itself unsafe.
+- A *using_alias_directive* ([§14.6.2](namespaces.md#1462-using-alias-directives)) or *global_using_alias_directive* ([§14.5.2](namespaces.md#1452-global-using-alias-directives)) may include `unsafe`, in which case, only the entire textual extent of its target *type* (not a target *namespace_name*) is considered an unsafe context.
+- A *using_static_directive* ([§14.6.4](namespaces.md#1464-using-static-directives)) or *global_using_static_directive* ([§14.5.4](namespaces.md#1454-global-using-static-directives)) may include `unsafe`, in which case, only the entire textual extent of its target *type_name* is considered an unsafe context.
 
-The associated grammar extensions are shown below and in subsequent subclauses.
+The associated grammar extensions are shown below, in subsequent subclauses, and in the using directive productions referenced above.
 
 ```ANTLR
 unsafe_modifier
@@ -135,7 +137,7 @@ A *pointer_type* may only be used in an *array_type* in an unsafe context ([§24
 
 Unlike references (values of reference types), pointers are not tracked by the garbage collector—the garbage collector has no knowledge of pointers and the data or static methods to which they point. For this reason the referent type of a pointer shall be an *unmanaged_type*. An implementation may permit a managed type as a referent type, in which case a warning is produced. Pointer types themselves are unmanaged types, so a pointer type may be used as the referent type for another pointer type.
 
-The intuitive rule for mixing pointers and references is that referents of references (objects) are permitted to contain pointers, but referents of pointers are not permitted to contain references.
+Except where an implementation permits managed referent types as described above, the intuitive rule for mixing pointers and references is that referents of references (objects) are permitted to contain pointers, but referents of pointers are not permitted to contain references.
 
 For a given implementation, all pointer types shall have the same size and representation. A null pointer value shall be represented by all-bits-zero.
 
@@ -189,7 +191,7 @@ dataptr_type
     ;
 ```
 
-A *dataptr_type* is written as an *unmanaged_type* ([§8.8](types.md#88-unmanaged-types)), *funcptr_type*, or *voidptr_type*, followed by one or more `*` tokens.
+A *dataptr_type* is written as an *unmanaged_type* ([§8.8](types.md#88-unmanaged-types)), *funcptr_type*, or *voidptr_type*, followed by one or more `*` tokens. An implementation that permits managed referent types may also permit a managed type before the `*` tokens, as described above.
 
 > *Example*: Some examples of data pointer types are given in the table below:
 >
@@ -749,7 +751,7 @@ The case of *unary_expression* designating a method group is described immediate
 
 In an unsafe context, a method `M` is compatible with a *funcptr_type* `F` if all of the following are true:
 
-- `M` and `F` have the same number of parameters, and each parameter in `M` has the same `ref`, `out`, or `in` modifiers as the corresponding parameter in `F`.
+- `M` and `F` have the same number of parameters, and corresponding parameter modifiers are compatible according to the method-parameter rules of [§21.4](delegates.md#214-delegate-compatibility), with `F` in place of `D`. This method compatibility does not relax the matching of parameter modifiers for implicit conversions between function pointer types ([§24.5](unsafe-code.md#245-pointer-conversions)).
 - For each value parameter, an identity conversion, implicit reference conversion, or implicit pointer conversion exists from the parameter type in `M` to the corresponding parameter type in `F`.
 - For each by-reference parameter, the parameter type in `M` is the same as the corresponding parameter type in `F`.
 - If the return type is by value, an identity, implicit reference, or implicit pointer conversion exists from the return type of `F` to the return type of `M`.
@@ -761,10 +763,12 @@ An implicit conversion exists from a *unary_expression* whose target is a method
 
 - A single method `M` is selected corresponding to a method invocation of the form `E(A)` with the following modifications:
   - The arguments list `A` is a list of expressions, each classified as a variable and with the type and modifier of the corresponding *funcptr_parameter_list* of `F`.
+  - Corresponding parameter modifiers are matched using the method-parameter compatibility rules above, rather than the argument-modifier rules for an ordinary invocation.
   - The candidate methods are only those methods that are applicable in their normal form, not those applicable in their expanded form.
   - The candidate methods are only those methods that are static.
 - If the algorithm of overload resolution produces an error, then a compile-time error occurs. Otherwise, the algorithm produces a single best method `M` having the same number of parameters as `F` and the conversion is considered to exist.
 - The selected method `M` shall be compatible (as defined above) with the function pointer type `F`. Otherwise, a compile-time error occurs.
+- For a successful conversion, a warning may be issued for each pair of corresponding parameters in `M` and `F` with differing compatible modifiers.
 - The result of the conversion is a function pointer of type `F`.
 
 ### 24.6.6 Pointer increment and decrement
@@ -787,20 +791,14 @@ In an unsafe context, the `+` operator ([§12.13.5](expressions.md#12135-additio
 ```csharp
 T* operator +(T* x, int y);
 T* operator +(T* x, uint y);
-T* operator +(T* x, nint y);
-T* operator +(T* x, nuint y);
 T* operator +(T* x, long y);
 T* operator +(T* x, ulong y);
 T* operator +(int x, T* y);
 T* operator +(uint x, T* y);
-T* operator +(nint x, T* y);
-T* operator +(nuint x, T* y);
 T* operator +(long x, T* y);
 T* operator +(ulong x, T* y);
 T* operator –(T* x, int y);
 T* operator –(T* x, uint y);
-T* operator -(T* x, nint y);
-T* operator -(T* x, nuint y);
 T* operator –(T* x, long y);
 T* operator –(T* x, ulong y);
 long operator –(T* x, T* y);
@@ -900,7 +898,7 @@ It is an error to use a captured local variable ([§12.22.6.2](expressions.md#12
 - The token “`&`” followed by a *variable_reference* ([§9.5](variables.md#95-variable-references)) to a moveable variable ([§24.4](unsafe-code.md#244-fixed-and-moveable-variables)) of a type `T`, provided the type `T*` is implicitly convertible to the pointer type given in the `fixed` statement. In this case, the initializer computes the address of the given variable, and the variable is guaranteed to remain at a fixed address for the duration of the fixed statement. If `T` is a managed type, a warning is produced.
 - An expression of an *array_type* with elements of a type `T`, provided the type `T*` is implicitly convertible to the pointer type given in the fixed statement. In this case, the initializer computes the address of the first element in the array, and the entire array is guaranteed to remain at a fixed address for the duration of the `fixed` statement. If the array expression is `null` or if the array has zero elements, the initializer computes an address equal to zero. If `T` is a managed type, a warning is produced.
 - An expression of type `string`, provided the type `char*` is implicitly convertible to the pointer type given in the `fixed` statement. In this case, the initializer computes the address of the first character in the string, and the entire string is guaranteed to remain at a fixed address for the duration of the `fixed` statement. The behavior of the `fixed` statement is implementation-defined if the string expression is `null`.
-- An expression of type other than *array_type* or `string`, provided there exists an accessible method or accessible extension method matching the signature `ref [readonly] T GetPinnableReference()`, where `T` is an *unmanaged_type*, and `T*` is implicitly convertible to the pointer type given in the `fixed` statement. In this case, the initializer computes the address of the returned variable, and that variable is guaranteed to remain at a fixed address for the duration of the `fixed` statement. A `GetPinnableReference()` method can be used by the `fixed` statement when overload resolution ([§12.6.4](expressions.md#1264-overload-resolution)) produces exactly one function member and that function member satisfies the preceding conditions. The `GetPinnableReference` method should return a reference to an address equal to zero, such as that returned from `System.Runtime.CompilerServices.Unsafe.NullRef<T>()` when there is no data to pin.
+- An expression of type other than *array_type* or `string`, provided there exists an accessible method or accessible extension method matching the signature `ref [readonly] T GetPinnableReference()`, where `T*` is a permitted pointer type ([§24.3](unsafe-code.md#243-pointer-types)) implicitly convertible to the pointer type given in the `fixed` statement. In this case, the initializer computes the address of the returned variable, and that variable is guaranteed to remain at a fixed address for the duration of the `fixed` statement. A `GetPinnableReference()` method can be used by the `fixed` statement when overload resolution ([§12.6.4](expressions.md#1264-overload-resolution)) produces exactly one function member and that function member satisfies the preceding conditions. The `GetPinnableReference` method should return a reference to an address equal to zero, such as that returned from `System.Runtime.CompilerServices.Unsafe.NullRef<T>()` when there is no data to pin. If `T` is a managed type, a warning is produced.
 - A *simple_name* or *member_access* that references a fixed-size buffer member of a moveable variable, provided the type of the fixed-size buffer member is implicitly convertible to the pointer type given in the `fixed` statement. In this case, the initializer computes a pointer to the first element of the fixed-size buffer ([§24.8.3](unsafe-code.md#2483-fixed-size-buffers-in-expressions)), and the fixed-size buffer is guaranteed to remain at a fixed address for the duration of the `fixed` statement.
 
 For each address computed by a *fixed_pointer_initializer* the `fixed` statement ensures that the variable referenced by the address is not subject to relocation or disposal by the garbage collector for the duration of the `fixed` statement.
