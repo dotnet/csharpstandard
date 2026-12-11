@@ -46,6 +46,8 @@ The `public`, `protected`, `internal`, and `private` modifiers control the acces
 
 The modifier `file` has the same meaning as that for a class declaration ([§15.2.2](classes.md#1522-class-modifiers)).
 
+The file-local type restrictions ([§15.2.2.1](classes.md#15221-general)) apply to the delegate's parameter types, return type, and type parameter constraints.
+
 The delegate’s type name is *identifier*.
 
 As with methods ([§15.6.1](classes.md#1561-general)), if `ref` is present, the delegate return-by-ref; otherwise, if *return_type* is `void`, the delegate return-no-value; otherwise, the delegate return-by-value.
@@ -96,7 +98,7 @@ Except for instantiation, any operation that can be applied to a class or class 
 
 A method or delegate type `M` is ***compatible*** with a delegate type `D` if all of the following are true:
 
-- `D` and `M` have the same number of parameters, and each parameter in `D` has the same by-reference parameter modifier as the corresponding parameter in `M`.
+- `D` and `M` have the same number of parameters. Corresponding parameter modifiers shall be the same, except that when `M` is a method, a `ref readonly` parameter in `M` may correspond to an `in` or `ref` parameter in `D`, and an `in` parameter in `M` may correspond to a `ref readonly` or `ref` parameter in `D`.
 - For each value parameter, an identity conversion ([§10.2.2](conversions.md#1022-identity-conversion)) or implicit reference conversion ([§10.2.8](conversions.md#1028-implicit-reference-conversions)) exists from the parameter type in `D` to the corresponding parameter type in `M`.
 - For each by-reference parameter, the parameter type in `D` is the same as the parameter type in `M`.
 - One of the following is true:
@@ -181,11 +183,11 @@ This definition of compatibility allows covariance in return type and contravari
 
 ## 21.5 Delegate instantiation
 
-An instance of a delegate is created by a *delegate_creation_expression* ([§12.8.17.5](expressions.md#128175-delegate-creation-expressions)), a conversion to a delegate type, delegate combination or delegate removal. The newly created delegate instance then refers to one or more of:
+An instance of a delegate is created by a *delegate_creation_expression* ([§12.8.18.5](expressions.md#128185-delegate-creation-expressions)), a conversion to a delegate type, delegate combination or delegate removal. The newly created delegate instance then refers to one or more of:
 
 - The static method referenced in the *delegate_creation_expression*, or
 - The target object (which cannot be `null`) and instance method referenced in the *delegate_creation_expression*, or
-- Another delegate ([§12.8.17.5](expressions.md#128175-delegate-creation-expressions)).
+- Another delegate ([§12.8.18.5](expressions.md#128185-delegate-creation-expressions)).
 
 > *Example*:
 >
@@ -215,7 +217,7 @@ An instance of a delegate is created by a *delegate_creation_expression* ([§12.
 
 The set of methods encapsulated by a delegate instance is called an *invocation list*. When a delegate instance is created from a single method, it encapsulates that method, and its invocation list contains only one entry. However, when two non-`null` delegate instances are combined, their invocation lists are concatenated—in the order left operand then right operand—to form a new invocation list, which contains two or more entries.
 
-When a new delegate is created from a single delegate the resultant invocation list has just one entry, which is the source delegate ([§12.8.17.5](expressions.md#128175-delegate-creation-expressions)).
+When a new delegate is created from a single delegate the resultant invocation list has just one entry, which is the source delegate ([§12.8.18.5](expressions.md#128185-delegate-creation-expressions)).
 
 Delegates are combined using the binary `+` ([§12.13.5](expressions.md#12135-addition-operator)) and `+=` operators ([§12.24.5](expressions.md#12245-compound-assignment)). A delegate can be removed from a combination of delegates, using the binary `-` ([§12.13.6](expressions.md#12136-subtraction-operator)) and `-=` operators ([§12.24.5](expressions.md#12245-compound-assignment)). Delegates can be compared for equality ([§12.15.9](expressions.md#12159-delegate-equality-operators)).
 

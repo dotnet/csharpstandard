@@ -1066,7 +1066,7 @@ IDs:
 "M:Acme.Widget.op_AdditionAssignment(System.Int32)"
 ```
 
-The complete set of increment operator function names used is as follows: `op_AdditionAssignment`, `op_BitwiseAndAssignment`, `op_BitwiseOrAssignment`, `op_CheckedAdditionAssignment`, `op_CheckedDivisionAssignment`, `op_CheckedMultiplicationAssignment`, `op_CheckedSubtractionAssignment`, `op_DivisionAssignment`, `op_ExclusiveOrAssignment`, `op_LeftShiftAssignment`, `op_ModulusAssignment`, `op_MultiplicationAssignment`, `op_RightShiftAssignment`, `op_SubtractionAssignment`, and `op_UnsignedRightShiftAssignment`.
+The complete set of compound assignment operator function names used is as follows: `op_AdditionAssignment`, `op_BitwiseAndAssignment`, `op_BitwiseOrAssignment`, `op_CheckedAdditionAssignment`, `op_CheckedDivisionAssignment`, `op_CheckedMultiplicationAssignment`, `op_CheckedSubtractionAssignment`, `op_DivisionAssignment`, `op_ExclusiveOrAssignment`, `op_LeftShiftAssignment`, `op_ModulusAssignment`, `op_MultiplicationAssignment`, `op_RightShiftAssignment`, `op_SubtractionAssignment`, and `op_UnsignedRightShiftAssignment`.
 
 ## D.5 An example
 

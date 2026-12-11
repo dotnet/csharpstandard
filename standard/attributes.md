@@ -16,7 +16,9 @@ Attributes are defined through the declaration of attribute classes ([§23.2](at
 
 A class that derives from the abstract class `System.Attribute`, whether directly or indirectly, is an ***attribute class***. The declaration of an attribute class defines a new kind of attribute that can be placed on program entities. By convention, attribute classes are named with a suffix of `Attribute`. Uses of an attribute may either include or omit this suffix.
 
-An attribute class may be generic. When an *attribute_name* references a generic attribute class, each type argument is subject to the same restrictions that apply to a type argument of the `typeof` operator ([§12.8.18](expressions.md#12818-the-typeof-operator)); for example, `dynamic`, a tuple type with element names, a nullable reference type, `nint`, and `nuint` are not permitted as type arguments. (In addition, a type parameter of the surrounding declaration shall not be used as a type argument; see [§8.5](types.md#85-type-parameters).)
+An attribute class may be generic. When an *attribute_name* references a generic attribute class, the constructed attribute type shall be a closed type ([§8.4.3](types.md#843-open-and-closed-types)). The normal constraints on generic type arguments also apply.
+
+Each type argument shall not require use-site metadata decoration, including that used to preserve `dynamic`, nullable reference type annotations, or tuple element names. This restriction applies recursively to array element types, tuple element types, type arguments of constructed types, and containing types. `nint` and `nuint` are not permitted as type arguments.
 
 > *Example*:
 >
@@ -63,7 +65,7 @@ The attribute `AttributeUsageAttribute` ([§23.5.2](attributes.md#2352-the-attri
 
 `AttributeUsageAttribute` has a named parameter ([§23.2.3](attributes.md#2323-positional-and-named-parameters)), called `AllowMultiple`, which indicates whether the attribute can be specified more than once for a given entity. If `AllowMultiple` for an attribute class is true, then that attribute class is a ***multi-use attribute class***, and can be specified more than once on an entity. If `AllowMultiple` for an attribute class is false or it is unspecified, then that attribute class is a ***single-use attribute class***, and can be specified at most once on an entity.
 
-> *Note*: For a generic attribute class, multiplicity is determined by the unbound generic attribute class definition, not by individual closed constructions. Therefore, when `AllowMultiple` is false or unspecified, two attribute applications that differ only in their type arguments shall not both appear on the same entity. *end note*
+For a generic attribute class, these rules apply to all constructed types arising from the same generic class declaration. When `AllowMultiple` is false or unspecified, at most one attribute constructed from that declaration may be specified on an entity. When it is true, more than one such attribute may be specified, including attributes with different type arguments.
 
 <!-- markdownlint-disable MD028 -->
 
@@ -162,7 +164,7 @@ The types of positional and named parameters for an attribute class are limited 
 
 ## 23.3 Attribute specification
 
-Application of a previously defined attribute to a program entity is called ***attribute specification***. An attribute is a piece of additional declarative information that is specified for a program entity. Attributes can be specified at global scope (to specify attributes on the containing assembly or module) and for *type_declaration*s ([§14.8](namespaces.md#148-type-declarations)), *class_member_declaration*s ([§15.3](classes.md#153-class-members)), *interface_member_declaration*s ([§19.4](interfaces.md#194-interface-members)), *struct_member_declaration*s ([§16.3](structs.md#163-struct-members)), *enum_member_declaration*s ([§20.2](enums.md#202-enum-declarations)), *accessor_declaration*s ([§15.7.3](classes.md#1573-accessors)), *event_accessor_declaration*s ([§15.8](classes.md#158-events)), *local_function_declaration*s ([§13.6.4](statements.md#1364-local-function-declarations)), elements of *parameter_list*s ([§15.6.2](classes.md#1562-method-parameters)), elements of *type_parameter_list*s ([§15.2.3](classes.md#1523-type-parameters)), *lambda_expression*s ([§12.22.1](expressions.md#12221-general)), and elements of *explicit_anonymous_function_parameter*s and *implicit_anonymous_function_parameter*s ([§12.22.1](expressions.md#12221-general)).
+Application of a previously defined attribute to a program entity is called ***attribute specification***. An attribute is a piece of additional declarative information that is specified for a program entity. Attributes can be specified at global scope (to specify attributes on the containing assembly or module) and for *type_declaration*s ([§14.8](namespaces.md#148-type-declarations)), *class_member_declaration*s ([§15.3](classes.md#153-class-members)), *interface_member_declaration*s ([§19.4](interfaces.md#194-interface-members)), *struct_member_declaration*s ([§16.3](structs.md#163-struct-members)), *enum_member_declaration*s ([§20.2](enums.md#202-enum-declarations)), *accessor_declaration*s ([§15.7.3](classes.md#1573-accessors)), *event_accessor_declaration*s ([§15.8](classes.md#158-events)), *local_function_declaration*s ([§13.6.4](statements.md#1364-local-function-declarations)), elements of *parameter_list*s ([§15.6.2](classes.md#1562-method-parameters)), elements of *type_parameter_list*s ([§15.2.3](classes.md#1523-type-parameters)), *lambda_expression*s ([§12.22.1](expressions.md#12221-general)), and their explicitly or implicitly typed parameters (*fixed_parameter*s, *parameter_array*s, and *implicit_anonymous_function_parameter*s) ([§12.22.1](expressions.md#12221-general)).
 
 Attributes are specified in ***attribute section***s. An attribute section consists of a pair of square brackets, which surround a comma-separated list of one or more attributes. The order in which attributes are specified in such a list, and the order in which sections attached to the same program entity are arranged, is not significant. For instance, the attribute specifications `[A][B]`, `[B][A]`, `[A, B]`, and `[B, A]` are equivalent.
 
@@ -257,7 +259,7 @@ No other values for *global_attribute_target* are allowed.
 The standardized *attribute_target* names are `event`, `field`, `method`, `param`, `property`, `return`, `type`, and `typevar`. These target names shall only be used in the following contexts:
 
 - `event` — an event.
-- `field` — a field. A field-like event (i.e., one without accessors) ([§15.8.2](classes.md#1582-field-like-events)) and an automatically implemented property ([§15.7.4](classes.md#1574-automatically-implemented-properties)) can also have an attribute with this target.
+- `field` — a field. A field-like event (i.e., one without accessors) ([§15.8.2](classes.md#1582-field-like-events)) and a field-backed property ([§15.7.5](classes.md#1575-field-backed-property)) can also have an attribute with this target.
 - `method` — a constructor; finalizer; method; local function; operator; property get, set, and init accessors; indexer get, set, and init accessors; event add and remove accessors; and lambda expressions. A field-like event (i.e., one without accessors) can also have an attribute with this target.
 - `param` — property set and init accessors, indexer set and init accessors, event add and remove accessors, and a parameter in a constructor, method, local function, and operator.
 - `property` — a property and an indexer.
@@ -285,7 +287,7 @@ Certain contexts permit the specification of an attribute on more than one targe
 - For an attribute specified on a set or init accessor for a property or indexer declaration the default target is the associated method. Otherwise when the *attribute_target* is equal to:
   - `method` — the target is the associated method
   - `param` — the target is the lone implicit parameter
-- For an attribute on an automatically implemented property declaration the default target is the property. Otherwise when the *attribute_target* is equal to:
+- For an attribute on a field-backed property declaration ([§15.7.5](classes.md#1575-field-backed-property)) the default target is the property. Otherwise when the *attribute_target* is equal to:
   - `field` — the target is the compiler-generated backing field for the property
 - For an attribute specified on an event declaration that omits *event_accessor_declarations* the default target is the event declaration. Otherwise when the *attribute_target* is equal to:
   - `event` — the target is the event declaration
@@ -399,7 +401,7 @@ An expression `E` is an *attribute_argument_expression* if all of the following 
 - The type of `E` is an attribute parameter type ([§23.2.4](attributes.md#2324-attribute-parameter-types)).
 - At compile-time, the value of `E` can be resolved to one of the following:
   - A constant value.
-  - A `System.Type` object obtained using a *typeof_expression* ([§12.8.18](expressions.md#12818-the-typeof-operator)) specifying a non-generic type, a closed constructed type ([§8.4.3](types.md#843-open-and-closed-types)), or an unbound generic type ([§8.4.4](types.md#844-bound-and-unbound-types)), but not an open type ([§8.4.3](types.md#843-open-and-closed-types)).
+  - A `System.Type` object obtained using a *typeof_expression* ([§12.8.19](expressions.md#12819-the-typeof-operator)) specifying a non-generic type, a closed constructed type ([§8.4.3](types.md#843-open-and-closed-types)), or an unbound generic type ([§8.4.4](types.md#844-bound-and-unbound-types)), but not an open type ([§8.4.3](types.md#843-open-and-closed-types)).
   - A single-dimensional array of *attribute_argument_expression*s.
 
 > *Example*:
@@ -510,10 +512,11 @@ A number of attributes affect the language in some way. These attributes include
 - `System.Runtime.CompilerServices.EnumeratorCancellationAttribute` ([§23.5.10](attributes.md#23510-the-enumeratorcancellation-attribute)), which is used to specify parameter for the cancellation token in an asynchronous iterator.
 - `System.Runtime.CompilerServices.ModuleInitializerAttribute` ([§23.5.11](attributes.md#23511-the-moduleinitializer-attribute)), which is used to mark a method as a module initializer.
 - `System.Runtime.CompilerServices.InterpolatedStringHandlerAttribute` and `System.Runtime.CompilerServices.InterpolatedStringHandlerArgumentAttribute`, which are used to declare a custom interpolated string expression handler ([§23.5.11.1](attributes.md#235111-custom-interpolated-string-expression-handlers)) and to call one of its constructors, respectively.
-- System.Diagnostics.CodeAnalysis.UnscopedRefAttribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)), which allows an otherwise implicitly scoped ref to be treated as not being scoped.
+- System.Diagnostics.CodeAnalysis.UnscopedRefAttribute ([§23.5.8](attributes.md#2358-the-unscopedref-attribute)), which can widen the scope of an implicitly scoped reference or value parameter.
 - `System.Diagnostics.CodeAnalysis.SetsRequiredMembersAttribute` ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)) and `System.Runtime.CompilerServices.RequiredMemberAttribute` ([§23.5.12.2](attributes.md#235122-the-requiredmember-attribute)), which are used in required-member contexts ([§15.7.1](classes.md#1571-general)).
 - `System.Runtime.CompilerServices.CollectionBuilderAttribute` ([§23.5.13](attributes.md#23513-the-collectionbuilder-attribute)), which designates a collection type as having a collection-creation method.
 - `System.Runtime.CompilerServices.InlineArrayAttribute` ([§23.5.14](attributes.md#23514-the-inlinearray-attribute)), which marks a struct type as an inline array type ([§16.6](structs.md#166-inline-arrays)).
+- `System.Runtime.CompilerServices.RequiresLocationAttribute`, which identifies `ref readonly` parameters ([§15.6.2.3.3](classes.md#156233-reference-parameters)) in metadata.
 - `System.Runtime.CompilerServices.OverloadResolutionPriorityAttribute` ([§23.5.15](attributes.md#23515-the-overloadresolutionpriority-attribute)), which specifies the priority of a member during overload resolution.
 
 The Nullable static analysis attributes ([§23.5.7](attributes.md#2357-code-analysis-attributes)) can improve the correctness of warnings generated for nullabilities and null states ([§8.9.5](types.md#895-nullabilities-and-null-states)).
@@ -743,6 +746,8 @@ It is important to note that the inclusion or exclusion of an attribute specific
 The attribute `ObsoleteAttribute` is used to mark types and members of types that should no longer be used.
 
 If a program uses a type or member that is decorated with `ObsoleteAttribute`, a compiler shall issue a warning or an error. Specifically, a compiler shall issue a warning if no error parameter is provided, or if the error parameter is provided and has the value `false`. A compiler shall issue an error if the error parameter is specified and has the value `true`.
+
+A compiler may issue a warning when a required member ([§15.7.1](classes.md#1571-general)) is decorated with `ObsoleteAttribute`, unless its containing type is also decorated with `ObsoleteAttribute` or every instance constructor of that type is decorated with either `ObsoleteAttribute` or `SetsRequiredMembersAttribute` ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)).
 
 > *Example*: In the following code
 >
@@ -975,7 +980,7 @@ The captured string is then passed as the argument corresponding to the target p
 >
 > *end example*
 >
-> *Example*: An optional target parameter can capture an extension method's receiver by naming the first parameter. Both invocation forms below capture `value`:
+> *Example*: An optional target parameter can capture an extension method’s receiver by naming the first parameter. Both invocation forms below capture `value`:
 >
 > <!-- Example: {template:"standalone-console-without-using", name:"CallerArgumentAttr3", inferOutput:true} -->
 > ```csharp
@@ -1328,37 +1333,61 @@ Specifies that a nullable argument will not be `null` when the method returns th
 
 ### 23.5.8 The UnscopedRef attribute
 
-There are several cases in which a ref is treated as being implicitly scoped ([§9.7.3](variables.md#973-the-scoped-modifier)); that is, the ref is not allowed to escape a method. For example:
+On a value parameter declared with `params` whose type is a ref struct, `UnscopedRefAttribute` removes the implicit scoping and gives the parameter the safe-context of an ordinary unscoped value parameter. This does not change its ref-safe-context. The parameter shall not also have an explicit `scoped` modifier.
 
-- `this` for struct instance methods.
-- ref parameters that refer to ref struct types.
-- out parameters.
-
-This attribute is used in those situations where the ref should be allowed to escape.
-
-This attribute may can be applied to any `ref` and it changes the ref-safe-context to be one level wider than its default. For example:
+`System.Diagnostics.CodeAnalysis.UnscopedRefAttribute` widens the ref-safe-context of a parameter, including the implicit `this` parameter, according to the following table:
 
 | UnscopedRef applied to | Original ref-safe-context | New ref-safe-context |
 | --- | --- | --- |
-| instance member | function-member | return-only |
+| struct instance method, property, or indexer (applies to `this`) | function-member | return-only |
 | `in` / `ref` parameter | return-only | caller-context |
 | `out` parameter | function-member | return-only |
 
-When applying this attribute to an instance method of a struct it modifies the implicit `this` parameter; that is, `this` acts as an unannotated `ref` of the same type.
+The permitted targets are:
 
-An instance method or property annotated with `UnscopedRefAttribute` has the ref-safe-context of `this` set to the *caller-context*.
+- A struct instance method, property, or indexer (including an accessor), other than an `init` accessor or constructor, subject to the interface implementation requirements below.
+- A virtual instance method, property, or indexer of an interface, including an accessor other than an `init` accessor.
+- A `ref`, `in`, or `out` parameter that is not explicitly declared `scoped`, including an ordinary `ref` or `in` parameter.
 
-A member annotated with `UnscopedRefAttribute` may not implement an interface.
+- A value parameter declared with `params` whose type is a ref struct, provided it is not explicitly declared `scoped`.
 
-It is an error to use `UnscopedRefAttribute` on
+An application to any other target is a compile-time error.
 
-- A member that is not declared on a `struct`.
-- A `static` member, `init` member, or constructor on a `struct`.
-- A parameter marked `scoped`.
-- A parameter passed by value.
-- A parameter passed by reference that is not implicitly scoped.
+`UnscopedRefAttribute` may also be applied to a virtual instance method, property, or indexer of an interface, including an accessor other than an `init` accessor. For a call to such a member on a type parameter not known to be a reference type, the receiver is treated as an unscoped `ref` argument for ref safety analysis ([§9.7.2.6](variables.md#9726-function-invocation), [§16.8.15.6](structs.md#168156-method-and-property-invocation)).
+
+An implementing struct member annotated with `UnscopedRefAttribute` shall not implement an interface member that lacks that attribute. If the interface member has the attribute, the implementing member is not required to have it. For a property or indexer, these requirements apply to the corresponding accessors; an attribute on the property or indexer applies to its accessors. A class member may implement an attributed interface member without itself having the attribute.
 
 See [§9.7.3](variables.md#973-the-scoped-modifier) for more information.
+
+> *Example*: An implementation may offer a narrower escape contract, but not a wider one:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"InterfaceUnscopedRef", expectedErrors:["CS9102","CS9101","CS9101"]} -->
+> ```csharp
+> using System.Diagnostics.CodeAnalysis;
+>
+> interface I
+> {
+>     [UnscopedRef] ref int M();
+>     ref int N();
+> }
+>
+> struct S : I
+> {
+>     public ref int M() => throw null;  // OK: attribute not required
+>     [UnscopedRef]
+>     public ref int N() => throw null;  // Error: wider contract
+> }
+>
+> interface Invalid
+> {
+>     [UnscopedRef]
+>     static ref int M() => throw null;  // Error: static
+>     [UnscopedRef]
+>     sealed ref int N() => throw null;  // Error: non-virtual
+> }
+> ```
+>
+> *end example*
 
 ### 23.5.9 The ScopedRef attribute
 
@@ -1541,7 +1570,7 @@ The constructor argument list consists of:
 - Any additional arguments specified by `InterpolatedStringHandlerArgumentAttribute`, in the specified order ([§23.5.11.1.3](attributes.md#2351113-passing-information-tofrom-a-custom-handler)).
 - A final `out` argument of type `bool`.
 
-Constructor binding is performed on `T` using this argument list and the ordinary rules for object creation ([§12.8.17.2](expressions.md#128172-object-creation-expressions)), including overload resolution, accessibility, and final validation. If this binding fails, including because it is ambiguous, binding is retried without the final `out bool` argument. It is a compile-time error if neither attempt selects a valid constructor.
+Constructor binding is performed on `T` using this argument list and the ordinary rules for object creation ([§12.8.18.2](expressions.md#128182-object-creation-expressions)), including overload resolution, accessibility, and final validation. If this binding fails, including because it is ambiguous, binding is retried without the final `out bool` argument. It is a compile-time error if neither attempt selects a valid constructor.
 
 > *Example*: Ambiguity between constructors accepting the `out bool` argument does not prevent selection of a constructor without that argument:
 >
@@ -1566,7 +1595,7 @@ Constructor binding is performed on `T` using this argument list and the ordinar
 Append methods are resolved only for components present in the *interpolated_string_handler_expression*:
 
 - For each nonempty literal segment, an invocation of `AppendLiteral` is resolved with one value argument of type `string`.
-- For each interpolation, an invocation of `AppendFormatted` is resolved. Its first argument is the interpolation's *expression*, passed by value. If an *interpolation_minimum_width* is present, its constant value is supplied as a named argument `alignment`. If a format specifier is present, its text is supplied as a named argument `format`.
+- For each interpolation, an invocation of `AppendFormatted` is resolved. Its first argument is the interpolation’s *expression*, passed by value. If an *interpolation_minimum_width* is present, its constant value is supplied as a named argument `alignment`. If a format specifier is present, its text is supplied as a named argument `format`.
 
 Member lookup and overload resolution use the ordinary rules for invocation through an instance of `T` ([§12.8.10.2](expressions.md#128102-method-invocations)). Each selected append method shall be an accessible instance method; extension methods are not considered. Optional parameters, generic inference, and argument conversions apply as usual. Every selected append method shall return either `void` or `bool` by value, and all selected append methods shall return the same type. A missing, ambiguous, or otherwise invalid required method is a compile-time error.
 
@@ -1625,7 +1654,7 @@ Handler conversion does not implicitly invoke `ToString` or require a handler to
 
 ##### 23.5.11.1.2 Inhibiting a custom handler
 
-If constructor resolution selects a constructor with an `out bool` argument, that argument's value is tested after construction. If it is `true`, component processing begins. If it is `false`, the handler is *inhibited*: no interpolation expression is evaluated and no append method is called. This test is separate from the short-circuiting performed after each bool-returning append call.
+If constructor resolution selects a constructor with an `out bool` argument, that argument’s value is tested after construction. If it is `true`, component processing begins. If it is `false`, the handler is *inhibited*: no interpolation expression is evaluated and no append method is called. This test is separate from the short-circuiting performed after each bool-returning append call.
 
 ``` csharp
 public LogInterpolatedStringHandler(int literalLength, int formattedCount,
@@ -1675,9 +1704,9 @@ public ref struct LogInterpolatedStringHandler
 
 `InterpolatedStringHandlerArgumentAttribute` is applied to the handler parameter. Its arguments specify an ordered list of parameter names to forward to the handler constructor. An empty list forwards nothing. An empty string designates the receiver of the containing invocation.
 
-Each nonempty name shall identify another parameter of the containing member. An unknown name, the handler parameter's own name, or a request for an unavailable receiver, including that of a static method, is a compile-time error. A declaration may produce a warning if a named parameter is declared after the handler parameter; this does not make the declaration invalid.
+Each nonempty name shall identify another parameter of the containing member. An unknown name, the handler parameter’s own name, or a request for an unavailable receiver, including that of a static method, is a compile-time error. A declaration may produce a warning if a named parameter is declared after the handler parameter; this does not make the declaration invalid.
 
-At a use of the handler conversion, each forwarded argument shall occur lexically before the *interpolated_string_handler_expression* in the invocation's argument list. A forwarded argument cannot be omitted and supplied by a parameter's default value. These requirements depend on call-site order, not declaration order; named arguments can therefore make a warned declaration usable. A request to forward an indexer receiver when the indexer is an *initializer_target* in a *member_initializer* is a compile-time error.
+At a use of the handler conversion, each forwarded argument shall occur lexically before the *interpolated_string_handler_expression* in the invocation’s argument list. A forwarded argument cannot be omitted and supplied by a parameter’s default value. These requirements depend on call-site order, not declaration order; named arguments can therefore make a warned declaration usable. A request to forward an indexer receiver when the indexer is an *initializer_target* in a *member_initializer* is a compile-time error.
 
 Constructor overload resolution uses the parameter types of the containing member after substitution of its type arguments, not the original argument expressions. Forwarded arguments retain their parameter-passing modes. At run time, the already evaluated receiver and the already converted argument values or evaluated storage locations are reused by the handler construction and the containing invocation, preserving reference semantics. Additional conversions needed by the constructor are applied to these retained values; the original expressions are not evaluated or bound again.
 
@@ -1754,11 +1783,13 @@ The builder type shall be a non-generic class or struct.
 
 ### 23.5.14 The InlineArray attribute
 
-This attribute is used to identify a non-record struct as an inline array type. For further information and examples of its use, see [§16.6](structs.md#166-inline-arrays).
+This attribute is used to identify a struct type as an inline array type. The declaration conditions, including the restriction on `record struct` declarations, are specified in [§16.6](structs.md#166-inline-arrays).
 
 ### 23.5.15 The OverloadResolutionPriority attribute
 
-The attribute `OverloadResolutionPriority` is used to specify the priority of a member during overload resolution, as an `int` argument to the constructor. The absence of this attribute is equivalent to its presence with an argument of `0`. The higher the number, the higher the priority. All overloads with a lower priority than the highest overload priority are removed from the set of applicable matches.
+The attribute `OverloadResolutionPriority` is used to specify the priority of a member during overload resolution, as an `int` argument to the constructor. The absence of this attribute is equivalent to its presence with an argument of `0`. The higher the number, the higher the priority. The use of this priority during overload resolution is specified in [§12.6.4.1](expressions.md#12641-general).
+
+It is a compile-time error to apply this attribute to a non-indexer property; a property, indexer, or event accessor; a conversion operator; a lambda expression; a local function; a finalizer; or a static constructor. It is also a compile-time error to apply this attribute in any other location where it would be ignored, such as an override or an explicit interface member implementation. If the attribute occurs at any such location in imported metadata, it is ignored by C#.
 
 A library author might use this attribute to ensure that a new, better overload is preferred over an existing one, to reduce memory allocation, for example. This attribute informs the compiler which overload should be preferred.
 

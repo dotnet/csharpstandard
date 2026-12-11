@@ -30,7 +30,7 @@ For expressions which occur as subexpressions of larger expressions, with the no
 
 - A namespace. An expression with this classification can only appear as the left-hand side of a *member_access* ([§12.8.7](expressions.md#1287-member-access)). In any other context, an expression classified as a namespace causes a compile-time error.
 - A type. An expression with this classification can only appear as the left-hand side of a *member_access* ([§12.8.7](expressions.md#1287-member-access)). In any other context, an expression classified as a type causes a compile-time error.
-- A method group, which is a set of overloaded methods resulting from a member lookup ([§12.5](expressions.md#125-member-lookup)). A method group may have an associated instance expression and an associated type argument list. When an instance method is invoked, the result of evaluating the instance expression becomes the instance represented by `this` ([§12.8.14](expressions.md#12814-this-access)). A method group is permitted in an *invocation_expression* ([§12.8.10](expressions.md#12810-invocation-expressions)) or a *delegate_creation_expression* ([§12.8.17.5](expressions.md#128175-delegate-creation-expressions)), and can be implicitly converted to a compatible delegate type ([§10.8](conversions.md#108-method-group-conversions)). In any other context, an expression classified as a method group causes a compile-time error.
+- A method group, which is a set of overloaded methods resulting from a member lookup ([§12.5](expressions.md#125-member-lookup)). A method group may have an associated instance expression and an associated type argument list. When an instance method is invoked, the result of evaluating the instance expression becomes the instance represented by `this` ([§12.8.14](expressions.md#12814-this-access)). A method group is permitted in an *invocation_expression* ([§12.8.10](expressions.md#12810-invocation-expressions)) or a *delegate_creation_expression* ([§12.8.18.5](expressions.md#128185-delegate-creation-expressions)), and can be implicitly converted to a compatible delegate type ([§10.8](conversions.md#108-method-group-conversions)). In any other context, an expression classified as a method group causes a compile-time error.
 - An event access. Every event access has an associated type, namely the type of the event. Furthermore, an event access may have an associated instance expression. An event access may appear as the left operand of the `+=` and `-=` operators ([§12.24.6](expressions.md#12246-event-assignment)). In any other context, an expression classified as an event access causes a compile-time error. When an accessor of an instance event access is invoked, the result of evaluating the instance expression becomes the instance represented by `this` ([§12.8.14](expressions.md#12814-this-access)).
 - A throw expression, which may be used in several contexts to throw an exception in an expression. A throw expression may be converted by an implicit conversion to any type.
 
@@ -189,7 +189,7 @@ Precedence and associativity can be controlled using parentheses.
 
 ### 12.4.3 Operator overloading
 
-All unary and binary operators have predefined implementations. In addition, user-defined implementations can be introduced by including operator declarations ([§15.10](classes.md#1510-operators)) in classes and structs. User-defined operator implementations always take precedence over predefined operator implementations: Only when no applicable user-defined operator implementations exist will the predefined operator implementations be considered, as described in [§12.4.4](expressions.md#1244-unary-operator-overload-resolution) and [§12.4.5](expressions.md#1245-binary-operator-overload-resolution).
+All unary and binary operators have predefined implementations. In addition, user-defined implementations can be introduced by including operator declarations ([§15.10](classes.md#1510-operators)) in classes and structs. Non-extension user-defined operator implementations take precedence over predefined operator implementations. When neither provides an applicable operator, extension operators ([§15.14.6](classes.md#15146-extension-operators)) are considered, as described in [§12.4.4](expressions.md#1244-unary-operator-overload-resolution) and [§12.4.6](expressions.md#1246-binary-operator-overload-resolution).
 
 The ***overloadable unary operator***s are:
 
@@ -229,9 +229,9 @@ In expressions, operators are referenced using operator notation, and in declara
   |`x «op»`               | `operator «op»(x)`       |
   |`x «op» y`             | `operator «op»(x, y)`    |
 
-User-defined operator declarations always require at least one of the parameters to be of the class or struct type that contains the operator declaration.
+For user-defined operator declarations outside extension blocks, at least one of the parameters shall be of the class or struct type that contains the operator declaration. For extension operators, the requirements in [§15.14.6](classes.md#15146-extension-operators) apply instead.
 
-> *Note*: Thus, it is not possible for a user-defined operator to have the same signature as a predefined operator. *end note*
+> *Note*: Thus, an operator declared outside an extension block cannot have the same signature as a predefined operator. *end note*
 
 User-defined operator declarations cannot modify the syntax, precedence, or associativity of an operator.
 
@@ -247,12 +247,13 @@ The descriptions of individual operators in [§12.9](expressions.md#129-unary-op
 
 #### 12.4.4.1 General
 
-\[Instance increment operator overload resolution is discussed in [§12.4.4.2](expressions.md#12442-instance-increment-operator-overload-resolution).\]
+Instance increment operator overload resolution is specified in [§12.4.4.2](expressions.md#12442-instance-increment-operator-overload-resolution).
 
 An operation of the form `«op» x` or `x «op»`, where «op» is an overloadable unary operator, and `x` is an expression of type `X`, is processed as follows:
 
-- The set of candidate user-defined operators provided by `X` for the operation `operator «op»(x)` is determined using the rules of [§12.4.6](expressions.md#1246-candidate-user-defined-operators).
+- The set of class or struct candidate user-defined operators provided by `X` for the operation `operator «op»(x)` is determined using [§12.4.7](expressions.md#1247-candidate-user-defined-operators). If that set is empty, the interface candidates provided by `X` are used instead.
 - If the set of candidate user-defined operators is not empty, then this becomes the set of candidate operators for the operation. Otherwise, the predefined unary `operator «op»` implementations, including their lifted forms, become the set of candidate operators for the operation. The predefined implementations of a given operator are specified in the description of the operator. The predefined operators provided by an enum or delegate type are only included in this set when the binding-time type—or the underlying type if it is a nullable type—of either operand is the enum or delegate type.
+- If none of these candidates is applicable, extension operator lookup ([§15.14.6](classes.md#15146-extension-operators)) is performed, and its result is the result of unary operator overload resolution.
 - The overload resolution rules of [§12.6.4](expressions.md#1264-overload-resolution) are applied to the set of candidate operators to select the best operator with respect to the argument list `(x)`, and this operator becomes the result of the overload resolution process. If overload resolution fails to select a single best operator, a binding-time error occurs.
 
 #### 12.4.4.2 Instance increment operator overload resolution
@@ -260,7 +261,7 @@ An operation of the form `«op» x` or `x «op»`, where «op» is an overloada
 An operation of the form `«op» x` or `x «op»`, where «op» is an overloadable instance increment operator, and `x` is an expression of type `X`, is processed as follows:
 
 - The set of candidate user-defined operators provided by `X` for the operation `operator «op»(x)` is determined using the rules of candidate instance increment operators ([§12.4.4.3](expressions.md#12443-candidate-instance-increment-operators)).
-- If the set of candidate user-defined operators is not empty, then this becomes the set of candidate operators for the operation. Otherwise, the overload resolution yields no result.
+- If the set of candidate user-defined operators is not empty, then this becomes the set of candidate operators for the operation. Otherwise, overload resolution yields no result and the process stops.
 - The overload resolution rules ([§12.6.4](expressions.md#1264-overload-resolution)) are applied to the set of candidate operators to select the best operator, and this operator becomes the result of the overload resolution process. If overload resolution fails to select a single best operator, a binding-time error occurs.
 
 #### 12.4.4.3 Candidate instance increment operators
@@ -270,35 +271,57 @@ Given a type `T` and an operation `«op»`, where `«op»` is an overloadable in
 - In an `unchecked` evaluation context, it is a group of operators that would be produced by the member lookup process ([§12.5.1](expressions.md#1251-general)) when only instance `operator «op»()` operators were considered matching the target name `N`.
 - In a `checked` evaluation context, it is a group of operators that would be produced by the member lookup process when only instance `operator «op»()` and instance `operator checked «op»()` operators were considered matching the target name `N`. The `operator «op»()` operators that have pair-wise matching `operator checked «op»()` declarations are excluded from the group.
 
-### 12.4.5 Binary operator overload resolution
+### 12.4.5 Evaluation of instance increment and compound assignment operators
+
+The target of a selected instance increment or compound assignment operator shall be a writable variable. The operation is evaluated as follows:
+
+- The target expression `x` is evaluated once to produce a variable `v`. That same variable is used for any subsequent assignment.
+- If the type of `x` is a reference type, including a type parameter whose type argument is a reference type, the value of `v` is saved as `x₀`. The operator is invoked on `x₀`, with the right operand as its argument for a compound assignment. If the result is used, `x₀` becomes the result.
+- Otherwise, if the result is used, the value of `v` is copied to a temporary variable `x₀`. The operator is invoked on `x₀`, with the right operand as its argument for a compound assignment. On normal completion, `x₀` is assigned to `v` and becomes the result.
+- Otherwise, the operator is invoked on `v`, with the right operand as its argument for a compound assignment.
+
+Invocation follows the rules of function member invocation ([§12.6.6](expressions.md#1266-function-member-invocation)), including receiver and argument evaluation. The right operand is evaluated after the target and before the operator body is executed. Invocation on a null instance throws `System.NullReferenceException`. No target expression or constituent expression is reevaluated to perform the invocation or the subsequent assignment. When used, the result is a value of the type of `x`.
+
+### 12.4.6 Binary operator overload resolution
 
 An operation of the form `x «op» y`, where «op» is an overloadable binary operator, `x` is an expression of type `X`, and `y` is an expression of type `Y`, is processed as follows:
 
-- The set of candidate user-defined operators provided by `X` and `Y` for the operation `operator «op»(x, y)` is determined. The set consists of the union of the candidate operators provided by `X` and, unless the operator is a shift operator, the candidate operators provided by `Y`, each determined using the rules of [§12.4.6](expressions.md#1246-candidate-user-defined-operators). For the combined set, candidates are merged as follows:
+- The set of class or struct candidate user-defined operators provided by `X` and `Y` for the operation `operator «op»(x, y)` is determined using [§12.4.7](expressions.md#1247-candidate-user-defined-operators). If their union is empty, the union of the interface candidates provided by `X` and `Y` is used instead. For shift operators, only `X` provides candidates in either phase. For the combined set, candidates are merged as follows:
   - If `X` and `Y` are identity convertible, or if `X` and `Y` are derived from a common base type, then shared candidate operators only occur in the combined set once.
   - If there is an identity conversion between `X` and `Y`, an operator `«op»Y` provided by `Y` has the same return type as an `«op»X` provided by `X` and the operand types of `«op»Y` have an identity conversion to the corresponding operand types of `«op»X` then only `«op»X` occurs in the set.
 - If the set of candidate user-defined operators is not empty, then this becomes the set of candidate operators for the operation. Otherwise, the predefined binary `operator «op»` implementations, including their lifted forms, become the set of candidate operators for the operation. The predefined implementations of a given operator are specified in the description of the operator. For predefined enum and delegate operators, the only operators considered are those provided by an enum or delegate type that is the binding-time type of one of the operands.
+- If none of these candidates is applicable, extension operator lookup ([§15.14.6](classes.md#15146-extension-operators)) is performed, and its result is the result of binary operator overload resolution.
 - The overload resolution rules of [§12.6.4](expressions.md#1264-overload-resolution) are applied to the set of candidate operators to select the best operator with respect to the argument list `(x, y)`, and this operator becomes the result of the overload resolution process. If overload resolution fails to select a single best operator, a binding-time error occurs.
 
-### 12.4.6 Candidate user-defined operators
+### 12.4.7 Candidate user-defined operators
 
-Given a type `T` and an operation `operator «op»(A)`, where «op» is an overloadable operator and `A` is an argument list, the set of candidate user-defined operators provided by `T` for operator `«op»(A)` is determined as follows:
+Given a type `T` and an operation `operator «op»(A)`, where «op» is an overloadable operator and `A` is an argument list, the set of class or struct candidate user-defined operators provided by `T` for operator `«op»(A)` is determined as follows:
 
 - Determine the type `T₀`. If `T` is a nullable value type, `T₀` is its underlying type; otherwise, `T₀` is equal to `T`.
-- Find the set of user-defined operators, `U`. This set consists of:
-  - In an `unchecked` evaluation context, all regular `operator «op»` declarations in `T₀`.
-  - In a `checked` evaluation context, all checked and regular `operator «op»` declarations in `T₀` (see [§15.10.1](classes.md#15101-general)) except regular declarations that have a pair-wise matching checked operator declaration.
-- For all `operator «op»` declarations in `T₀` and all lifted forms of such operators, if at least one operator is applicable ([§12.6.4.2](expressions.md#12642-applicable-function-member)) with respect to the argument list `A`, then the set of candidate operators consists of all such applicable operators in `T₀`.
-- Otherwise, if `T₀` is `object`, the set of candidate operators is empty.
-- Otherwise, the set of candidate operators provided by `T₀` is the set of candidate operators provided by the direct base class of `T₀`, or the effective base class of `T₀` if `T₀` is a type parameter.
+- If `T₀` is a type parameter, replace it with its effective base class ([§15.2.5](classes.md#1525-type-parameter-constraints)). If `T₀` is an interface, the class or struct candidate set is empty.
+- Otherwise:
+  - Find the set of user-defined operators, `U`. This set consists of:
+    - In an `unchecked` evaluation context, all non-explicitly implemented regular `operator «op»` declarations in `T₀`.
+    - In a `checked` evaluation context, all non-explicitly implemented checked and regular `operator «op»` declarations in `T₀` (see [§15.10.1](classes.md#15101-general)) except regular declarations that have a pair-wise matching checked operator declaration.
+  - For all operators in `U` and all lifted forms of such operators, if at least one operator is applicable ([§12.6.4.2](expressions.md#12642-applicable-function-member)) with respect to the argument list `A`, then the set of candidate operators consists of all such applicable operators.
+  - Otherwise, if `T₀` is `object`, the set of candidate operators is empty.
+  - Otherwise, repeat the class or struct candidate search with the direct base class of `T₀`.
 
-### 12.4.7 Numeric promotions
+The set of interface candidates provided by `T` is determined as follows:
 
-#### 12.4.7.1 General
+- If `T` is a type parameter, let `D` be its effective interface set ([§15.2.5](classes.md#1525-type-parameter-constraints)) together with all base interfaces of those interfaces. If `T` is an interface, let `D` consist of `T` and all its base interfaces. Otherwise, the interface candidate set is empty.
+- For each interface `I` in `D`, determine the applicable `operator «op»` declarations in `I`, including their lifted forms. Abstract and virtual declarations are considered only when `T` is a type parameter. Explicit interface member implementations are not candidates.
+- The candidate set is the union of those applicable operators, excluding operators declared in a base interface of an interface in `D` that declares an applicable operator for this operation. An inapplicable declaration does not exclude base-interface candidates.
+
+An abstract or virtual operator selected through a type parameter invokes the implementation for the type argument as specified in [§12.8.7](expressions.md#1287-member-access).
+
+### 12.4.8 Numeric promotions
+
+#### 12.4.8.1 General
 
 **This subclause is informative.**
 
-[§12.4.7](expressions.md#1247-numeric-promotions) and its subclauses are a summary of the combined effect of:
+[§12.4.8](expressions.md#1248-numeric-promotions) and its subclauses are a summary of the combined effect of:
 
 - the rules for implicit numeric conversions ([§10.2.3](conversions.md#1023-implicit-numeric-conversions));
 - the rules for better conversion ([§12.6.4.7](expressions.md#12647-better-conversion-target)); and
@@ -326,7 +349,7 @@ When overload resolution rules ([§12.6.4](expressions.md#1264-overload-resoluti
 
 **End of informative text.**
 
-#### 12.4.7.2 Unary numeric promotions
+#### 12.4.8.2 Unary numeric promotions
 
 **This subclause is informative.**
 
@@ -334,7 +357,7 @@ Unary numeric promotion occurs for the operands of the predefined `+`, `-`, and 
 
 **End of informative text.**
 
-#### 12.4.7.3 Binary numeric promotions
+#### 12.4.8.3 Binary numeric promotions
 
 **This subclause is informative.**
 
@@ -379,7 +402,7 @@ In both of the above cases, a cast expression can be used to explicitly convert 
 
 **End of informative text.**
 
-### 12.4.8 Lifted operators
+### 12.4.9 Lifted operators
 
 A ***lifted operator*** permits predefined and user-defined operators that operate on a non-nullable value type to also be used with the nullable form of that type. Lifted operators are constructed from predefined and user-defined operators that meet certain requirements, as described in the following:
 
@@ -394,6 +417,8 @@ A ***lifted operator*** permits predefined and user-defined operators that opera
 
 A member lookup is the process whereby the meaning of a name in the context of a type is determined. A member lookup can occur as part of evaluating a *simple_name* ([§12.8.4](expressions.md#1284-simple-names)) or a *member_access* ([§12.8.7](expressions.md#1287-member-access)) in an expression. If the *simple_name* or *member_access* occurs as the *primary_expression* of an *invocation_expression* ([§12.8.10.2](expressions.md#128102-method-invocations)), the member is said to be *invoked*.
 
+Lookup of namespace members follows [§7.7.1](basic-concepts.md#771-general) and [§12.8.7](expressions.md#1287-member-access), including the file-local type filtering rules.
+
 If a member is a method or event, or if it is a constant, field or property of either a delegate type ([§21](delegates.md#21-delegates)) or the type `dynamic` ([§8.2.4](types.md#824-the-dynamic-type)), then the member is said to be *invocable.*
 
 Member lookup considers not only the name of a member but also the number of type parameters the member has and whether the member is accessible. For the purposes of member lookup, generic methods and nested generic types have the number of type parameters indicated in their respective declarations and all other members have zero type parameters.
@@ -401,11 +426,9 @@ Member lookup considers not only the name of a member but also the number of typ
 A member lookup of a name `N` with `K` type arguments in a type `T` is processed as follows:
 
 - First, a set of accessible members named `N` is determined:
-  - If `T` is a type parameter, then the set is the union of the sets of accessible members named `N` in each of the types specified as a primary constraint or secondary constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)) for `T`, along with the set of accessible members named `N` in `object`.
+  - If `T` is a type parameter, then the set is the union of the sets of accessible members named `N` in its effective base class and effective interface set ([§15.2.5](classes.md#1525-type-parameter-constraints)), including their inherited members. This includes static abstract and virtual interface members.
   - Otherwise, the set consists of all accessible ([§7.4](basic-concepts.md#74-member-access)) members named `N` in `T`, including inherited members and the accessible members named `N` in `object`. If `T` is a constructed type, the set of members is obtained by substituting type arguments as described in [§15.3.3](classes.md#1533-members-of-constructed-types). Members that include an `override` modifier are excluded from the set.
 - Next, if `K` is zero, all nested types whose declarations include type parameters are removed. If `K` is not zero, all members with a different number of type parameters are removed. When `K` is zero, methods having type parameters are not removed, since the type inference process ([§12.6.3](expressions.md#1263-type-inference)) might be able to infer the type arguments.
-- Next, let *F* be the compilation unit that contains the expression where member lookup is occurring. All members that are file-local types and are not declared in *F* are removed from the set.
-- Next, if the set of accessible members contains file-local types, all members that are not file-local types are removed from the set.
 - Next, if the member is invoked, all non-invocable members are removed from the set.
 - Next, members that are hidden by other members are removed from the set. For every member `S.M` in the set, where `S` is the type in which the member `M` is declared, the following rules are applied:
   - If `M` is a constant, field, property, event, or enumeration member, then all members declared in a base type of `S` are removed from the set.
@@ -593,9 +616,10 @@ argument_name
 
 argument_value
     : expression
-    | 'in' 'scoped'? variable_reference
-    | 'ref' 'scoped'? variable_reference
-    | 'out' 'scoped'? variable_reference
+    | 'in' variable_reference
+    | 'ref' variable_reference
+    | 'out' variable_reference
+    | 'out' declaration_expression
     ;
 ```
 
@@ -604,12 +628,12 @@ An *argument_list* consists of one or more *argument*s, separated by commas. Eac
 The *argument_value* can take one of the following forms:
 
 - An *expression*, indicating that the argument is passed as a value parameter or is transformed into an input or `ref readonly` reference parameter and then passed as that, as determined by [§12.6.4.2](expressions.md#12642-applicable-function-member) and described in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists). An *interpolated_string_handler_expression* converted to a struct handler can also be passed to a writable reference parameter through a temporary, as specified in those clauses.
-- The keyword `in` optionally followed by `scoped`, followed by a *variable_reference* ([§9.5](variables.md#95-variable-references)), indicating that the argument is passed as an input parameter ([§15.6.2.3.2](classes.md#156232-input-parameters)) or is transformed into a `ref readonly` reference parameter ([§15.6.2.3.3](classes.md#156233-reference-parameters)) and then passed as that. A variable shall be definitely assigned ([§9.4](variables.md#94-definite-assignment)) before it can be passed as an input parameter. For a discussion of `scoped`, see [§9.7.3](variables.md#973-the-scoped-modifier).
-- The keyword `ref` optionally followed by `scoped`, followed by a *variable_reference* ([§9.5](variables.md#95-variable-references)), indicating that the argument is passed as a reference parameter ([§15.6.2.3.3](classes.md#156233-reference-parameters)). A variable shall be definitely assigned ([§9.4](variables.md#94-definite-assignment)) before it can be passed as a reference parameter. For a discussion of `scoped`, see [§9.7.3](variables.md#973-the-scoped-modifier).
-- The keyword `out`, optionally followed by `scoped`, followed by a *variable_reference* ([§9.5](variables.md#95-variable-references)), indicating that the argument is passed as an output parameter ([§15.6.2.3.4](classes.md#156234-output-parameters)). A variable is considered definitely assigned ([§9.4](variables.md#94-definite-assignment)) following a function member invocation in which the variable is passed as an output parameter. For a discussion of `scoped`, see [§9.7.3](variables.md#973-the-scoped-modifier).
-- The keyword `out`, optionally followed by `scoped`, followed by a *declaration_expression* ([§12.20](expressions.md#1220-declaration-expressions)), indicating that a new local variable is declared, and then passed as an output parameter ([§15.6.2.3.4](classes.md#156234-output-parameters)). The newly-declared variable is considered definitely assigned ([§9.4](variables.md#94-definite-assignment)) following the function member invocation. For a discussion of `scoped`, see [§9.7.3](variables.md#973-the-scoped-modifier).
+- The keyword `in`, followed by a *variable_reference* ([§9.5](variables.md#95-variable-references)), indicating that the argument is passed as an input parameter ([§15.6.2.3.2](classes.md#156232-input-parameters)) or is transformed into a `ref readonly` reference parameter ([§15.6.2.3.3](classes.md#156233-reference-parameters)) and then passed as that. A variable shall be definitely assigned ([§9.4](variables.md#94-definite-assignment)) before it can be passed as an input parameter.
+- The keyword `ref`, followed by a *variable_reference* ([§9.5](variables.md#95-variable-references)), indicating that the argument is passed as a reference parameter ([§15.6.2.3.3](classes.md#156233-reference-parameters)) or an input parameter ([§15.6.2.3.2](classes.md#156232-input-parameters)). The variable shall be writable and definitely assigned ([§9.4](variables.md#94-definite-assignment)) before it can be passed with the `ref` modifier.
+- The keyword `out`, followed by a *variable_reference* ([§9.5](variables.md#95-variable-references)), indicating that the argument is passed as an output parameter ([§15.6.2.3.4](classes.md#156234-output-parameters)). A variable is considered definitely assigned ([§9.4](variables.md#94-definite-assignment)) following a function member invocation in which the variable is passed as an output parameter.
+- The keyword `out`, followed by a *declaration_expression* ([§12.20](expressions.md#1220-declaration-expressions)), indicating that a new local variable is declared, and then passed as an output parameter ([§15.6.2.3.4](classes.md#156234-output-parameters)). The newly-declared variable is considered definitely assigned ([§9.4](variables.md#94-definite-assignment)) following the function member invocation. A `scoped` modifier, if present, is part of the declaration expression ([§9.7.3](variables.md#973-the-scoped-modifier)).
 
-The form determines the ***parameter-passing mode*** of the argument: *value*, *input*, *reference*, or *output*, respectively (where both forms using the `out` keyword use the output passing mode). However, an argument with value passing mode might be passed to an input or `ref readonly` reference parameter or, for an interpolated string handler conversion, to a writable reference parameter as described above.
+The form determines the ***parameter-passing mode*** of the argument: *value*, *input*, *reference*, or *output*, respectively (where both forms using the `out` keyword use the output passing mode). However, an argument with value passing mode might be passed to an input or `ref readonly` reference parameter or, for an interpolated string handler conversion, to a writable reference parameter as described above. An argument with reference passing mode may be passed to an input parameter.
 
 Passing a volatile field ([§15.5.4](classes.md#1554-volatile-fields)) as an input, output, or reference parameter causes a warning, since the field cannot be treated as volatile by the invoked method.
 
@@ -640,6 +664,8 @@ The corresponding parameters for function member arguments are established as fo
 
 #### 12.6.2.3 Run-time evaluation of argument lists
 
+After a function member has been successfully selected, a warning may be issued for an argument passed with the `ref` modifier to an `in` parameter. For an argument passed without a modifier to a `ref readonly` parameter, a warning may be issued that `ref` or `in` should be specified when the argument is classified as a variable, or that a variable should be supplied when the argument is classified as a value. The warning to specify a modifier is suppressed for the receiver of an extension method invocation and for arguments supplied implicitly by a collection initializer or an interpolated string handler conversion.
+
 During the run-time processing of a function member invocation ([§12.6.6](expressions.md#1266-function-member-invocation)), the expressions or variable references of an argument list are evaluated in order, from left to right, as follows:
 
 - For a value argument, if the parameter’s passing mode is value
@@ -661,7 +687,7 @@ During the run-time processing of a function member invocation ([§12.6.6](expre
      >
      > *end example*
 
-- For an input, output, or reference argument, the variable reference is evaluated and the resulting storage location becomes the storage location represented by the parameter in the function member invocation. For an input or reference argument, the variable shall be definitely assigned at the point of the method call. If the variable reference is given as an output argument, or is an array element of a *reference_type*, a run-time check is performed to ensure that the element type of the array is identical to the type of the parameter. If this check fails, a `System.ArrayTypeMismatchException` is thrown.
+- For an input, output, or reference argument, the variable reference is evaluated and the resulting storage location becomes the storage location represented by the parameter in the function member invocation, including when a reference argument is passed to an input parameter. For an input or reference argument, the variable shall be definitely assigned at the point of the method call. If the variable reference is given as an output argument, or is an array element of a *reference_type*, a run-time check is performed to ensure that the element type of the array is identical to the type of the parameter. If this check fails, a `System.ArrayTypeMismatchException` is thrown.
 
 > *Note*: this run-time check is required due to array covariance ([§17.6](arrays.md#176-array-covariance)). *end note*
 <!-- markdownlint-disable MD028 -->
@@ -692,7 +718,7 @@ During the run-time processing of a function member invocation ([§12.6.6](expre
 Methods, indexers, and instance constructors may declare their right-most parameter to be a parameter collection ([§15.6.2.4](classes.md#15624-parameter-collections)). Such function members are invoked either in their normal form or in their expanded form depending on which is applicable ([§12.6.4.2](expressions.md#12642-applicable-function-member)):
 
 - When a function member with a parameter collection is invoked in its normal form, the argument given for the parameter collection shall be a single expression that is implicitly convertible ([§10.2](conversions.md#102-implicit-conversions)) to the parameter collection type. In this case, the parameter collection acts precisely like a value parameter.
-- When a function member with a parameter collection is invoked in its expanded form, the invocation shall specify zero or more positional arguments for the parameter collection, where each argument is an expression that is implicitly convertible ([§10.2](conversions.md#102-implicit-conversions)) to the element type of the parameter collection. In this case, the invocation creates an instance of the parameter collection type with a length corresponding to the number of arguments, initializes the elements of the array instance with the given argument values, and uses the newly created array instance as the actual argument.
+- When a function member with a parameter collection is invoked in its expanded form, the invocation shall specify zero or more positional arguments for the parameter collection, where each argument is an expression that is implicitly convertible ([§10.2](conversions.md#102-implicit-conversions)) to the element type of the parameter collection. The actual argument is constructed from the original unconverted expressions according to [§15.6.2.4](classes.md#15624-parameter-collections), including when there are no such arguments. No `Count` or `Length` member is required on the parameter collection type.
 
 The expressions of an argument list are always evaluated in textual order.
 
@@ -723,7 +749,9 @@ The expressions of an argument list are always evaluated in textual order.
 >
 > *end example*
 
-When a function member with a parameter collection is invoked in its expanded form with at least one expanded argument, the invocation is processed as if the expanded arguments were the *collection_element*s of a *collection_expression* ([§12.8.25](expressions.md#12825-collection-expressions)). An empty collection is passed when there are no arguments for the parameter collection; it is unspecified whether the reference passed is to a newly allocated or existing empty collection.
+For a non-array parameter collection in expanded form, the corresponding collection expression is evaluated after any lexically preceding argument and before any lexically following argument. With no expanded arguments, it is evaluated after the other arguments. For an array parameter collection, the element expressions are evaluated in textual order with the other arguments, and the array is supplied before the invocation. An empty array may be newly allocated or reused. This permission does not extend to an arbitrary empty non-array collection; construction, reuse, and elision are governed by the collection-expression rules for its target type ([§15.18.2](classes.md#15182-collection-construction)).
+
+When an expanded non-array parameter collection is used in an indexer access that is part of a compound assignment, an increment or decrement operation, or an initializer target with a nested object or collection initializer, the constructed collection value is saved and reused for all accessor invocations generated for that operation or initializer target. This includes construction from zero expanded arguments, and construction for an empty nested initializer even if no accessor is invoked. It does not imply reuse across separate indexer accesses or function member invocations. For an array parameter collection in a nested initializer target, instead the expanded element values are saved; each generated accessor invocation may receive a fresh array populated with those saved values.
 
 > *Example*: Given the declaration
 >
@@ -909,9 +937,8 @@ A *lower-bound inference from* a type `U` *to* a type `V` is made as follows:
   If any of these cases apply then an inference is made from each `Uᵢ` to the corresponding `Vᵢ` as follows:
   - If `Uᵢ` is not known to be a reference type then an *exact inference* is made; or alternatively, if `U` is not a function pointer type and `Uᵢ` is not known to be a reference type, or if `U` is a function pointer type and `Uᵢ` is not known to be a function pointer type or a reference type, then an exact inference is made
     > *Note*: This is only applicable in unsafe code. *end note*
-  - Otherwise, if `U` is an array type then inference depends on the type of `V`:
-    - If `V` is a `Span<Vᵢ>`, then an *exact inference* is made
-    - If `V` is an array type or a `ReadOnlySpan<Vᵢ>`, then a *lower-bound inference* is made
+  - Otherwise, if `U` is an array type and `V` is a `Span<Vᵢ>`, then an *exact inference* is made
+  - Otherwise, if `U` is an array type then a *lower-bound inference* is made
   - Otherwise, if `U` is a `Span<Uᵢ>` then inference depends on the type of `V`:
     - If `V` is a `Span<Vᵢ>`, then an *exact inference* is made
     - If `V` is a `ReadOnlySpan<Vᵢ>`, then a *lower-bound inference* is made
@@ -1098,9 +1125,9 @@ The best common type for a set of expressions `E₁...Eᵥ` is determined as fol
 Overload resolution is a binding-time mechanism for selecting the best function member to invoke given an argument list and a set of candidate function members. Overload resolution selects the function member to invoke in the following distinct contexts within C#:
 
 - Invocation of a method named in an *invocation_expression* ([§12.8.10](expressions.md#12810-invocation-expressions)).
-- Invocation of an instance constructor named in an *object_creation_expression* ([§12.8.17.2](expressions.md#128172-object-creation-expressions)).
+- Invocation of an instance constructor named in an *object_creation_expression* ([§12.8.18.2](expressions.md#128182-object-creation-expressions)).
 - Invocation of an indexer accessor through an *element_access* ([§12.8.12](expressions.md#12812-element-access)).
-- Invocation of a predefined or user-defined operator referenced in an expression ([§12.4.4](expressions.md#1244-unary-operator-overload-resolution) and [§12.4.5](expressions.md#1245-binary-operator-overload-resolution)).
+- Invocation of a predefined or user-defined operator referenced in an expression ([§12.4.4](expressions.md#1244-unary-operator-overload-resolution) and [§12.4.6](expressions.md#1246-binary-operator-overload-resolution)).
 
 Each of these contexts defines the set of candidate function members and the list of arguments in its own unique way. For instance, the set of candidates for a method invocation does not include methods marked override ([§12.5](expressions.md#125-member-lookup)), and methods in a base class are not candidates if any method in a derived class is applicable ([§12.8.10.2](expressions.md#128102-method-invocations)).
 
@@ -1128,6 +1155,7 @@ A function member is said to be an ***applicable function member*** with respect
     - The parameter is an input, reference, or output parameter, and an identity conversion exists between the argument type and parameter type.
   - The argument has value passing mode, the parameter is an input or `ref readonly` reference parameter, and an implicit conversion exists from the argument expression to the parameter type.
   - The argument has input passing mode, the parameter is a `ref readonly` reference parameter, and an identity conversion exists between the argument type and parameter type.
+  - The argument has reference passing mode, the parameter is an input parameter, and an identity conversion exists between the argument type and parameter type.
   - The argument has value passing mode, the parameter is a writable reference parameter of struct type, and an implicit interpolated string handler conversion ([§10.2.5](conversions.md#1025-implicit-interpolated-string-conversions)) exists from the argument expression to the parameter type.
 
 For a function member that includes a parameter collection, if the function member is applicable by the above rules, it is said to be applicable in its ***normal form***. If a function member that includes a parameter collection is not applicable in its normal form, the function member might instead be applicable in its ***expanded form***:
@@ -1139,6 +1167,7 @@ For a function member that includes a parameter collection, if the function memb
     - for a by-reference parameter, the type of the argument expression is identical to the type of the corresponding parameter.
   - the parameter-passing mode of the argument is value, the corresponding parameter is an input or `ref readonly` reference parameter, and an implicit conversion ([§10.2](conversions.md#102-implicit-conversions)) exists from the argument expression to the type of the corresponding parameter.
   - the parameter-passing mode of the argument is input, the corresponding parameter is a `ref readonly` reference parameter, and the type of the argument expression is identical to the parameter type.
+  - the parameter-passing mode of the argument is reference, the corresponding parameter is an input parameter, and an identity conversion exists between the argument type and parameter type.
   - the parameter-passing mode of the argument is value, the corresponding parameter is a writable reference parameter of struct type, and an implicit interpolated string handler conversion exists from the argument expression to the parameter type.
 
 When the implicit conversion from the argument type to the parameter type of an input parameter is a dynamic implicit conversion ([§10.2.10](conversions.md#10210-implicit-dynamic-conversions)), the results are undefined.
@@ -1279,7 +1308,7 @@ public static void M1(in int p1) { ... }
 
 Given `int i = 10;`, according to [§12.6.4.2](expressions.md#12642-applicable-function-member), the calls `M1(i)` and `M1(i + 5)` result in both overloads being applicable. In such cases, the method with the parameter-passing mode of value is the ***better parameter-passing mode choice***.
 
-> *Note*: No such choice need exist for arguments of input, output, or reference passing modes, as those arguments only match the exact same parameter passing modes. *end note*
+> *Note*: This preference for value passing mode does not select between parameters for an argument passed with `in`, `out`, or `ref`. *end note*
 
 #### 12.6.4.5 Better conversion from expression
 
@@ -1297,6 +1326,8 @@ Given an implicit conversion `C₁` that converts from an expression `E` to a ty
       - `V` is a function pointer type `delegate*<V₂..Vₖ, V₁>` and `U` is a function pointer type `delegate*<U₂..Uₖ, U₁>`, and the calling convention of `V` is identical to `U`, and the refness of `Vᵢ` is identical to `Uᵢ`.
         > *Note*: This is only applicable in unsafe code. *end note*
     - `E` is a method group ([§12.2](expressions.md#122-expression-classifications)), `T₁` is compatible ([§21.4](delegates.md#214-delegate-compatibility)) with the single best method from the method group for conversion `C₁`, and `T₂` is not compatible with the single best method from the method group for conversion `C₂`.
+
+For overload resolution, an ***array or array interface type*** with element type `T` is a single-dimensional array type `T[]` or one of `System.Collections.Generic.IEnumerable<T>`, `System.Collections.Generic.IReadOnlyCollection<T>`, `System.Collections.Generic.IReadOnlyList<T>`, `System.Collections.Generic.ICollection<T>`, or `System.Collections.Generic.IList<T>`. The ***span types*** with element type `T` are `System.Span<T>` and `System.ReadOnlySpan<T>`.
 
 Given the following:
 
@@ -1322,7 +1353,7 @@ Conversion comparisons are made using better conversion from expression if `EL�
 - `E₁` does not have an identity conversion to `E₂`, and the element conversions to `E₁` are ***better than the element conversions*** to `E₂`, or
 - `E₁` has an identity conversion to `E₂`, and one of the following holds:
   - `T₁` is `System.ReadOnlySpan<E₁>`, and `T₂` is `System.Span<E₂>`, or
-  - `T₁` is `System.ReadOnlySpan<E₁>` or `System.Span<E₁>`, and `T₂` is an *array_or_array_interface* with *element type* `E₂`
+  - `T₁` is `System.ReadOnlySpan<E₁>` or `System.Span<E₁>`, and `T₂` is an *array or array interface type* with *element type* `E₂`
 
 Otherwise, neither collection type is better, and the result is ambiguous.
 
@@ -1429,7 +1460,7 @@ Even though overload resolution of a dynamically bound operation takes place at 
 
 - For a delegate invocation ([§12.8.10.4](expressions.md#128104-delegate-invocations)), the list is a single function member with the same parameter list as the *delegate_type* of the invocation
 - For a method invocation ([§12.8.10.2](expressions.md#128102-method-invocations)) on a type, or on a value whose static type is not dynamic, the set of accessible methods in the method group is known at compile-time.
-- For an object creation expression ([§12.8.17.2](expressions.md#128172-object-creation-expressions)) the set of accessible constructors in the type is known at compile-time.
+- For an object creation expression ([§12.8.18.2](expressions.md#128182-object-creation-expressions)) the set of accessible constructors in the type is known at compile-time.
 - For an indexer access ([§12.8.12.5](expressions.md#128125-indexer-access)) the set of accessible indexers in the receiver is known at compile-time.
 
 In these cases a limited compile-time check is performed on each member in the known set of function members, to see if it can be known for certain never to be invoked at run-time. For each function member `F` a modified parameter and argument list are constructed:
@@ -1485,7 +1516,7 @@ The run-time processing of a function member invocation consists of the followin
 
 > *Note:* [§12.2](expressions.md#122-expression-classifications) classifies property access as invoking the corresponding function member, either the `get` accessor or the `set` accessor. The process above is followed for invoking that accessor. *end note*
 
-The result of the invocation of an instance constructor ([§12.8.17.2](expressions.md#128172-object-creation-expressions)) is the value created. The result of the invocation of any other function member is the value, if any, returned ([§13.10.5](statements.md#13105-the-return-statement)) from its body.
+The result of the invocation of an instance constructor ([§12.8.18.2](expressions.md#128182-object-creation-expressions)) is the value created. The result of the invocation of any other function member is the value, if any, returned ([§13.10.5](statements.md#13105-the-return-statement)) from its body.
 
 #### 12.6.6.2 Invocations on boxed instances
 
@@ -1543,6 +1574,7 @@ primary_expression
     | element_access
     | null_conditional_element_access
     | this_access
+    | field_expression
     | base_access
     | post_increment_expression
     | post_decrement_expression
@@ -1653,8 +1685,8 @@ fragment Interpolated_Regular_String_Element
 
 fragment Interpolated_Regular_String_Character
     // Any character except " (U+0022), \\ (U+005C),
-    // { (U+007B), and } (U+007D).
-    : ~["\\{}]
+    // { (U+007B), } (U+007D), and New_Line_Character.
+    : ~["\\{}\u000D\u000A\u0085\u2028\u2029]
     ;
 
 // interpolated verbatim string expressions
@@ -1734,7 +1766,7 @@ Interpolated_Raw_String_Start
 // the following two lexical rules are context sensitive, see details below
 
 Interpolated_Raw_String_Mid
-    : Raw_String_Literal_Content+
+    : Raw_String_Literal_Character+
     ;
 
 Interpolated_Raw_String_End
@@ -1759,12 +1791,12 @@ raw_interpolation_end
 
 Raw_Interpolation_Format
     : ':' Interpolated_Raw_String_Character+
-;
+    ;
 
 fragment Interpolated_Raw_String_Character
-    // Any character except " (U+0022), \\ (U+005C),
+    // Any character except " (U+0022),
     // { (U+007B), } (U+007D), and New_Line_Character.
-    : ~["\\{}\u000D\u000A\u0085\u2028\u2029]
+    : ~["{}\u000D\u000A\u0085\u2028\u2029]
     ;
 
 multi_line_interpolated_raw_string_expression
@@ -1782,7 +1814,11 @@ A number of the lexical rules defined above are *context sensitive* as follows:
 | *Regular_Interpolation_Format* | Only recognised within a *regular_interpolation* and when the starting colon (:) is not nested within any kind of bracket (parentheses/braces/square). |
 | *Interpolated_Regular_String_End* | Only recognised after an *Interpolated_Regular_String_Start* and only if any intervening tokens are either *Interpolated_Regular_String_Mid*s or tokens that can be part of *regular_interpolation*s, including tokens for any *interpolated_regular_string_expression*s contained within such interpolations. |
 | *Interpolated_Verbatim_String_Mid* *Verbatim_Interpolation_Format* *Interpolated_Verbatim_String_End* | Recognition of these three rules follows that of the corresponding first three rules above with each mentioned *regular* grammar rule replaced by the corresponding *verbatim* one. |
-| *Interpolated_Raw_String_Mid* *Raw_Interpolation_Format* *Interpolated_Raw_String_End* | Recognition of these three rules follows that of the corresponding first three rules above with each mentioned *regular* grammar rule replaced by the corresponding *raw* one. |
+| *Interpolated_Raw_String_Mid* | Only recognised in the literal text after an *Interpolated_Raw_String_Start*, between any following *raw_interpolation*s, and before the corresponding *Interpolated_Raw_String_End*, subject to the delimiter and brace rules below. |
+| *Raw_Interpolation_Format* | Only recognised within a *raw_interpolation* when the starting colon (:) is not nested within any kind of bracket (parentheses/braces/square). The first `}` following the format text begins the *raw_interpolation_end*. |
+| *Interpolated_Raw_String_End* | Only recognised outside a *raw_interpolation*, with the quote count and position required below. |
+
+Expressions within a *regular_interpolation* follow the ordinary lexical rules ([§6.3](lexical-structure.md#63-lexical-analysis)), so line terminators, white space, and comments are permitted as in other expressions.
 
 > *Note*: The above rules are context sensitive as their definitions overlap with those of
 other tokens in the language. *end note*
@@ -1792,6 +1828,18 @@ other tokens in the language. *end note*
 > *Note*: The above grammar is not ANTLR-ready due to the context sensitive lexical rules. As with
 other lexer generators ANTLR supports context sensitive lexical rules, for example using its *lexical modes*,
 but this is an implementation detail and therefore not part of this specification. *end note*
+
+For an *interpolated_raw_string_expression*, let *N* be the number of `$` characters in its *Interpolated_Raw_String_Prefix*:
+
+- Each *raw_interpolation_start* consists of exactly *N* `{` characters, and its corresponding *raw_interpolation_end* consists of exactly *N* `}` characters.
+- Each sequence of contiguous `{` characters or contiguous `}` characters in a literal segment has fewer than *N* characters. A sequence adjoining an interpolation delimiter therefore has at most 2 × *N* − 1 characters: the last *N* opening braces start the interpolation, and the first *N* closing braces end it. The remaining braces belong to the adjoining literal segment.
+- The quote-delimiter rules for raw string literals ([§6.4.5.6](lexical-structure.md#6456-string-literals)) apply to the outer quote delimiters and to quote sequences in the literal segments. In particular, the start delimiter is the longest contiguous quote sequence after the prefix, the end delimiter has the same length, and quote sequences in literal segments are shorter. A single-line form has nonempty content, counting an interpolation as content, and its literal text contains no *New_Line*s.
+
+The literal segments of a raw interpolated string expression are decoded using the raw string literal value rules ([§6.4.5.6](lexical-structure.md#6456-string-literals)), with each *raw_interpolation* treated as an indivisible non-whitespace content item. An interpolation starting a content line shall be preceded by the entire indentation whitespace. Line breaks within an interpolation are not content-line separators; literal text following its closing braces continues the same content line. Indentation removal affects only literal segments, not the contents or results of interpolations.
+
+The format-specifier text of a *Raw_Interpolation_Format* is the exact sequence of characters following its colon, excluding the closing interpolation delimiter. Backslashes are retained, and no C# escape sequences are processed in either raw literal segments or raw format-specifier text. The character restrictions in the grammar for *Raw_Interpolation_Format* apply independently of the quote and dollar counts; in particular, a quote or opening brace is not raw format text, and a closing brace begins the closing interpolation delimiter.
+
+These delimiter and decoding rules apply before string formatting, `FormattableString` construction, or handler processing. Any interpretation of a raw format specifier by the selected formatting operation is separate from C# decoding.
 
 An *interpolated_string_expression* is classified as a value. If it is immediately converted to `System.IFormattable` or `System.FormattableString` with an implicit interpolated string conversion ([§10.2.5](conversions.md#1025-implicit-interpolated-string-conversions)), it has that type. If it is converted to a custom interpolated string handler type, the handler conversion produces a value of that type ([§23.5.11.1](attributes.md#235111-custom-interpolated-string-expression-handlers)). Otherwise, the expression has type `string`, including when used in an implicitly typed local, a return expression, or another expression without a handler target.
 
@@ -1934,9 +1982,11 @@ simple_name
     ;
 ```
 
-A *simple_name* can be of the form `I` or `I<A₁, ..., Aₑ>`, where `I` is a single identifier and `I<A₁, ..., Aₑ>` is an optional *type_argument_list*. When no *type_argument_list* is specified, consider `e` to be zero. The presence of *generic_dimension_specifier* allows names like `X<>` or `X<,>` to be considered simple names.
+A *simple_name* consists of an identifier `I`, optionally followed by a *type_argument_list* or a *generic_dimension_specifier*. Let `e` be the number of type arguments in the *type_argument_list*, or one more than the number of commas in the *generic_dimension_specifier*, or zero if neither is present. For a *simple_name* within a *nameof_expression*, the additional lookup rules in [§12.8.24](expressions.md#12824-the-nameof-operator) apply.
 
 For the namespace lookup steps in this subclause and [§7.7.1](basic-concepts.md#771-general), let *D* be the set of directives considered at namespace `N`. If `N` is the global namespace, *D* consists of the *extern_alias_directive*s and *using_directive*s in the containing compilation unit, together with the *global_using_directive*s in all compilation units in the program. Otherwise, *D* consists of the *extern_alias_directive*s and *using_directive*s in the enclosing namespace declaration for `N`, if any. Only directives whose scope includes the location of the name being resolved are considered. The exclusions when resolving directive targets are specified in [§14.5](namespaces.md#145-global-using-directives) and [§14.6](namespaces.md#146-using-directives).
+
+Namespace members and imported members are subject to the file-local type filtering rules in [§7.7.1](basic-concepts.md#771-general).
 
 > *Note*: Global using directives participate at the global-namespace step, not at each inner-namespace step. Their scope includes nested namespaces, but lookup in an inner namespace can find a declaration or import before reaching the global namespace. *end note*
 
@@ -1945,13 +1995,14 @@ The *simple_name* is evaluated and classified as follows:
 - If `e` is zero and the *simple_name* appears within a local variable declaration space ([§7.2](basic-concepts.md#72-declarations)) that directly contains a local variable, parameter (with the exception of discard parameters ([§12.22.2](expressions.md#12222-anonymous-function-signatures))), or constant with name `I`, then the *simple_name* refers to that local variable, parameter or constant and is classified as a variable or value.
 - If `e` is zero and the *simple_name* appears within a generic method declaration but outside the *attributes* of its *method_declaration*, and if that declaration includes a type parameter with name `I`, then the *simple_name* refers to that type parameter.
 - If `e` is zero and the *simple_name* appears within a `nameof` expression in an attribute on the method declaration or its parameters, and if that declaration includes a parameter or type parameter with name `I`, then the *simple_name* refers to that parameter or type parameter.
+- If `e` is zero and the *simple_name* appears within a `nameof` expression in an attribute on a delegate declaration, its type parameters, or its parameters ([§21.2](delegates.md#212-delegate-declarations)), and if that declaration includes a parameter with name `I`, then the *simple_name* refers to that parameter and is classified as a variable or value.
 - Otherwise, for each instance type `T` ([§15.3.2](classes.md#1532-the-instance-type)), starting with the instance type of the immediately enclosing type declaration and continuing with the instance type of each enclosing class or struct declaration (if any):
   - If the declaration of `T` includes a primary constructor parameter `I` and the reference occurs within the `argument_list` of `T`’s `class_base` or within an initializer of a field, property or event of `T`, the result is the primary constructor parameter `I`.
   - Otherwise, if `e` is zero and the declaration of `T` includes a type parameter with name `I`, then the *simple_name* refers to that type parameter.
   - Otherwise, if a member lookup ([§12.5](expressions.md#125-member-lookup)) of `I` in `T` with `e` type arguments produces a match:
     - If `T` is the instance type of the immediately enclosing class or struct type and the lookup identifies one or more methods, the result is a method group with an associated instance expression of `this`. If a type argument list was specified, it is used in calling a generic method ([§12.8.10.2](expressions.md#128102-method-invocations)).
     - Otherwise, if `T` is the instance type of the immediately enclosing class or struct type, if the lookup identifies an instance member, and if the reference occurs within the *block* of an instance constructor, an instance method, an instance accessor ([§12.2.1](expressions.md#1221-general)), or a finalizer ([§15.13](classes.md#1513-finalizers)), the result is the same as a member access ([§12.8.7](expressions.md#1287-member-access)) of the form `this.I`. This can only happen when `e` is zero.
-    - Otherwise, the result is the same as a member access ([§12.8.7](expressions.md#1287-member-access)) of the form `T.I` or `T.I<A₁, ..., Aₑ>`.
+    - Otherwise, the result is the same as a member access ([§12.8.7](expressions.md#1287-member-access)) of the form `T.I`, followed by the same *type_argument_list* or *generic_dimension_specifier*, if any, as the *simple_name*.
   - Otherwise, if the declaration of `T` includes a primary constructor parameter `I`, the result is the primary constructor parameter `I`.
 - Otherwise, for each namespace `N`, starting with the namespace in which the *simple_name* occurs, continuing with each enclosing namespace (if any), and ending with the global namespace, the following steps are evaluated until an entity is located:
   - If `N` is the global namespace, the current *compilation_unit* contains top-level statements ([§7.1.3](basic-concepts.md#713-using-top-level-statements)) and a declaration for *simple_name* occurs directly within the *method_body* ([§15.6.1](classes.md#1561-general)) of the generated entry-point method ([§7.1.3](basic-concepts.md#713-using-top-level-statements)), then:
@@ -1967,7 +2018,7 @@ The *simple_name* is evaluated and classified as follows:
   - Otherwise, form a set of distinct candidates imported by the *using_namespace_directive*s, *using_static_directive*s, *global_using_namespace_directive*s, and *global_using_static_directive*s in *D*. Include accessible types having name `I` and `e` type parameters, accessible non-extension static methods having name `I` (and, if a type argument list is specified, `e` type parameters), and, if `e` is zero, accessible non-method static members having name `I`. For a static import, only members declared directly in the imported type are included.
     - If the set contains exactly one type and no other members, the *simple_name* refers to that type constructed with the given type arguments.
     - If the set contains only methods and is nonempty, the result is a method group with no associated instance expression. Any specified type argument list is used in calling a generic method ([§12.8.10.2](expressions.md#128102-method-invocations)); overload resolution considers the methods in the group.
-    - If the set contains exactly one member, which is neither a type nor a method, the result is the same as a member access ([§12.8.7](expressions.md#1287-member-access)) of the form `T.I`, where `T` is the member's declaring type.
+    - If the set contains exactly one member, which is neither a type nor a method, the result is the same as a member access ([§12.8.7](expressions.md#1287-member-access)) of the form `T.I`, where `T` is the member’s declaring type.
     - Otherwise, if the set is nonempty, the *simple_name* is ambiguous and a compile-time error occurs.
   > *Note*: The namespace, type, and alias lookup steps parallel those for a *namespace_or_type_name* ([§7.7](basic-concepts.md#77-namespace-and-type-names)). Simple-name lookup additionally considers imported static members. Extension methods are considered separately for extension method invocation ([§12.8.10.3](expressions.md#128103-extension-method-invocations)). *end note*
 - Otherwise, if `e` is zero and `I` is the identifier `_`, the *simple_name* is a *simple discard*, which is a form of declaration expression ([§12.20](expressions.md#1220-declaration-expressions)).
@@ -2068,10 +2119,11 @@ A *member_access* is either of the form `E.I` or of the form `E.I<A₁, ..., A�
 
 A *member_access* with a *primary_expression* of type `dynamic` is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)). In this case, the member access is classified as a property access of type `dynamic`. The rules below to determine the meaning of the *member_access* are then applied at run-time, using the run-time type instead of the compile-time type of the *primary_expression*. If this run-time classification leads to a method group, then the member access shall be the *primary_expression* of an *invocation_expression*.
 
-The *member_access* is evaluated and classified as follows:
+The *member_access* is evaluated and classified as follows, subject to the file-local type filtering rules in [§7.7.1](basic-concepts.md#771-general) when `E` is a namespace:
 
 - If `e` is zero and `E` is a namespace and `E` contains a nested namespace with name `I`, then the result is that namespace.
 - Otherwise, if `E` is a namespace and `E` contains an accessible type having name `I` and `K` type parameters, then the result is that type constructed with the given type arguments.
+- If `E` is classified as a type parameter and member lookup of `I` in `E` with `K` type arguments produces a match, then a static abstract or virtual interface property or event is classified as a property or event access with no associated instance expression. One or more methods are classified as a method group with no associated instance expression; only static abstract or virtual interface methods may be accessed through this form. Other matches are invalid in this form of access.
 - If `E` is classified as a type, if `E` is not a type parameter, and if a member lookup ([§12.5](expressions.md#125-member-lookup)) of `I` in `E` with `K` type parameters produces a match, then `E.I` is evaluated and classified as follows:
   > *Note*: When the result of such a member lookup is a method group and `K` is zero, the method group can contain methods having type parameters. This allows such methods to be considered for type argument inferencing. *end note*
   - If `I` identifies a type, then the result is that type constructed with any given type arguments.
@@ -2100,7 +2152,10 @@ The *member_access* is evaluated and classified as follows:
   - If `I` identifies an instance event:
     - If the reference occurs within the class or struct in which the event is declared, and the event was declared without *event_accessor_declarations* ([§15.8.1](classes.md#1581-general)), and the reference does not occur as the left-hand side of `a +=` or `-=` operator, then `E.I` is processed exactly as if `I` was an instance field.
     - Otherwise, the result is an event access with an associated instance expression of `E`.
-- Otherwise, an attempt is made to process `E.I` as an extension method invocation ([§12.8.10.3](expressions.md#128103-extension-method-invocations)). If this fails, `E.I` is an invalid member reference, and a binding-time error occurs.
+- Otherwise, if `E` is a type other than a type parameter, or is a property access, indexer access, variable, or value, extension member lookup ([§15.14.3](classes.md#15143-extension-member-lookup)) is performed for `E.I`, including any type arguments. The result is a method group or a property access, as specified there. If lookup fails, `E.I` is an invalid member reference, and a binding-time error occurs.
+- Otherwise, `E.I` is an invalid member reference, and a binding-time error occurs.
+
+A static abstract or virtual interface member shall be accessed only through a type parameter constrained by an interface that declares or inherits that member. It cannot be accessed directly through an interface name or an instance expression. For such an access through a type parameter, the implementation invoked is the most specific implementation for the actual type argument ([§19.4.10](interfaces.md#19410-most-specific-implementation)), including an explicit implementation or a default implementation supplied by an interface. The same dispatch rule applies to abstract or virtual operators and conversions selected through a type parameter.
 
 #### 12.8.7.2 Identical simple names and type names
 
@@ -2210,6 +2265,8 @@ A  *null_conditional_member_access* expression `E` is of the form `P?.A`. The me
 
     Except that `P` is evaluated only once.
 
+For pointer result types, see [§24.6.1](unsafe-code.md#2461-general).
+
 > *Note*: In an expression of the form:
 >
 > ```csharp
@@ -2220,7 +2277,7 @@ A  *null_conditional_member_access* expression `E` is of the form `P?.A`. The me
 >
 > *end note*
 
-A *null_conditional_projection_initializer* is a restriction of *null_conditional_member_access* and has the same semantics. It only occurs as a projection initializer in an anonymous object creation expression ([§12.8.17.3](expressions.md#128173-anonymous-object-creation-expressions)).
+A *null_conditional_projection_initializer* is a restriction of *null_conditional_member_access* and has the same semantics. It only occurs as a projection initializer in an anonymous object creation expression ([§12.8.18.3](expressions.md#128183-anonymous-object-creation-expressions)).
 
 ### 12.8.9 Null-forgiving expressions
 
@@ -2435,34 +2492,9 @@ In a method invocation ([§12.8.10.2](expressions.md#128102-method-invocations))
 «expr» . «identifier» < «typeargs» > ( «args» )
 ```
 
-if the normal processing of the invocation finds no applicable methods, an attempt is made to process the construct as an extension method invocation. If «expr» or any of the «args» has compile-time type `dynamic`, extension methods will not apply.
+if the normal processing of the invocation finds no applicable methods, extension member lookup ([§15.14.3](classes.md#15143-extension-member-lookup)) is performed using «expr» as the receiver and «args» as the arguments. The receiver may be an expression for instance extension access or a type for static extension access. If the receiver or any argument has compile-time type `dynamic`, extension methods will not apply.
 
-The objective is to find the best *type_name* `C`, so that the corresponding static method invocation can take place:
-
-```csharp
-C . «identifier» ( «expr» )  
-C . «identifier» ( «expr» , «args» )  
-C . «identifier» < «typeargs» > ( «expr» )  
-C . «identifier» < «typeargs» > ( «expr» , «args» )
-```
-
-An extension method `Cᵢ.Mₑ` is ***eligible*** if:
-
-- `Cᵢ` is a non-generic, non-nested class
-- The name of `Mₑ` is *identifier*
-- `Mₑ` is accessible and applicable when applied to the arguments as a static method as shown above
-- An implicit identity, reference, boxing, or span conversion exists from *expr* to the type of the first parameter of `Mₑ`. Span conversion is not considered when overload resolution is performed for a method group conversion.
-
-The search for `C` proceeds as follows:
-
-- Starting with the closest enclosing namespace declaration, continuing with each enclosing namespace declaration, and ending with the containing compilation unit, successive attempts are made to find a candidate set of extension methods:
-  - If the given namespace or compilation unit directly contains non-generic type declarations `Cᵢ` with eligible extension methods `Mₑ`, then the set of those extension methods is the candidate set.
-  - If types `Cᵢ` imported by *using_static_directive*s and directly declared in namespaces imported by *using_namespace_directive*s in the given namespace or compilation unit, and, if the containing compilation unit is reached, imported by *global_using_static_directive*s and directly declared in namespaces imported by *global_using_namespace_directive*s in the program, directly contain eligible extension methods `Mₑ`, then the set of those extension methods is the candidate set.
-- If no candidate set is found in any enclosing namespace declaration or compilation unit, a compile-time error occurs.
-- Otherwise, overload resolution is applied to the candidate set as described in [§12.6.4](expressions.md#1264-overload-resolution). If no single best method is found, a compile-time error occurs.
-- `C` is the type within which the best method is declared as an extension method.
-
-Using `C` as a target, the method call is then processed as a static method invocation ([§12.6.6](expressions.md#1266-function-member-invocation)).
+Original-style extension methods and methods declared in extension blocks participate in the same lookup and type inference. The selected method is invoked through its static implementation method ([§12.6.6](expressions.md#1266-function-member-invocation)). If an invocable extension property is selected, its value is obtained and invoked according to [§12.8.10.1](expressions.md#128101-general).
 
 > *Note*: Unlike an instance method invocation, no exception is thrown when *expr* evaluates to a null reference. Instead, this `null` value is passed to the extension method as it would be via a regular static method invocation. It is up to the extension method implementation to decide how to respond to such a call. *end note*
 
@@ -2654,9 +2686,9 @@ The *primary_expression* of an *element_access* shall not be an *array_creation_
 An *element_access* is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)) if at least one of the following holds:
 
 - The *primary_expression* has compile-time type `dynamic`.
-- At least one expression of the *argument_list* has compile-time type `dynamic`, and the *primary_no_array_creation_expression* does not have an inline array type ([§16.6](structs.md#166-inline-arrays)) or there is more than one *argument* in the *argument_list*.
+- At least one expression of the *argument_list* has compile-time type `dynamic`, and either the *primary_expression* does not have an inline array type ([§16.6](structs.md#166-inline-arrays)) or there is more than one *argument* in the *argument_list*.
 
-In this case the compile-time type of the *element_access* depends on the compile-time type of its *primary_expression*: if it has an array type then the compile-time type is the element type of that array type; otherwise the compile-time type is `dynamic` and the *element_access* is classified as a value of type `dynamic`. The rules below to determine the meaning of the *element_access* are then applied at run-time, using the run-time type instead of the compile-time type of those of the *primary_expression* and *argument_list* expressions which have the compile-time type `dynamic`. If the *primary_expression* does not have compile-time type `dynamic`, then the element access undergoes a limited compile-time check as described in [§12.6.5](expressions.md#1265-compile-time-checking-of-dynamic-member-invocation).
+In this case the compile-time type of the *element_access* depends on the compile-time type of its *primary_expression*: if it has an array type then the compile-time type is the element type of that array type; otherwise the compile-time type is `dynamic` and the *element_access* is classified as a value of type `dynamic`. The rules below to determine the meaning of the *element_access* are then applied at run-time, using the run-time type instead of the compile-time type of those of the *primary_expression* and *argument_list* expressions which have the compile-time type `dynamic`, except that a receiver of compile-time type `dynamic` does not select inline array element access. If the *primary_expression* does not have compile-time type `dynamic`, then the element access undergoes a limited compile-time check as described in [§12.6.5](expressions.md#1265-compile-time-checking-of-dynamic-member-invocation).
 
 > *Example*:
 >
@@ -2670,11 +2702,14 @@ In this case the compile-time type of the *element_access* depends on the compil
 >
 > *end example*
 
-If the *primary_expression* of an *element_access* is a value of an *array_type*, the *element_access* is an array access ([§12.8.12.2](expressions.md#128122-array-access)). Otherwise, if the *primary_no_array_creation_expression* of an *element_access* is a variable or value of an inline array type and the *argument_list* consists of a single argument, the *element_access* is an inline array element access ([§12.8.12.3](expressions.md#128123-inline-array-element-access)). Otherwise, the *primary_no_array_creation_expression* shall be a variable or value of a class, struct, or interface type that has one or more indexer members, in which case the *element_access* is an indexer access ([§12.8.12.5](expressions.md#128125-indexer-access)).
+The meaning of an *element_access* is determined by the following ordered rules:
 
-- a value of an array type, the *element_access* is an array access ([§12.8.12.2](expressions.md#128122-array-access));
-- a value of `string` type, the *element_access* is a string access ([§12.8.12.4](expressions.md#128124-string-access));
-- otherwise, the *primary_expression* shall be a variable or value of a class, struct, or interface type that has one or more indexer members, in which case the *element_access* is an indexer access ([§12.8.12.5](expressions.md#128125-indexer-access)).
+- If the *primary_expression* is a value of an array type, the *element_access* is an array access ([§12.8.12.2](expressions.md#128122-array-access)).
+- Otherwise, if the *primary_expression* is a value of `string` type, the *element_access* is a string access ([§12.8.12.4](expressions.md#128124-string-access)).
+- Otherwise, if the *primary_expression* has compile-time inline array type ([§16.6](structs.md#166-inline-arrays)) and designates a variable or value, and the *argument_list* consists of a single argument, the *element_access* is an inline array element access ([§12.8.12.3](expressions.md#128123-inline-array-element-access)).
+- Otherwise, the *primary_expression* shall be a variable or value of a class, struct, or interface type that has one or more indexer members, in which case the *element_access* is an indexer access ([§12.8.12.5](expressions.md#128125-indexer-access)).
+
+An *initializer_target* of the form `'[' argument_list ']'` in an object initializer ([§12.8.18.2.2](expressions.md#1281822-object-initializers)) uses indexer binding, not inline array element access. A suitable declared indexer of an inline array type can therefore be used in an object initializer.
 
 #### 12.8.12.2 Array access
 
@@ -2715,47 +2750,49 @@ The run-time processing of an array access of the form `P[A]`, where `P` is a *p
 
 #### 12.8.12.3 Inline array element access
 
-For access to an element in an inline array ([§16.6](structs.md#166-inline-arrays)), the *primary_no_array_creation_expression* of the *element_access* shall designate an inline array. Furthermore, the *argument_list* shall contain a single *argument*, which is not a named argument ([§12.6.2.1](expressions.md#12621-general)). That *argument* shall be of type `int`, or be implicitly convertible to type `int`, `System.Index`, or `System.Range`.
+For access to an element in an inline array ([§16.6](structs.md#166-inline-arrays)), the *primary_expression* of the *element_access* shall designate an inline array. Furthermore, the *argument_list* shall contain a single unnamed value argument ([§12.6.2.1](expressions.md#12621-general)). That *argument* shall be of type `int`, or be implicitly convertible to type `int`, `System.Index`, or `System.Range`. The first applicable case in the order given below is used. Let `T` be the element type and `L` the declared length of the inline array.
 
-It is a compile-time error if *argument* is a constant expression whose value results in an index outside the bounds of the inline array. If at runtime the value of *argument* results in an index outside the bounds of the inline array, a `System.IndexOutOfRangeException` is thrown.
+The receiver is evaluated once, followed by the argument and its applicable conversion, each evaluated once. If any evaluation or conversion throws an exception, no further steps are executed. For a variable receiver, the access uses the designated storage; for a value receiver, it uses the resulting value.
+
+It is a compile-time error if *argument* is a constant expression whose value results in an index outside the bounds of the inline array. An integer-based index outside the interval from zero through `L - 1` throws a `System.IndexOutOfRangeException` at run-time. Range validation and its exception are specified below.
 
 **When *argument*’s type is `int`**
 
-If *primary_no_array_creation_expression* is a writable variable, the result of evaluating an inline array element access is a writable variable equivalent to invoking the indexer
+If *primary_expression* is a writable variable, the result of evaluating an inline array element access is a writable variable equivalent to invoking the indexer
 
 ```csharp
 public ref T this[int index] { get; }
 ```
 
-with *argument* as the index, on an instance of `System.Span<T>` that was created from the inline array designated by *primary_no_array_creation_expression*. For the purpose of ref-safety analysis, the safe-context ([§9.7.2.1](variables.md#9721-general)) of the access is equivalent to that for an invocation of a method with the signature
+with *argument* as the index, on an instance of `System.Span<T>` that was created from the inline array designated by *primary_expression*. For the purpose of ref-safety analysis, the ref-safe-context ([§9.7.2.6](variables.md#9726-function-invocation)) and safe-context ([§16.8.15.6](structs.md#168156-method-and-property-invocation)) of the access are those of an invocation passing the receiver by reference to a method with the signature
 
 ```csharp
 static ref T GetItem(ref «InlineArrayType» array)
 ```
 
-The resulting variable is considered movable if and only if *primary_no_array_creation_expression* is movable.
+The resulting variable is considered movable if and only if *primary_expression* is movable.
 
-If *primary_no_array_creation_expression* is a readonly variable, the result of evaluating an inline array element access is a readonly variable equivalent to invoking the indexer
+If *primary_expression* is a readonly variable, the result of evaluating an inline array element access is a readonly variable equivalent to invoking the indexer
 
 ```csharp
 public ref readonly T this[int index] { get; }
 ```
 
-with *argument* as the index, on an instance of `System.ReadOnlySpan<T>` that was created from the inline array designated by *primary_no_array_creation_expression*. For the purpose of ref-safety analysis, the safe-context of the access is equivalent to that for an invocation of a method with the signature
+with *argument* as the index, on an instance of `System.ReadOnlySpan<T>` that was created from the inline array designated by *primary_expression*. For the purpose of ref-safety analysis, the ref-safe-context and safe-context of the access are those of an invocation passing the receiver as an input argument to a method with the signature
 
 ```csharp
 static ref readonly T GetItem(in «InlineArrayType» array)
 ```
 
-The resulting variable is considered movable if and only if *primary_no_array_creation_expression* is movable.
+The resulting variable is considered movable if and only if *primary_expression* is movable.
 
-If *primary_no_array_creation_expression* is a value, the result of evaluating an inline array element access is a value equivalent to invoking the indexer
+If *primary_expression* is a value, the result of evaluating an inline array element access is a value equivalent to invoking the indexer
 
 ```csharp
 public ref readonly T this[int index] { get; }
 ```
 
-with *argument* as the index, on an instance of `System.ReadOnlySpan<T>` that was created from the inline array designated by *primary_no_array_creation_expression*. For the purpose of ref-safety analysis the safe-context of the access are equivalent to that for an invocation of a method with the signature
+with *argument* as the index, on an instance of `System.ReadOnlySpan<T>` that was created from the inline array designated by *primary_expression*. For the purpose of ref-safety analysis, the safe-context of the access is that of an invocation passing the receiver by value to a method with the signature
 
 ```csharp
 static T GetItem(«InlineArrayType» array)
@@ -2799,31 +2836,33 @@ The value of *argument* is converted to `int` and the element access is interpre
 
 **When *argument*’s type is implicitly convertible to `System.Index`**
 
-*argument* is converted to `System.Index` and then to an `int`-based index value indicating the element position relative to the start of the inline array. Then, the element access is interpreted as described when *argument*’s type is `int`.
+*argument* is converted to `System.Index`. Its offset relative to the start of the inline array is obtained using `GetOffset(L)` ([§18.2](ranges.md#182-the-index-type)). Then, the element access is interpreted as described when *argument*’s type is `int`, using that offset.
 
 Using an index of `System.Index` to access an element in a non-inline array is described in [§12.8.12.2](expressions.md#128122-array-access). However, note carefully that that process is *not* used when an inline array is indexed using a `System.Index`. Specifically, an inline array element access ignores any declared indexers in the inline array type. See [§16.6](structs.md#166-inline-arrays) for more information.
 
 **When *argument*’s type is implicitly convertible to `System.Range`**
 
-If *primary_no_array_creation_expression* is a writable variable, the result of evaluating an inline array element access is a variable equivalent to invoking the method
+*argument* is converted to `System.Range`. The start offset `S` and end offset `E` are computed from its `Start` and `End` indices using `GetOffset(L)`. If `S` or `E` is outside the interval from zero through `L`, or `E` is less than `S`, a `System.ArgumentOutOfRangeException` is thrown and no further steps are executed. The slice starts at `S` and has length `E - S` ([§18.3](ranges.md#183-the-range-type)).
+
+If *primary_expression* is a writable variable, the result of evaluating an inline array element access is a value of type `System.Span<T>` equivalent to invoking the method
 
 ```csharp
-public Span<T> Slice (int start, int length)
+public System.Span<T> Slice(int start, int length)
 ```
 
-passing the `int` equivalents of the Range’s start and end Indexes, respectively, on an instance of `System.Span<T>` that was created from the inline array designated by *primary_no_array_creation_expression*. For the purpose of ref-safety analysis, the safe-context ([§9.7.2.1](variables.md#9721-general)) of the access is equivalent to that for an invocation of a method with the signature
+passing `S` and `E - S`, respectively, on an instance of `System.Span<T>` that was created from the inline array designated by *primary_expression*. For the purpose of ref-safety analysis, the safe-context of the access is that of an invocation passing the receiver by reference to a method with the signature
 
 ```csharp
 static System.Span<T> GetSlice(ref «InlineArrayType» array)
 ```
 
-If *primary_no_array_creation_expression* is a readonly variable, the result of evaluating an inline array element access is a value equivalent to invoking the method
+If *primary_expression* is a readonly variable, the result of evaluating an inline array element access is a value of type `System.ReadOnlySpan<T>` equivalent to invoking the method
 
 ```csharp
-public ReadOnlySpan<T> Slice (int start, int length)
+public System.ReadOnlySpan<T> Slice(int start, int length)
 ```
 
-passing the `int` equivalents of the Range’s start and end Indexes, respectively, on an instance of `System.ReadOnlySpan<T>` that was created from the inline array designated by *primary_no_array_creation_expression*. For the purpose of ref-safety analysis, the safe-context of the access is equivalent to that for an invocation of a method with the signature
+passing `S` and `E - S`, respectively, on an instance of `System.ReadOnlySpan<T>` that was created from the inline array designated by *primary_expression*. For the purpose of ref-safety analysis, the safe-context of the access is that of an invocation passing the receiver as an input argument to a method with the signature
 
 ```csharp
 static System.ReadOnlySpan<T> GetSlice(in «InlineArrayType» array)
@@ -2831,7 +2870,9 @@ static System.ReadOnlySpan<T> GetSlice(in «InlineArrayType» array)
 
 Using an index of `System.Range` to access an element in a non-inline array is described in [§12.8.12.2](expressions.md#128122-array-access). However, note carefully that that process is *not* used when an inline array is indexed using a `System.Range`. Specifically, an inline array element access ignores any declared Slice methods in the inline array type. See [§16.6](structs.md#166-inline-arrays) for more information.
 
-If *primary_no_array_creation_expression* is a value, an error is reported.
+If *primary_expression* is a value, an error is reported.
+
+In the modeled invocations for element references and slice values, a by-reference receiver argument contributes the contexts of the actual inline array storage, as for the corresponding implicit inline array conversion ([§10.2.23](conversions.md#10223-implicit-inline-array-conversions)). The signatures specify ref-safety semantics; they do not require methods with these names to be declared or invoked.
 
 > *Example*:
 >
@@ -2985,6 +3026,8 @@ A *null_conditional_element_access* expression `E` is of the form `P?[A]B`; wher
 
     Except that `P` is evaluated only once.
 
+For pointer result types, see [§24.6.1](unsafe-code.md#2461-general).
+
 > *Note*: In an expression of the form:
 >
 > ```csharp
@@ -3022,7 +3065,23 @@ A *this_access* is permitted only in the *block* of an instance constructor, an 
 
 Use of `this` in a *primary_expression* in a context other than the ones listed above is a compile-time error. In particular, it is not possible to refer to `this` in a static method, a static property accessor, or in a *variable_initializer* of a field declaration.
 
-### 12.8.15 Base access
+### 12.8.15 Backing field access
+
+A *field_expression* accesses the backing field of a property ([§15.7.5](classes.md#1575-field-backed-property)).
+
+```ANTLR
+field_expression
+    : 'field'
+    ;
+```
+
+The contextual keyword `field` is recognized as a *field_expression* when used as a *primary_expression* in a property accessor body, an attribute applied to such an accessor, or the expression body of a property. This includes occurrences within nested anonymous functions, local functions, and query expressions. The property shall be non-ref-valued.
+
+A *field_expression* has the type of the property and is classified in the same way as a field access ([§12.8.7](expressions.md#1287-member-access)) to its backing field. For a static property, it accesses the static backing field. For an instance property, it accesses the backing field of `this`; the usual restrictions on accessing and capturing `this` apply.
+
+Within these contexts, an identifier named `field` declared as a local variable, local constant, local function, parameter, type parameter, or query range variable shall use the `@` prefix or a Unicode character escape. Identifiers spelled `@field` or using a Unicode character escape, and identifiers in member accesses such as `this.field`, are resolved by the ordinary name lookup rules, not as *field_expression*s.
+
+### 12.8.16 Base access
 
 A *base_access* consists of the keyword `base` followed by either a “`.`” token and an identifier and optional *type_argument_list* or an *argument_list* enclosed in square brackets:
 
@@ -3041,7 +3100,7 @@ When a *base_access* references a virtual function member (a method, property, o
 
 > *Note*: Unlike `this`, `base` is not an expression in itself. It is a keyword only used in the context of a *base_access* or a *constructor_initializer* ([§15.11.2](classes.md#15112-constructor-initializers)). *end note*
 
-### 12.8.16 Postfix increment and decrement operators
+### 12.8.17 Postfix increment and decrement operators
 
 ```ANTLR
 post_increment_expression
@@ -3053,11 +3112,15 @@ post_decrement_expression
     ;
 ```
 
-The following applies when *primary_expression* has a non-user-defined type:
+Instance extension operators are selected by extension operator lookup ([§15.14.6](classes.md#15146-extension-operators)) and use the binding and evaluation rules for the corresponding ordinary instance operator, invoking the implementation method instead.
 
-The operand of a postfix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access. The result of the operation is a value of the same type as the operand.
+The operand of a postfix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access.
 
 If the *primary_expression* has the compile-time type `dynamic` then the operator is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)), the *post_increment_expression* or *post_decrement_expression* has the compile-time type `dynamic` and the following rules are applied at run-time using the run-time type of the *primary_expression*.
+
+For a statically bound operation `x «op»`, instance increment operator overload resolution ([§12.4.4.2](expressions.md#12442-instance-increment-operator-overload-resolution)) is attempted when `x` is classified as a variable and the result is discarded. If an instance operator is selected, the operation is evaluated as specified in [§12.4.5](expressions.md#1245-evaluation-of-instance-increment-and-compound-assignment-operators).
+
+The remaining rules of this subclause apply when instance resolution was not attempted or yielded no result without a binding-time error. In this case the result is a value of the same type as the operand.
 
 If the operand of a postfix increment or decrement operation is a property or indexer access, the property or indexer shall have both a get and a set or init accessor. If this is not the case, a binding-time error occurs.
 
@@ -3074,38 +3137,21 @@ The run-time processing of a postfix increment or decrement operation of the for
   - The value returned by the operator is converted to the type of `x` and stored in the location given by the earlier evaluation of `x`.
   - The saved value of `x` becomes the result of the operation.
 - If `x` is classified as a property or indexer access:
-  - The instance expression (if `x` is not `static`) and the argument list (if `x` is an indexer access) associated with `x` are evaluated, and the results are used in the subsequent get and set or init accessor invocations.
+  - The instance expression (if `x` is not `static`) and the argument list (if `x` is an indexer access) associated with `x` are evaluated, and the results are used in the subsequent get and set or init accessor invocations. This includes saving and reusing a constructed non-array parameter collection as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
   - The get accessor of `x` is invoked and the returned value is saved.
   - The saved value of `x` is converted to the operand type of the selected operator and the operator is invoked with this value as its argument.
   - The value returned by the operator is converted to the type of `x` and the set or init accessor of `x` is invoked with this value as its value argument.
   - The saved value of `x` becomes the result of the operation.
 
-The `++` and `--` operators also support prefix notation ([§12.9.7](expressions.md#1297-prefix-increment-and-decrement-operators)). The result of `x++` or `x--` is the value of `x` *before* the operation, whereas the result of `++x` or `--x` is the value of `x` *after* the operation. In either case, `x` itself has the same value after the operation.
+The `++` and `--` operators also support prefix notation ([§12.9.7](expressions.md#1297-prefix-increment-and-decrement-operators)). When both operations use static or predefined operators, the result of `x++` or `x--` is the value of `x` *before* the operation, whereas the result of `++x` or `--x` is the value of `x` *after* the operation. In either case, `x` itself has the same value after the operation.
 
 An operator `++` or operator `--` implementation can be invoked using either postfix or prefix notation. It is not possible to have separate operator implementations for the two notations.
 
-The following applies when *primary_expression* has a user-defined type:
+> *Note*: If a type `U` provides only an instance `operator++`, a statement `x++;` can use that operator, but `var y = x++;` requires a static or predefined operator and is an error. *end note*
 
-A user-defined type may provide a static form, an instance form, or both forms, of *operator_declaration* for this operator ([§15.10.5](classes.md#15105-increment-operators)).
+### 12.8.18 The new operator
 
-If the result of the operation is used or `x` in `x «op»` is not classified as a variable, the operation is processed by applying unary operator overload resolution as
-specified earlier in this subclause for non-user-defined types.
-
-> *Note*: Consider a user-defined type, `U`, that declares an instance `operator++` but not a static one. Given an instance of `U` called `x`, `x++` produces an error as the result is used but no unary operator overload resolution is possible. *end note*
-
-Otherwise, priority is given to the instance increment operator, if one exists, as follows:
-
-First, an attempt is made to process the operation by applying
-instance increment operator overload resolution ([§12.4.4.2](expressions.md#12442-instance-increment-operator-overload-resolution)). If the process produces no result and no error, then the operation is processed by applying unary operator overload resolution as specified earlier in this subclause for non-user-defined types.
-
-Otherwise, `x«op»` is evaluated as follows:
-
-- If the type of `x` is known to be a reference type, the operator method is invoked on `x`. If `x` is `null`, the operator method invocation shall throw a `NullReferenceException`.
-- If the type of `x` is not known to be a reference type, the operator method is invoked on `x`.
-
-### 12.8.17 The new operator
-
-#### 12.8.17.1 General
+#### 12.8.18.1 General
 
 The `new` operator is used to create new instances of types.
 
@@ -3119,9 +3165,9 @@ The `new` operator implies creation of an instance of a type, but does not neces
 
 > *Note*: Delegate creation expressions do not always create new instances. When the expression is processed in the same way as a method group conversion ([§10.8](conversions.md#108-method-group-conversions)) or an anonymous function conversion ([§10.7](conversions.md#107-anonymous-function-conversions)) this may result in an existing delegate instance being reused. *end note*
 
-#### 12.8.17.2 Object creation expressions
+#### 12.8.18.2 Object creation expressions
 
-##### 12.8.17.2.1 General
+##### 12.8.18.2.1 General
 
 An *object_creation_expression* is used to create a new instance of a *class_type* or a *value_type*.
 
@@ -3152,7 +3198,7 @@ The optional *argument_list* ([§12.6.2](expressions.md#1262-argument-lists)) is
 
 An object creation expression can omit the constructor argument list and enclosing parentheses provided it includes an object initializer or collection initializer. Omitting the constructor argument list and enclosing parentheses is equivalent to specifying an empty argument list.
 
-Processing of an object creation expression that includes an object initializer or collection initializer consists of first processing the instance constructor and then processing the member or element initializations specified by the object initializer ([§12.8.17.2.2](expressions.md#1281722-object-initializers)) or collection initializer ([§12.8.17.2.3](expressions.md#1281723-collection-initializers)).
+Processing of an object creation expression that includes an object initializer or collection initializer consists of first processing the instance constructor and then processing the member or element initializations specified by the object initializer ([§12.8.18.2.2](expressions.md#1281822-object-initializers)) or collection initializer ([§12.8.18.2.3](expressions.md#1281823-collection-initializers)).
 
 If any of the arguments in the optional *argument_list* has the compile-time type `dynamic` then the *object_creation_expression* is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)) and the following rules are applied at run-time using the run-time type of those arguments of the *argument_list* that have the compile-time type `dynamic`. However, the object creation undergoes a limited compile-time check as described in [§12.6.5](expressions.md#1265-compile-time-checking-of-dynamic-member-invocation).
 
@@ -3163,7 +3209,7 @@ The binding-time processing of an *object_creation_expression* of the form `new 
   - Otherwise, the *object_creation_expression* is a default constructor invocation. The result of the *object_creation_expression* is a value of type `T`, namely the default value for `T` as defined in [§8.3.3](types.md#833-default-constructors).
 - Otherwise, if `T` is a *type_parameter* and `A` is not present:
   - If no value type constraint or constructor constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)) has been specified for `T`, a binding-time error occurs.
-  - The result of the *object_creation_expression* is a value of the run-time type that the type parameter has been bound to, produced by invoking that type's public parameterless instance constructor. For a value type with an explicitly declared parameterless instance constructor, that constructor is invoked; otherwise, the value type's default value is produced. The run-time type may be a reference type or a value type.
+  - The result of the *object_creation_expression* is a value of the run-time type that the type parameter has been bound to, produced by invoking that type’s public parameterless instance constructor. For a value type with an explicitly declared parameterless instance constructor, that constructor is invoked; otherwise, the value type’s default value is produced. The run-time type may be a reference type or a value type.
 - Otherwise, if `T` is a *class_type* or a *struct_type*:
   - If `T` is an abstract or static *class_type*, a compile-time error occurs.
   - The instance constructor to invoke is determined using the overload resolution rules of [§12.6.4](expressions.md#1264-overload-resolution). The set of candidate instance constructors consists of all accessible instance constructors declared in `T`, which are applicable with respect to `A` ([§12.6.4.2](expressions.md#12642-applicable-function-member)). If the set of candidate instance constructors is empty, or if a single best instance constructor cannot be identified, a binding-time error occurs.
@@ -3182,7 +3228,7 @@ The run-time processing of an *object_creation_expression* of the form `new T(A)
   - An instance of type `T` is created by allocating a temporary local variable. Since an instance constructor of a *struct_type* is required to definitely assign a value to each field of the instance being created, no initialization of the temporary variable is necessary.
   - The instance constructor is invoked according to the rules of function member invocation ([§12.6.6](expressions.md#1266-function-member-invocation)). A reference to the newly allocated instance is automatically passed to the instance constructor and the instance can be accessed from within that constructor as this.
 
-##### 12.8.17.2.2 Object initializers
+##### 12.8.18.2.2 Object initializers
 
 An ***object initializer*** specifies values for zero or more fields, properties, or indexed elements of an object.
 
@@ -3197,7 +3243,7 @@ member_initializer_list
     ;
 
 member_initializer
-    : initializer_target '=' 'ref'? initializer_value
+    : initializer_target '=' initializer_value
     ;
 
 initializer_target
@@ -3206,26 +3252,95 @@ initializer_target
     ;
 
 initializer_value
-    : 'ref'? expression
+    : expression
+    | 'ref' variable_reference
     | object_or_collection_initializer
     ;
 ```
 
-An object initializer consists of a sequence of member initializers, enclosed by `{` and `}` tokens and separated by commas. Each *member_initializer* shall designate a target for the initialization. An *identifier* shall name an accessible field or property of the object being initialized, whereas an *argument_list* enclosed in square brackets shall specify arguments for an accessible indexer on the object being initialized. It is an error for an object initializer to include more than one member initializer for the same field or property.
+An object initializer consists of a sequence of member initializers, enclosed by `{` and `}` tokens and separated by commas. Each *member_initializer* shall designate a target for the initialization. An *identifier* shall name an accessible field or property of the object being initialized, whereas an *argument_list* enclosed in square brackets shall specify arguments for an accessible indexer on the object being initialized. If ordinary member lookup for an *identifier* finds no match, extension member lookup ([§15.14.3](classes.md#15143-extension-member-lookup)) is performed with the object being initialized as the receiver; the result shall be an instance property. It is an error for an object initializer to include more than one member initializer for the same field or property.
 
 > *Note*: While an object initializer is not permitted to set the same field or property more than once, there are no such restrictions for indexers. An object initializer may contain multiple initializer targets referring to indexers, and may even use the same indexer arguments multiple times. *end note*
 
-Each *initializer_target* is followed by an equals sign and either an expression, an object initializer or a collection initializer. It is not possible for expressions within the object initializer to refer to the newly created object it is initializing.
+Each *initializer_target* is followed by an equals sign and either an expression, `ref` followed by a *variable_reference*, an object initializer or a collection initializer. It is not possible for expressions within the object initializer to refer to the newly created object it is initializing.
 
 In the *argument_list* of an *initializer_target* there is no implicit support for arguments of type `Range` ([§18.4.3](ranges.md#1843-implicit-range-support)).
 
 A member initializer that specifies an expression after the equals sign is processed in the same way as an assignment ([§12.24.2](expressions.md#12242-simple-assignment)) to the target.
 
+A member initializer that specifies `ref` followed by a *variable_reference* retargets a ref field of the object being initialized. It is processed as a ref assignment ([§12.24.4](expressions.md#12244-ref-assignment)) to that field, including the requirements on the target, identity conversion, writability, and safe-contexts.
+
 A member initializer that specifies an object initializer after the equals sign is a ***nested object initializer***, i.e., an initialization of an embedded object. Instead of assigning a new value to the field or property, the assignments in the nested object initializer are treated as assignments to members of the field or property. Nested object initializers cannot be applied to properties with a value type, or to read-only fields with a value type.
 
-A member initializer that specifies a collection initializer after the equals sign is an initialization of an embedded collection. Instead of assigning a new collection to the target field, property, or indexer, the elements given in the initializer are added to the collection referenced by the target. The target shall be of a collection type that satisfies the requirements specified in [§12.8.17.2.3](expressions.md#1281723-collection-initializers).
+A member initializer that specifies a collection initializer after the equals sign is an initialization of an embedded collection. Instead of assigning a new collection to the target field, property, or indexer, the elements given in the initializer are added to the collection referenced by the target. The target shall be of a collection type that satisfies the requirements specified in [§12.8.18.2.3](expressions.md#1281823-collection-initializers).
+
+When the invoked constructor requires a member to be initialized ([§15.11.1](classes.md#15111-general)), the object initializer shall include an assignment to that member, whether a simple assignment ([§12.24.2](expressions.md#12242-simple-assignment)) or, for a ref field, a ref assignment ([§12.24.4](expressions.md#12244-ref-assignment)). A nested object initializer or collection initializer for that member is a compile-time error. If the constructor is decorated with the `SetsRequiredMembers` attribute ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)), this requirement does not apply.
 
 When an initializer target refers to an indexer, the arguments to the indexer shall always be evaluated exactly once. Thus, even if the arguments end up never getting used (e.g., because of an empty nested initializer), they are evaluated for their side effects.
+
+For an expanded non-array parameter collection, this evaluation includes constructing and saving the collection even if there are no expanded arguments or the nested initializer is empty. The saved collection is reused for every accessor invocation generated for this initializer target. Array parameter collections instead save the expanded element values, as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
+
+> *Example*: A non-array parameter collection is constructed once for a nested initializer target, including an empty nested initializer:
+>
+> <!-- Example: {template:"standalone-console-without-using", name:"ParamsIndexerCollectionCaching", inferOutput:true} -->
+> ```csharp
+> using System;
+> using System.Collections;
+> using System.Collections.Generic;
+>
+> class Elements : IEnumerable<int>
+> {
+>     private static int nextId;
+>     public int Id { get; } = ++nextId;
+>
+>     public Elements() => Console.WriteLine($"Create {Id}");
+>     public void Add(int value) => Console.WriteLine($"Add {value}");
+>     public IEnumerator<int> GetEnumerator() => throw null;
+>     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+> }
+>
+> class Item
+> {
+>     public int A { get; set; }
+>     public int B { get; set; }
+> }
+>
+> class C
+> {
+>     public Item this[int key, params Elements values]
+>     {
+>         get
+>         {
+>             Console.WriteLine($"Get {values.Id}");
+>             return new Item();
+>         }
+>     }
+>
+>     static void Main()
+>     {
+>         _ = new C { [1, 2] = { A = 3, B = 4 } };
+>         _ = new C { [1] = { } };
+>     }
+> }
+> ```
+>
+> produces the output:
+>
+> ```console
+> Create 1
+> Add 2
+> Get 1
+> Get 1
+> Create 2
+> ```
+>
+> `Elements` has no `Count` or `Length` member. The empty nested initializer still constructs an empty `Elements`, but does not invoke the getter.
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
+When an initializer target uses implicit `Index` support ([§18.4.2](ranges.md#1842-implicit-index-support)), a nonempty nested initializer shall compute the integer offset passed to the `int`-based indexer once and reuse it for each indexer access required by that initializer. Any required evaluation of the countable property shall occur once, as part of that computation. For an empty nested initializer, the argument expression is evaluated, but neither the countable property nor the indexer is accessed.
 
 > *Example*: The following class represents a point with two coordinates:
 >
@@ -3333,7 +3448,7 @@ When an initializer target refers to an indexer, the arguments to the indexer sh
 >
 > *end example*
 
-##### 12.8.17.2.3 Collection initializers
+##### 12.8.18.2.3 Collection initializers
 
 A collection initializer specifies the elements of a collection.
 
@@ -3422,7 +3537,7 @@ The collection object to which a collection initializer is applied shall be of a
 >
 > *end example*
 
-#### 12.8.17.3 Anonymous object creation expressions
+#### 12.8.18.3 Anonymous object creation expressions
 
 An *anonymous_object_creation_expression* is used to create an object of an anonymous type.
 
@@ -3501,7 +3616,7 @@ Within the same program, two anonymous object initializers that specify a sequen
 
 The `Equals` and `GetHashcode` methods on anonymous types override the methods inherited from `object`, and are defined in terms of the `Equals` and `GetHashcode` of the properties, so that two instances of the same anonymous type are equal if and only if all their properties are equal.
 
-A member declarator can be abbreviated to a simple name ([§12.8.4](expressions.md#1284-simple-names)), a member access ([§12.8.7](expressions.md#1287-member-access)), a null conditional projection initializer [§12.8.8](expressions.md#1288-null-conditional-member-access) or a base access ([§12.8.15](expressions.md#12815-base-access)). This is called a ***projection initializer*** and is shorthand for a declaration of and assignment to a property with the same name. Specifically, member declarators of the forms
+A member declarator can be abbreviated to a simple name ([§12.8.4](expressions.md#1284-simple-names)), a member access ([§12.8.7](expressions.md#1287-member-access)), a null conditional projection initializer [§12.8.8](expressions.md#1288-null-conditional-member-access) or a base access ([§12.8.16](expressions.md#12816-base-access)). This is called a ***projection initializer*** and is shorthand for a declaration of and assignment to a property with the same name. Specifically, member declarators of the forms
 
 `«identifier»`, `«expr» . «identifier»` and `«expr» ? . «identifier»`
 
@@ -3511,7 +3626,7 @@ are precisely equivalent to the following, respectively:
 
 Thus, in a projection initializer the identifier selects both the value and the field or property to which the value is assigned. Intuitively, a projection initializer projects not just a value, but also the name of the value.
 
-#### 12.8.17.4 Array creation expressions
+#### 12.8.18.4 Array creation expressions
 
 An *array_creation_expression* is used to create a new instance of an *array_type*.
 
@@ -3618,7 +3733,7 @@ An array creation expression permits instantiation of an array with elements of 
 >
 > *end example*
 
-Implicitly typed array creation expressions can be combined with anonymous object initializers ([§12.8.17.3](expressions.md#128173-anonymous-object-creation-expressions)) to create anonymously typed data structures.
+Implicitly typed array creation expressions can be combined with anonymous object initializers ([§12.8.18.3](expressions.md#128183-anonymous-object-creation-expressions)) to create anonymously typed data structures.
 
 > *Example*:
 >
@@ -3641,7 +3756,7 @@ Implicitly typed array creation expressions can be combined with anonymous objec
 >
 > *end example*
 
-#### 12.8.17.5 Delegate creation expressions
+#### 12.8.18.5 Delegate creation expressions
 
 A *delegate_creation_expression* is used to obtain an instance of a *delegate_type*.
 
@@ -3653,7 +3768,7 @@ delegate_creation_expression
 
 The argument of a delegate creation expression shall be a method group, an anonymous function, or a value of either the compile-time type `dynamic` or a *delegate_type*. If the argument is a method group, it identifies the method and, for an instance method, the object for which to create a delegate. If the argument is an anonymous function it directly defines the parameters and method body of the delegate target. If the argument is a value it identifies a delegate instance of which to create a copy.
 
-If the *expression* has the compile-time type `dynamic`, the *delegate_creation_expression* is dynamically bound ([§12.8.17.5](expressions.md#128175-delegate-creation-expressions)), and the rules below are applied at run-time using the run-time type of the *expression*. Otherwise, the rules are applied at compile-time.
+If the *expression* has the compile-time type `dynamic`, the *delegate_creation_expression* is dynamically bound ([§12.8.18.5](expressions.md#128185-delegate-creation-expressions)), and the rules below are applied at run-time using the run-time type of the *expression*. Otherwise, the rules are applied at compile-time.
 
 The binding-time processing of a *delegate_creation_expression* of the form new `D(E)`, where `D` is a *delegate_type* and `E` is an *expression*, consists of the following steps:
 
@@ -3697,7 +3812,7 @@ It is not possible to create a delegate that refers to a property, indexer, user
 >
 > *end example*
 
-### 12.8.18 The typeof operator
+### 12.8.19 The typeof operator
 
 The `typeof` operator is used to obtain the `System.Type` object for a type.
 
@@ -3814,7 +3929,7 @@ The `typeof` operator can be used on a type parameter. It is a compile time erro
 
 It is an error to use `generic_dimension_specifier` outside of a `typeof` or `nameof` expression.  Within either of those expressions it is an error to use `generic_dimension_specifier` within a `type_argument_list`, `array_type`, `pointer_type`, or `nullable_type`.
 
-### 12.8.19 The sizeof operator
+### 12.8.20 The sizeof operator
 
 The `sizeof` operator returns the number of 8-bit bytes occupied by a variable of a given type.
 
@@ -3846,7 +3961,7 @@ For an enum type `T`, the result of the expression `sizeof(T)` is a constant va
 
 For all other operand types, the `sizeof` operator is specified in [§24.6.9](unsafe-code.md#2469-the-sizeof-operator), and is allowed only in an unsafe context.
 
-### 12.8.20 The checked and unchecked operators
+### 12.8.21 The checked and unchecked operators
 
 The `checked` and `unchecked` operators are used to control the overflow-checking context for integral-type arithmetic operations and conversions. They may also be used to control the overflow-checking context for various operations and conversions involving user-defined types ([§15.10.1](classes.md#15101-general)).
 
@@ -3866,17 +3981,19 @@ The overflow checking context can also be controlled through the `checked` and `
 
 The following operations are affected by the overflow checking context established by the checked and unchecked operators and statements:
 
-- The predefined `++` and `--` operators ([§12.8.16](expressions.md#12816-postfix-increment-and-decrement-operators) and [§12.9.7](expressions.md#1297-prefix-increment-and-decrement-operators)), when the operand is of an integral or enum type.
+- The predefined `++` and `--` operators ([§12.8.17](expressions.md#12817-postfix-increment-and-decrement-operators) and [§12.9.7](expressions.md#1297-prefix-increment-and-decrement-operators)), when the operand is of an integral or enum type.
 - The predefined `-` unary operator ([§12.9.3](expressions.md#1293-unary-minus-operator)), when the operand is of an integral type.
 - The predefined `+`, `-`, `*`, and `/` binary operators ([§12.13](expressions.md#1213-arithmetic-operators)), when both operands are of integral or enum types.
 - Explicit numeric conversions ([§10.3.2](conversions.md#1032-explicit-numeric-conversions)) from one integral or enum type to another integral or enum type, or from `float` or `double` to an integral or enum type.
 - User-defined `++`, `--`, unary `-`, and binary `+`, `-`, `*`, and `/` operators ([§15.10.1](classes.md#15101-general)), when a checked form of the operator is declared on the operand type.
 - User-defined explicit conversion operators ([§15.10.4](classes.md#15104-conversion-operators)), when a checked form of the conversion operator is declared.
 
-When one of the above operations produces a result that is too large to represent in the destination type, the context in which the operation is performed controls the resulting behavior:
+When one of the predefined operators or explicit numeric conversions listed above produces a result that is too large to represent in the destination type, the context in which the operation is performed controls the resulting behavior:
 
 - In a `checked` context, if the operation is a constant expression ([§12.26](expressions.md#1226-constant-expressions)), a compile-time error occurs. Otherwise, when the operation is performed at run-time, a `System.OverflowException` is thrown.
 - In an `unchecked` context, the result is truncated by discarding any high-order bits that do not fit in the destination type.
+
+For user-defined operators and conversions, the overflow checking context affects the selection of the operator ([§12.4.7](expressions.md#1247-candidate-user-defined-operators), [§10.5.5](conversions.md#1055-user-defined-explicit-conversions)). It does not impose overflow behavior on the selected operator or change the overflow checking context of its body ([§15.10.1](classes.md#15101-general)).
 
 For non-constant expressions ([§12.26](expressions.md#1226-constant-expressions)) (expressions that are evaluated at run-time) that are not enclosed by any `checked` or `unchecked` operators or statements, the default overflow checking context is unchecked, unless external factors (such as compiler switches and execution environment configuration) call for checked evaluation.
 
@@ -3963,7 +4080,7 @@ The `unchecked` operator is convenient when writing constants of the signed inte
 <!-- markdownlint-enable MD028 -->
 > *Note*: The `checked` and `unchecked` operators and statements allow programmers to control certain aspects of some numeric calculations. However, the behavior of some numeric operators depends on their operands’ data types. For example, multiplying two decimals always results in an exception on overflow even within an explicitly unchecked construct. Similarly, multiplying two floats never results in an exception on overflow even within an explicitly checked construct. In addition, other operators are never affected by the mode of checking, whether default or explicit. *end note*
 
-### 12.8.21 Default value expressions
+### 12.8.22 Default value expressions
 
 A default value expression is used to obtain the default value ([§9.3](variables.md#93-default-values)) of a type.
 
@@ -4016,7 +4133,7 @@ When an instance of a struct `S` having a required member list ([§15.7.1](class
 >
 > *end example*
 
-### 12.8.22 Stack allocation
+### 12.8.23 Stack allocation
 
 A stack allocation expression allocates a block of memory from the execution stack. The ***execution stack*** is an area of memory where local variables are stored. The execution stack is not part of the managed heap. The memory used for local variable storage is automatically recovered when the current function returns.
 
@@ -4101,7 +4218,7 @@ Except for the `stackalloc` operator, C# provides no predefined constructs for m
 > In the case of `span8`, `stackalloc` results in a `Span<int>`, which is converted by an implicit operator to `ReadOnlySpan<int>`. Similarly, for `span9`, the resulting `Span<double>` is converted to the user-defined type `Widget<double>` using the conversion, as shown.
 > *end example*
 
-### 12.8.23 The nameof operator
+### 12.8.24 The nameof operator
 
 A *nameof_expression* is used to obtain the name of a program entity as a constant string.
 
@@ -4126,11 +4243,15 @@ named_entity_target
 
 Because `nameof` is not a keyword, a *nameof_expression* is always syntactically ambiguous with an invocation of the simple name `nameof`. For compatibility reasons, if a name lookup ([§12.8.4](expressions.md#1284-simple-names)) of the name `nameof` succeeds, the expression is treated as an *invocation_expression* — regardless of whether the invocation is valid. Otherwise it is a *nameof_expression*.
 
-Simple name and member access lookups are performed on the *named_entity* at compile time, following the rules described in [§12.8.4](expressions.md#1284-simple-names) and [§12.8.7](expressions.md#1287-member-access). However, where the lookup described in [§12.8.4](expressions.md#1284-simple-names) and [§12.8.7](expressions.md#1287-member-access) results in an error because an instance member was found in a static context, a *nameof_expression* produces no such error.
+Each segment of the *named_entity* is resolved at compile time using simple name lookup ([§12.8.4](expressions.md#1284-simple-names)), member access lookup ([§12.8.7](expressions.md#1287-member-access)), or qualified alias member lookup ([§14.9](namespaces.md#149-qualified-alias-member)), as appropriate, with the following additional rules:
 
-It is a compile-time error for a *named_entity* designating a method group to have a *type_argument_list*. It is a compile time error for *named_entity* to be the contextual keyword `field`. It is a compile time error for a *named_entity_target* to have the type `dynamic`.
+- A segment with a *generic_dimension_specifier* is looked up with the arity determined in [§12.8.4](expressions.md#1284-simple-names) and shall identify a generic type with that number of type parameters. Where the lookup rules would construct a type with the given type arguments, such a segment instead refers to the unbound generic type identified by lookup.
+- Subsequent member lookup uses the declared type parameters, including their constraints, in place of the type arguments omitted by each *generic_dimension_specifier*. Explicitly supplied type arguments for other segments retain their specified meanings. Accessibility is checked at the location of the *nameof_expression*.
+- Where lookup results in an error because an instance member was found in a static context, a *nameof_expression* produces no such error.
 
-A *nameof_expression* is a constant expression of type `string`, and has no effect at runtime. Specifically, its *named_entity* is not evaluated, and is ignored for the purposes of definite assignment analysis ([§9.4.4.22](variables.md#94422-general-rules-for-simple-expressions)). Its value is the last identifier of the *named_entity* before the optional final *type_argument_list*, transformed in the following way:
+It is a compile-time error for a *named_entity* designating a method group to have a *type_argument_list*. In a context where `field` denotes a property’s backing field ([§12.8.15](expressions.md#12815-backing-field-access)), it is a compile-time error for the *named_entity* to be the unescaped keyword `field`. It is a compile time error for a *named_entity_target* to have the type `dynamic`.
+
+A *nameof_expression* is a constant expression of type `string`, and has no effect at runtime. Specifically, its *named_entity* is not evaluated, and is ignored for the purposes of definite assignment analysis ([§9.4.4.22](variables.md#94422-general-rules-for-simple-expressions)). Its value is the last identifier of the *named_entity* before the optional final *type_argument_list* or *generic_dimension_specifier*, transformed in the following way:
 
 - The prefix “`@`”, if used, is removed.
 - Each *unicode_escape_sequence* is transformed into its corresponding Unicode character.
@@ -4161,7 +4282,7 @@ These are the same transformations applied in [§6.4.3](lexical-structure.md#643
 >         string n9 = nameof(Program.InstanceMethod);      // "InstanceMethod"
 >         string n10 = nameof(Program.GenericMethod);      // "GenericMethod"
 >         string n11 = nameof(Program.NestedClass);        // "NestedClass"
->         string x1 = nameof(List<>);                      // "List">
+>         string x1 = nameof(List<>);                      // "List"
 >
 >         // Invalid
 >         // string x2 = nameof(List<T>);           // T is not in scope
@@ -4187,19 +4308,17 @@ These are the same transformations applied in [§6.4.3](lexical-structure.md#643
 > Potentially surprising parts of this example are the resolution of `nameof(System.Collections.Generic)` to just “Generic” instead of the full namespace, and of `nameof(TestAlias)` to “TestAlias” rather than “String”.
 > *end example*
 
-Member lookup on an unbound type expression within a `nameof` is performed the same way as for a `this` expression within that type declaration (modulo performing accessibility checks at the call site). In other words, lookup off of `List<>` in `nameof(List<>…)` works the same as lookup off of `this` within the `class List<T>` type itself.
-
-### 12.8.24 Anonymous method expressions
+### 12.8.25 Anonymous method expressions
 
 An *anonymous_method_expression* is one of two ways of defining an anonymous function. These are further described in [§12.22](expressions.md#1222-anonymous-function-expressions).
 
-### 12.8.25 Collection expressions
+### 12.8.26 Collection expressions
 
 A ***collection expression*** is a `[]`-delimited, comma-separated set of zero or more *collection_element*s that together represent a collection.
 
 ```ANTLR
 collection_expression
-    : '[' (collection_element (',' collection_element)*)? ']'
+    : '[' (collection_element (',' collection_element)* ','?)? ']'
     ;
 
 collection_element
@@ -4216,7 +4335,9 @@ spread_element
     ;
 ```
 
-On its own, a *collection_expression* has no type, but, rather, it is target-typed; that is, depending on the context in which it is used, it is converted ([§10.2.22](conversions.md#10222-implicit-collection-expression-conversions)) to the type of the target (presuming such a conversion is permitted). Any type that supports a *collection_initializer* ([§12.8.17.2.3](expressions.md#1281723-collection-initializers)) may be a target type for a *collection_expression*. A type designated with `CollectionBuilderAttribute` may also be a target type ([§15.18.1](classes.md#15181-general)).
+An unparenthesized *collection_element* that begins with `..` is interpreted as a *spread_element*, rather than an *expression_element* containing a range expression. A parenthesized range expression, such as `(..2)`, may be an *expression_element*.
+
+On its own, a *collection_expression* has no type, but, rather, it is target-typed; that is, depending on the context in which it is used, it is converted ([§10.2.22](conversions.md#10222-implicit-collection-expression-conversions)) to the type of the target (presuming such a conversion is permitted). The valid target types and their constructibility requirements are specified in [§10.2.22](conversions.md#10222-implicit-collection-expression-conversions). These include certain types that support a *collection_initializer* ([§12.8.18.2.3](expressions.md#1281823-collection-initializers)) and types with a collection-creation method ([§15.18.1](classes.md#15181-general)).
 
 The *expression* of a *collection_element* need not be a constant. A *collection_expression* is not a compile-time constant, even if all its *collection_element*s are.
 
@@ -4233,7 +4354,7 @@ The *expression* of a *collection_element* need not be a constant. A *collection
 >
 > In the case of `colors`, the collection expression is converted to a `string[]` having `Length` 3. For `counts`, the collection expression is converted to a `List<int>` having `Count` 4. For `list`, the collection expression is converted to a `Span<double>` having `Length` 4, with the *expression*s being converted implicitly to `double`, as necessary. For `items`, the collection expression is converted to a `ReadOnlySpan<object>` having `Length` 4, with the *expression*s being boxed. *end example*
 
-The *collection_expression* `[]` represents an empty collection. The conversion of such an expression results in a collection having a `Count` or `Length` of 0, with any property `isEmpty` returning `true`.
+The *collection_expression* `[]` represents an empty collection. The conversion of such an expression results in a collection with no elements. No `Count` or `Length` member is required; where such a member is present, it reports 0, and any property `IsEmpty` reports `true`.
 
 A *spread_element* causes the set of *collection_element*s designated by *expression* to be copied to the new collection starting at the location of that *spread_element*. *expression* shall designate an entity that is enumerable using a `foreach` statement.
 
@@ -4255,6 +4376,16 @@ A *spread_element* causes the set of *collection_element*s designated by *expres
 > `colors2` contains five elements: `"black"`, `"red"`, `"white"`, `"blue"`, and `"yellow"`. `words` is created from two elements of type `string` plus all the elements of a `string[]` and a `List<string>`, in the order shown. And `things` is created from an `int`, a `double`, and all the elements of a `List<string>`. As shown, the types of the container from which a collection is copied is immaterial. And in the case of `numbers`, the element types need not be the same. *end example*
 
 If the *expression* in a *spread_element* is `[]`, that *spread_element* may be ignored, as it contributes no elements.
+
+The safe-context ([§16.8.15](structs.md#16815-safe-context-constraint)) of a collection expression is determined as follows:
+
+- An empty collection expression `[]` has safe-context of caller-context.
+- A collection expression converted to `System.ReadOnlySpan<T>` has safe-context of caller-context if all its elements are constant expressions and `T` is `bool`, `sbyte`, `byte`, `short`, `ushort`, `char`, `int`, `uint`, `long`, `ulong`, `float`, or `double`.
+- Any other collection expression converted to `System.Span<T>` or `System.ReadOnlySpan<T>` has safe-context of declaration-block.
+- For a collection expression converted to a ref struct type with a collection-creation method, its safe-context is that of an invocation of that method ([§16.8.15.6](structs.md#168156-method-and-property-invocation)), with the collection expression converted to the method's `ReadOnlySpan<T>` parameter type as the argument. The preceding rules determine the argument's safe-context; whether the parameter is `scoped` determines whether that context contributes to the result.
+- Otherwise, the safe-context is caller-context.
+
+These contexts constrain the lifetime of the result independently of the storage strategy used to construct it ([§15.18.2](classes.md#15182-collection-construction)).
 
 ## 12.9 Unary operators
 
@@ -4308,7 +4439,7 @@ decimal operator +(decimal x);
 
 For each of these operators, the result is simply the value of the operand.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined unary plus operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined unary plus operators defined above are also predefined.
 
 ### 12.9.3 Unary minus operator
 
@@ -4345,7 +4476,7 @@ For an operation of the form `-x`, unary operator overload resolution ([§12.4.
 
   The result is computed by subtracting `X` from zero. Decimal negation is equivalent to using the unary minus operator of type `System.Decimal`.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined unary minus operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined unary minus operators defined above are also predefined.
 
 ### 12.9.4 Logical negation operator
 
@@ -4357,7 +4488,7 @@ bool operator !(bool x);
 
 This operator computes the logical negation of the operand: If the operand is `true`, the result is `false`. If the operand is `false`, the result is `true`.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined logical negation operator defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined logical negation operator defined above are also predefined.
 
 *Note*: The prefix logical negation and postfix null-forgiving operators ([§12.8.9](expressions.md#1289-null-forgiving-expressions)), while represented by the same lexical token (`!`), are distinct. *end note*
 
@@ -4382,9 +4513,9 @@ Every enumeration type `E` implicitly provides the following bitwise complement
 E operator ~(E x);
 ```
 
-The result of evaluating `~x`, where `X` is an expression of an enumeration type `E` with an underlying type `U`, is exactly the same as evaluating `(E)(~(U)x)`, except that the conversion to `E` is always performed as if in an `unchecked` context ([§12.8.20](expressions.md#12820-the-checked-and-unchecked-operators)).
+The result of evaluating `~x`, where `X` is an expression of an enumeration type `E` with an underlying type `U`, is exactly the same as evaluating `(E)(~(U)x)`, except that the conversion to `E` is always performed as if in an `unchecked` context ([§12.8.21](expressions.md#12821-the-checked-and-unchecked-operators)).
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined bitwise complement operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined bitwise complement operators defined above are also predefined.
 
 ### 12.9.6 Index from-end operator
 
@@ -4402,7 +4533,7 @@ new Index(x, true)
 
 As with the other *unary_expression*s the operand may have a compile-time type of `dynamic` ([§12.9.1](expressions.md#1291-general)) and be dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)). The compile-time type of the result is always `Index`.
 
-A lifted ([§12.4.8](expressions.md#1248-lifted-operators)) form of the index from-end operator is also predefined.
+A lifted ([§12.4.9](expressions.md#1249-lifted-operators)) form of the index from-end operator is also predefined.
 
 ### 12.9.7 Prefix increment and decrement operators
 
@@ -4416,9 +4547,15 @@ pre_decrement_expression
     ;
 ```
 
-The following applies when *unary_expression* has a non-user-defined type:
+Instance extension operators are selected by extension operator lookup ([§15.14.6](classes.md#15146-extension-operators)) and use the binding and evaluation rules for the corresponding ordinary instance operator, invoking the implementation method instead.
 
-The operand of a prefix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access. The result of the operation is a value of the same type as the operand.
+The operand of a prefix increment or decrement operation shall be an expression classified as a variable, a property access, or an indexer access.
+
+If the operand has compile-time type `dynamic`, the operation is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)) and has compile-time type `dynamic`. The following rules are applied at run-time using the run-time type of the operand.
+
+For a statically bound operation `«op» x`, instance increment operator overload resolution ([§12.4.4.2](expressions.md#12442-instance-increment-operator-overload-resolution)) is attempted when `x` is classified as a variable. If an instance operator is selected, the operation is evaluated as specified in [§12.4.5](expressions.md#1245-evaluation-of-instance-increment-and-compound-assignment-operators).
+
+The remaining rules of this subclause apply when instance resolution was not attempted or yielded no result without a binding-time error. In this case the result is a value of the same type as the operand.
 
 If the operand of a prefix increment or decrement operation is a property or indexer access, the property or indexer shall have both a get and a set or init accessor. If this is not the case, a binding-time error occurs.
 
@@ -4433,36 +4570,17 @@ The run-time processing of a prefix increment or decrement operation of the form
   - The value of `x` is converted to the operand type of the selected operator and the operator is invoked with this value as its argument.
   - The value returned by the operator is converted to the type of `x`. The resulting value is stored in the location given by the evaluation of `x` and becomes the result of the operation.
 - If `x` is classified as a property or indexer access:
-  - The instance expression (if `x` is not `static`) and the argument list (if `x` is an indexer access) associated with `x` are evaluated, and the results are used in the subsequent get and set or init accessor invocations.
+  - The instance expression (if `x` is not `static`) and the argument list (if `x` is an indexer access) associated with `x` are evaluated, and the results are used in the subsequent get and set or init accessor invocations. This includes saving and reusing a constructed non-array parameter collection as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
   - The get accessor of `x` is invoked.
   - The value returned by the get accessor is converted to the operand type of the selected operator and operator is invoked with this value as its argument.
   - The value returned by the operator is converted to the type of `x`. The set or init accessor of `x` is invoked with this value as its value argument.
   - This value also becomes the result of the operation.
 
-The `++` and `--` operators also support postfix notation ([§12.8.16](expressions.md#12816-postfix-increment-and-decrement-operators)). The result of `x++` or `x--` is the value of `x` before the operation, whereas the result of `++x` or `--x` is the value of `x` after the operation. In either case, `x` itself has the same value after the operation.
+The `++` and `--` operators also support postfix notation ([§12.8.17](expressions.md#12817-postfix-increment-and-decrement-operators)). When both operations use static or predefined operators, the result of `x++` or `x--` is the value of `x` before the operation, whereas the result of `++x` or `--x` is the value of `x` after the operation. In either case, `x` itself has the same value after the operation.
 
 An operator `++` or operator `--` implementation can be invoked using either postfix or prefix notation. It is not possible to have separate operator implementations for the two notations.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined prefix increment and decrement operators defined above are also predefined.
-
-The following applies when *unary_expression* has a user-defined type:
-
-A user-defined type may provide a static form, an instance form, or both forms, of *operator_declaration* for this operator ([§15.10.5](classes.md#15105-increment-operators)).
-
-If `x` in `«op» x` is classified as a variable, priority is given to the instance increment version, if one exists, as follows:
-
-First, an attempt is made to process the operation by applying instance increment operator overload resolution ([§12.4.4.2](expressions.md#12442-instance-increment-operator-overload-resolution)). If the process produces no result and no error, then the operation is processed by applying unary operator overload resolution as specified earlier in this subclause for non-user-defined types.
-
-Otherwise, `«op»x` is evaluated as follows:
-
-- If the type of `x` is known to be a reference type, `x` is evaluated to get an instance `x₀`, the operator method is invoked on that instance, and `x₀` is returned as the result of the operation. If `x₀` is `null`, the operator method invocation shall throw a `NullReferenceException`.
-
-- If the type of `x` is not known to be a reference type:
-
-  - If the result of increment is used, `x` is evaluated to get an instance `x₀`, the operator method is invoked on that instance, `x₀` is assigned to `x`, and `x₀` is returned as the result of the assignment.
-  - Otherwise, the operator method is invoked on `x`.
-
-Side effects in `x` are evaluated only once in the process.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined prefix increment and decrement operators defined above are also predefined.
 
 ### 12.9.8 Cast expressions
 
@@ -4572,19 +4690,23 @@ A *with_expression* is not permitted as a statement.
 The receiver is the *switch_expression* preceding `with`. Its compile-time type shall be one of the following:
 
 - A record class type, or a type parameter whose effective base class ([§15.2.5](classes.md#1525-type-parameter-constraints)) is a record class type.
-- An anonymous type ([§12.8.17.3](expressions.md#128173-anonymous-object-creation-expressions)).
+- An anonymous type ([§12.8.18.3](expressions.md#128183-anonymous-object-creation-expressions)).
 - A value type other than `void`, or a type parameter constrained to be a value type.
 
-Each *identifier* in the *member_initializer_list* shall name an accessible instance field or property of the receiver's type. A member shall not be initialized more than once.
+Each *identifier* in the *member_initializer_list* shall name an accessible instance field or property of the receiver’s type. If ordinary member lookup finds no match, extension member lookup ([§15.14.3](classes.md#15143-extension-member-lookup)) is performed with the copied receiver as the receiver; the result shall be an instance property. A member shall not be initialized more than once.
 
-For a receiver other than an anonymous type, each member initializer is subject to the same rules as an assignment to the corresponding member of a variable of the receiver's type. A property assignment requires an accessible `set` or `init` accessor, but does not require a `get` accessor. An `init` accessor is permitted in this context ([§15.7.3](classes.md#1573-accessors)); the usual accessibility and readonly-field restrictions apply.
+For a receiver other than an anonymous type, each member initializer is subject to the same rules as an assignment to the corresponding member of a variable of the receiver’s type. A property assignment requires an accessible `set` or `init` accessor, but does not require a `get` accessor. An `init` accessor is permitted in this context ([§15.7.3](classes.md#1573-accessors)); the usual accessibility and readonly-field restrictions apply.
+
+A member initializer specifying `ref` followed by a *variable_reference* is processed as a ref assignment to a ref field of the copy, as specified for object initializers ([§12.8.18.2.2](expressions.md#1281822-object-initializers)).
+
+For a ref struct receiver, the safe-context of the result is determined by [§16.8.15.9](structs.md#168159-object-initializer-safe-context), using the safe-context of the receiver in place of that of a constructor invocation.
 
 For an anonymous-type receiver, each initializer shall specify an expression implicitly convertible to the type of the named property. The absence of a setter on that property does not prevent its initialization by a *with_expression*.
 
 The type of the result is the compile-time type of the receiver. At run time, the receiver is evaluated once, before any member initializer expressions. Subsequent evaluation depends on its compile-time type:
 
-- For a record class type, or a type parameter whose effective base class is a record class type, the receiver's clone method ([§15.17.4.4](classes.md#151744-copy-and-clone-members)) is invoked, and its result is converted to the receiver's type. Each *member_initializer* is then processed as an assignment to a field or property of that result, in lexical order.
-- For a value type, or a type parameter constrained to be a value type, the receiver's value is copied. Each *member_initializer* is then processed as an assignment to a field or property of that copy, in lexical order. No record-class clone method is invoked.
+- For a record class type, or a type parameter whose effective base class is a record class type, the receiver’s clone method ([§15.17.4.4](classes.md#151744-copy-and-clone-members)) is invoked, and its result is converted to the receiver’s type. Each *member_initializer* is then processed as an assignment to a field or property of that result, in lexical order.
+- For a value type, or a type parameter constrained to be a value type, the receiver’s value is copied. Each *member_initializer* is then processed as an assignment to a field or property of that copy, in lexical order. No record-class clone method is invoked.
 - For an anonymous type, the member initializer expressions are evaluated in lexical order and their converted values are retained. A new instance of the same anonymous type is constructed with those values for the named properties and the values from the evaluated receiver for every remaining property. Its read-only properties are initialized by construction, not by subsequent assignments.
 
 If *member_initializer_list* is omitted, no member assignments or replacements are performed after the applicable copying operation.
@@ -4665,7 +4787,7 @@ new Range(x, y)
 
 If either or both operands in a range expression have the compile-time type `dynamic`, then the expression is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)). The compile-time type of the result is always `Range`.
 
-A lifted ([§12.4.8](expressions.md#1248-lifted-operators)) form of the range operator is also predefined.
+A lifted ([§12.4.9](expressions.md#1249-lifted-operators)) form of the range operator is also predefined.
 
 The range operator is non-associative ([§12.4.2](expressions.md#1242-operator-precedence-and-associativity)).
 
@@ -4762,7 +4884,7 @@ If an operand of an arithmetic operator has the compile-time type `dynamic`, the
 
 ### 12.13.2 Multiplication operator
 
-For an operation of the form `x * y`, binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
+For an operation of the form `x * y`, binary operator overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
 
 The predefined multiplication operators are listed below. The operators all compute the product of `x` and `y`.
 
@@ -4807,11 +4929,11 @@ The predefined multiplication operators are listed below. The operators all comp
   If the magnitude of the resulting value is too large to represent in the decimal format, a `System.OverflowException` is thrown. Because of rounding, the result may be zero even though neither operand is zero. The scale of the result, before any rounding, is the sum of the scales of the two operands.
   Decimal multiplication is equivalent to using the multiplication operator of type `System.Decimal`.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined multiplication operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined multiplication operators defined above are also predefined.
 
 ### 12.13.3 Division operator
 
-For an operation of the form `x / y`, binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
+For an operation of the form `x / y`, binary operator overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
 
 The predefined division operators are listed below. The operators all compute the quotient of `x` and `y`.
 
@@ -4860,11 +4982,11 @@ The predefined division operators are listed below. The operators all compute th
 
   Decimal division is equivalent to using the division operator of type `System.Decimal`.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined division operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined division operators defined above are also predefined.
 
 ### 12.13.4 Remainder operator
 
-For an operation of the form `x % y`, binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
+For an operation of the form `x % y`, binary operator overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
 
 The predefined remainder operators are listed below. The operators all compute the remainder of the division between `x` and `y`.
 
@@ -4912,11 +5034,11 @@ The predefined remainder operators are listed below. The operators all compute t
   Decimal remainder is equivalent to using the remainder operator of type `System.Decimal`.
   > *Note*: These rules ensure that for all types, the result never has the opposite sign of the left operand. *end note*
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined remainder operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined remainder operators defined above are also predefined.
 
 ### 12.13.5 Addition operator
 
-For an operation of the form `x + y`, binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
+For an operation of the form `x + y`, binary operator overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
 
 The predefined addition operators are listed below. For numeric and enumeration types, the predefined addition operators compute the sum of the two operands. When one or both operands are of type `string`, the predefined addition operators concatenate the string representation of the operands. When both operands are of type `ReadOnlySpan<byte>` and both are semantically UTF-8 byte representations, the predefined addition operator concatenates the bytes of the operands.
 
@@ -4976,7 +5098,7 @@ The predefined addition operators are listed below. For numeric and enumeration 
   string operator +(object x, string y);
   ```
 
-  These overloads of the binary `+` operator perform concatenation of UTF-16 strings. If an operand is `null`, an empty UTF-16 string is substituted. Otherwise, any non-`string` operand that is not a ref struct ([§16.2.3](structs.md#1623-ref-modifier)) is converted to its UTF-16 string representation by invoking the virtual `ToString` method inherited from type `object`. If `ToString` returns `null`, an empty UTF-16 string is substituted.
+  These overloads of the binary `+` operator perform concatenation of UTF-16 strings. If an operand is `null`, an empty UTF-16 string is substituted. Otherwise, any non-`string` operand that is not of a potentially ref-like type ([§8.5](types.md#85-type-parameters)) is converted to its UTF-16 string representation by invoking the virtual `ToString` method inherited from type `object`. If `ToString` returns `null`, an empty UTF-16 string is substituted.
 
   > *Example*:
   >
@@ -5014,7 +5136,7 @@ The predefined addition operators are listed below. For numeric and enumeration 
 
   This overload of the binary `+` operator performs concatenation of UTF-8 string literals and the results of other applications of this operator (which is much more restrictive than UTF-16 string concatenation). It is applicable if and only if both operands are *semantically UTF-8 byte representations*. An operand is *semantically a UTF-8 byte representation* if it is a UTF-8 string literal, the result of an application of this operator, or a parenthesized expression whose enclosed expression is *semantically a UTF-8 byte representation*.
 
-  The result of the operator is a `ReadOnlySpan<byte>` that consists of the bytes of the left operand followed by the bytes of the right operand. The result is itself *semantically a UTF-8 byte representation*, and so may be used as an operand to a further application of this operator.
+  The result of the operator is a `ReadOnlySpan<byte>` that consists of the bytes of the left operand followed by the bytes of the right operand. A null terminator (a byte with value zero) is placed immediately beyond the last byte in memory (and outside the length of the `ReadOnlySpan<byte>`). The result is itself *semantically a UTF-8 byte representation*, and so may be used as an operand to a further application of this operator.
 
   > *Example*:
   >
@@ -5038,11 +5160,11 @@ The predefined addition operators are listed below. For numeric and enumeration 
 
   > *Note*: For examples of delegate combination, see [§12.13.6](expressions.md#12136-subtraction-operator) and [§21.6](delegates.md#216-delegate-invocation). Since `System.Delegate` is not a delegate type, operator + is not defined for it. *end note*
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined addition operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined addition operators defined above are also predefined.
 
 ### 12.13.6 Subtraction operator
 
-For an operation of the form `x – y`, binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
+For an operation of the form `x – y`, binary operator overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
 
 The predefined subtraction operators are listed below. The operators all subtract `y` from `x`.
 
@@ -5151,7 +5273,7 @@ The predefined subtraction operators are listed below. The operators all subtrac
   >
   > *end example*
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined subtraction operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined subtraction operators defined above are also predefined.
 
 ## 12.14 Shift operators
 
@@ -5170,7 +5292,7 @@ If an operand of a *shift_expression* has the compile-time type `dynamic`, then 
 
 Dynamic binding uses values of type `enum System.Linq.Expressions.ExpressionType` to communicate binary operator kind to the runtime binder. As there is no enum member specifically representing an unsigned right shift operator, dynamic binding for `>>>` is not supported.
 
-For an operation of the form `x << count`, `x >> count`, or `x >>> count`, binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The left operand is converted to type `T`, where `T` is the first of `int`, `uint`, `long`, and `ulong` that can fully represent all possible values of the operand. The operation is then performed using the precision of type `T`, and the type of the result is `T`.
+For an operation of the form `x << count`, `x >> count`, or `x >>> count`, binary operator overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
 
 When declaring an overloaded shift operator, the type of the first operand shall always be the class or struct containing the operator declaration.
 
@@ -5232,7 +5354,7 @@ When the left operand of the `>>` operator is of a signed integral type, the op
 
 > *Example*: If `x` is a variable of type `int`, the operation `unchecked ((int)((uint)x >> y))` performs a logical shift right of `x`. *end example*
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined shift operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined shift operators defined above are also predefined.
 
 ## 12.15 Relational and type-testing operators
 
@@ -5266,18 +5388,18 @@ right thing, maybe not obviously for some, and so no change was made – making
 as it does not effect the resulting parse at all, but the prose gets messier. For C#9 this decision should be checked to be
 still valid after the new pattern changes.
 -->
-When recognising a *relational_expression* ([§12.15.1](expressions.md#12151-general)) if both the “*relational_expression* `is` *type*” and “*relational_expression* `is` *constant_pattern*” alternatives are applicable, and *type* resolves to an accessible type, then the “*relational_expression* `is` *type*” alternative shall be chosen.
+The recognition of the *type* following `is` is subject to the type-recognition restriction in [§11.2.1](patterns.md#1121-general). When the same token sequence can be recognised both as “*relational_expression* `is` *type*” and as “*relational_expression* `is` *pattern*”, and *type* resolves to an accessible type, the “*relational_expression* `is` *type*” alternative shall be chosen.
 
 The `is` operator is described in [§12.15.12](expressions.md#121512-the-is-operator) and the `as` operator is described in [§12.15.13](expressions.md#121513-the-as-operator).
 
 The `==`, `!=`, `<`, `>`, `<=` and `>=` operators are ***comparison operators***.
 
-If a *default_literal* ([§12.8.21](expressions.md#12821-default-value-expressions)) is used as an operand of a `<`, `>`, `<=`, or `>=` operator, a compile-time error occurs.
+If a *default_literal* ([§12.8.22](expressions.md#12822-default-value-expressions)) is used as an operand of a `<`, `>`, `<=`, or `>=` operator, a compile-time error occurs.
 If a *default_literal* is used as both operands of a `==` or `!=` operator, a compile-time error occurs. If a *default_literal* is used as the left operand of the `is` or `as` operator, a compile-time error occurs.
 
 If an operand of a comparison operator has the compile-time type `dynamic`, then the expression is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)). In this case the compile-time type of the expression is `dynamic`, and the resolution described below will take place at run-time using the run-time type of those operands that have the compile-time type `dynamic`.
 
-For an operation of the form `x «op» y`, where «op» is a comparison operator, overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator. If both operands of an *equality_expression* are the `null` literal, then overload resolution is not performed and the expression evaluates to a constant value of `true` or `false` according to whether the operator is `==` or `!=`.
+For an operation of the form `x «op» y`, where «op» is a comparison operator, overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator. If both operands of an *equality_expression* are the `null` literal, then overload resolution is not performed and the expression evaluates to a constant value of `true` or `false` according to whether the operator is `==` or `!=`.
 
 The predefined comparison operators are described in the following subclauses. All predefined comparison operators return a result of type bool, as described in the following table.
 
@@ -5340,7 +5462,7 @@ bool operator >=(ulong x, ulong y);
 
 Each of these operators compares the numeric values of the two integer operands and returns a `bool` value that indicates whether the particular relation is `true` or `false`.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined integer comparison operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined integer comparison operators defined above are also predefined.
 
 ### 12.15.3 Floating-point comparison operators
 
@@ -5384,7 +5506,7 @@ where `min` and `max` are the smallest and largest positive finite values that c
 - A negative infinity is considered less than all other values, but equal to another negative infinity.
 - A positive infinity is considered greater than all other values, but equal to another positive infinity.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined floating-point comparison operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined floating-point comparison operators defined above are also predefined.
 
 ### 12.15.4 Decimal comparison operators
 
@@ -5401,7 +5523,7 @@ bool operator >=(decimal x, decimal y);
 
 Each of these operators compares the numeric values of the two decimal operands and returns a `bool` value that indicates whether the particular relation is `true` or `false`. Each decimal comparison is equivalent to using the corresponding relational or equality operator of type `System.Decimal`.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined decimal comparison operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined decimal comparison operators defined above are also predefined.
 
 ### 12.15.5 Boolean equality operators
 
@@ -5416,7 +5538,7 @@ The result of `==` is `true` if both `x` and `y` are `true` or if both `x` and `
 
 The result of `!=` is `false` if both `x` and `y` are `true` or if both `x` and `y` are `false`. Otherwise, the result is `true`. When the operands are of type `bool`, the `!=` operator produces the same result as the `^` operator.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined Boolean equality operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined Boolean equality operators defined above are also predefined.
 
 ### 12.15.6 Enumeration comparison operators
 
@@ -5434,7 +5556,7 @@ bool operator >=(E x, E y);
 
 The result of evaluating `x «op» y`, where x and y are expressions of an enumeration type `E` with an underlying type `U`, and «op» is one of the comparison operators, is exactly the same as evaluating `((U)x) «op» ((U)y)`. In other words, the enumeration type comparison operators simply compare the underlying integral values of the two operands.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined enumeration comparison operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined enumeration comparison operators defined above are also predefined.
 
 ### 12.15.7 Reference type equality operators
 
@@ -5471,7 +5593,7 @@ Unless one of these conditions is true, a binding-time error occurs.
 > - The predefined reference type equality operators do not permit value type operands to be compared (except when type parameters are compared to `null`, which is handled specially).
 > - Operands of predefined reference type equality operators are never boxed. It would be meaningless to perform such boxing operations, since references to the newly allocated boxed instances would necessarily differ from all other references.
 >
-> For an operation of the form `x == y` or `x != y`, if any applicable user-defined `operator ==` or `operator !=` exists, the operator overload resolution rules ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) will select that operator instead of the predefined reference type equality operator. It is always possible to select the predefined reference type equality operator by explicitly casting one or both of the operands to type `object`.
+> For an operation of the form `x == y` or `x != y`, if any applicable user-defined `operator ==` or `operator !=` exists, the operator overload resolution rules ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) will select that operator instead of the predefined reference type equality operator. It is always possible to select the predefined reference type equality operator by explicitly casting one or both of the operands to type `object`.
 >
 > *end note*
 <!-- markdownlint-disable MD028 -->
@@ -5498,7 +5620,7 @@ Unless one of these conditions is true, a binding-time error occurs.
 >
 > *end example*
 
-For an operation of the form `x == y` or `x != y`, if any applicable `operator ==` or `operator !=` exists, the operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) rules will select that operator instead of the predefined reference type equality operator.
+For an operation of the form `x == y` or `x != y`, if any applicable `operator ==` or `operator !=` exists, the operator overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) rules will select that operator instead of the predefined reference type equality operator.
 
 > *Note*: It is always possible to select the predefined reference type equality operator by explicitly casting both of the operands to type `object`. *end note*
 <!-- markdownlint-disable MD028 -->
@@ -5605,7 +5727,7 @@ For an operation of one of the forms
 x == null    null == x    x != null    null != x
 ```
 
-where `x` is an expression of a nullable value type, if operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) fails to find an applicable operator, the result is instead computed from the `HasValue` property of `x`. Specifically, the first two forms are translated into `!x.HasValue`, and the last two forms are translated into `x.HasValue`.
+where `x` is an expression of a nullable value type, if operator overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) fails to find an applicable operator, the result is instead computed from the `HasValue` property of `x`. Specifically, the first two forms are translated into `!x.HasValue`, and the last two forms are translated into `x.HasValue`.
 
 ### 12.15.11 Tuple equality operators
 
@@ -5694,7 +5816,7 @@ For an expression of the form `E is P`, where `E` is a relational expression of 
 - `E` does not designate a value or does not have a type.
 - The pattern `P` is not applicable ([§11.2](patterns.md#112-pattern-forms)) to the type `T`.
 
-Every *single_variable_designation* of the pattern introduces a new local variable that is *definitely assigned* ([§9.4](variables.md#94-definite-assignment)) when the corresponding *relational_expression* tests `true` ([§9.4.4.34](variables.md#94434-is-pattern-expressions)).
+Every *single_variable_designation* of the pattern introduces a new local variable. Its definite-assignment state is determined as specified in [§9.4.4.34](variables.md#94434-is-pattern-expressions).
 
 ### 12.15.13 The as operator
 
@@ -5775,7 +5897,7 @@ inclusive_or_expression
 
 If an operand of a logical operator has the compile-time type `dynamic`, then the expression is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)). In this case the compile-time type of the expression is `dynamic`, and the resolution described below will take place at run-time using the run-time type of those operands that have the compile-time type `dynamic`.
 
-For an operation of the form `x «op» y`, where «op» is one of the logical operators, overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
+For an operation of the form `x «op» y`, where «op» is one of the logical operators, overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) is applied to select a specific operator implementation. The operands are converted to the parameter types of the selected operator, and the type of the result is the return type of the operator.
 
 The predefined logical operators are described in the following subclauses.
 
@@ -5808,7 +5930,7 @@ ulong operator ^(ulong x, ulong y);
 
 The `&` operator computes the bitwise logical AND of the two operands, the `|` operator computes the bitwise logical OR of the two operands, and the `^` operator computes the bitwise logical exclusive OR of the two operands. No overflows are possible from these operations.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined integer logical operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined integer logical operators defined above are also predefined.
 
 ### 12.16.3 Enumeration logical operators
 
@@ -5822,7 +5944,7 @@ E operator ^(E x, E y);
 
 The result of evaluating `x «op» y`, where `x` and `y` are expressions of an enumeration type `E` with an underlying type `U`, and «op» is one of the logical operators, is exactly the same as evaluating `(E)((U)x «op» (U)y)`. In other words, the enumeration type logical operators simply perform the logical operation on the underlying type of the two operands.
 
-Lifted ([§12.4.8](expressions.md#1248-lifted-operators)) forms of the unlifted predefined enumeration logical operators defined above are also predefined.
+Lifted ([§12.4.9](expressions.md#1249-lifted-operators)) forms of the unlifted predefined enumeration logical operators defined above are also predefined.
 
 ### 12.16.4 Boolean logical operators
 
@@ -5865,7 +5987,7 @@ The semantics of the lifted `&` and `|` operators are defined by the following
 |`null`  | `false` | `false` | `null`  |
 |`null`  | `null`  | `null`  | `null`  |
 
-> *Note*: The `bool?` type is conceptually similar to the three-valued type used for Boolean expressions in SQL. The table above follows the same semantics as SQL, whereas applying the rules of [§12.4.8](expressions.md#1248-lifted-operators) to the `&` and `|` operators would not. The rules of [§12.4.8](expressions.md#1248-lifted-operators) already provide SQL-like semantics for the lifted `^` operator. *end note*
+> *Note*: The `bool?` type is conceptually similar to the three-valued type used for Boolean expressions in SQL. The table above follows the same semantics as SQL, whereas applying the rules of [§12.4.9](expressions.md#1249-lifted-operators) to the `&` and `|` operators would not. The rules of [§12.4.9](expressions.md#1249-lifted-operators) already provide SQL-like semantics for the lifted `^` operator. *end note*
 
 ## 12.17 Conditional logical operators
 
@@ -5894,7 +6016,7 @@ The `&&` and `||` operators are conditional versions of the `&` and `|` operato
 
 If an operand of a conditional logical operator has the compile-time type `dynamic`, then the expression is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)). In this case the compile-time type of the expression is `dynamic`, and the resolution described below will take place at run-time using the run-time type of those operands that have the compile-time type `dynamic`.
 
-An operation of the form `x && y` or `x || y` is processed by applying overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) as if the operation was written `x & y` or `x | y`. Then,
+An operation of the form `x && y` or `x || y` is processed by applying overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) as if the operation was written `x & y` or `x | y`. Then,
 
 - If overload resolution fails to find a single best operator, or if overload resolution selects one of the predefined integer logical operators or nullable Boolean logical operators ([§12.16.5](expressions.md#12165-nullable-boolean--and--operators)), a binding-time error occurs.
 - Otherwise, if the selected operator is one of the predefined Boolean logical operators ([§12.16.4](expressions.md#12164-boolean-logical-operators)), the operation is processed as described in [§12.17.2](expressions.md#12172-boolean-conditional-logical-operators).
@@ -5910,6 +6032,8 @@ When the operands of `&&` or `||` are of type `bool`, or when the operands are
 - The operation `x || y` is evaluated as `x ? true : y`. In other words, `x` is first evaluated and converted to type `bool`. Then, if `x` is `true`, the result of the operation is `true`. Otherwise, `y` is evaluated and converted to type `bool`, and this becomes the result of the operation.
 
 ### 12.17.3 User-defined conditional logical operators
+
+When the selected `operator &` or `operator |` is an extension operator, the requirements in [§15.14.6](classes.md#15146-extension-operators) apply. The operation has the short-circuit evaluation described below, using the corresponding extension implementation methods for `false` or `true` and for `&` or `|`. Otherwise, the following requirements apply.
 
 When the operands of `&&` or `||` are of types that declare an applicable user-defined `operator &` or `operator |`, both of the following shall be true, where `T` is the type in which the selected operator is declared:
 
@@ -5998,7 +6122,7 @@ local_variable_type
     ;
 ```
 
-‘scoped’ shall only be permitted with *local_variable_type* if *local_variable_type* is ‘var’ or a ref struct type, and *identifer* is not a discard.
+‘scoped’ shall only be permitted with *local_variable_type* if *local_variable_type* is ‘var’ or a potentially ref-like type ([§8.5](types.md#85-type-parameters)), and *identifer* is not a discard.
 
 The *simple_name* `_` is also considered a declaration expression if simple name lookup did not find an associated declaration ([§12.8.4](expressions.md#1284-simple-names)). When used as a declaration expression, `_` is called a *simple discard*. It is semantically equivalent to `var _`, but is permitted in more places.
 
@@ -6158,7 +6282,7 @@ explicit_anonymous_function_signature
 
 implicit_anonymous_function_signature
     : '(' implicit_anonymous_function_parameter_list? ')'
-    | implicit_anonymous_function_parameter
+    | identifier
     ;
 
 implicit_anonymous_function_parameter_list
@@ -6190,7 +6314,7 @@ A non-`static` local function or non-`static` anonymous function can capture sta
 > *Note*: A `static` anonymous function is not required to produce the same delegate instance on each evaluation. See [§10.7.2](conversions.md#1072-evaluation-of-anonymous-function-conversions-to-delegate-types). *end note*
 <!-- markdownlint-enable MD028 -->
 
-A *lambda_expression* shall not contain any *parameter_modifier*s with the `this` modifier.
+An anonymous function shall not contain any *parameter_modifier*s with the `this` modifier.
 
 An *anonymous_method_expression* shall not contain any *default_argument*s or *parameter_collection*s.
 
@@ -6222,7 +6346,7 @@ An anonymous function with the `async` modifier is an async function and follows
 
 The parameters of an anonymous function in the form of a *lambda_expression* can be explicitly or implicitly typed. In an explicitly typed parameter list, the type of each parameter is explicitly stated. In an implicitly typed parameter list, the types of the parameters are inferred from the context in which the anonymous function occurs—specifically, when the anonymous function is converted to a compatible delegate type or expression tree type, that type provides the parameter types ([§10.7](conversions.md#107-anonymous-function-conversions)).
 
-In a *lambda_expression* with a single, implicitly typed parameter, the parentheses may be omitted from the parameter list, provided that *lambda_expression* has no *attributes* on the whole expression or on any of its *explicit_anonymous_function_parameter*s, and it has no explicit return type. In other words, an anonymous function of the form
+In a *lambda_expression* with a single, implicitly typed parameter, the parentheses may be omitted from the parameter list provided that the parameter has no *attributes* or *parameter_modifier*, and the *lambda_expression* has no *attributes* or explicit return type. In other words, an anonymous function of the form
 
 ```csharp
 ( «param» ) => «expr»
@@ -6236,7 +6360,7 @@ can be abbreviated to
 
 The parameter list of an anonymous function in the form of an *anonymous_method_expression* is optional. If given, the parameters shall be explicitly typed. If not, the anonymous function is convertible to a delegate with any parameter list not containing output parameters.
 
-It is a compile error for any *explicit_anonymous_function_parameter* of an anonymous function in the form of an *anonymous_method_expression* to have *attributes*.
+It is a compile-time error for any *fixed_parameter* of an *anonymous_method_expression* to have *attributes*.
 
 A *block* body of an anonymous function is always reachable ([§13.2](statements.md#132-end-points-and-reachability)).
 
@@ -6272,7 +6396,6 @@ The behavior of *lambda_expression*s and *anonymous_method_expression*s is the s
 - *lambda_expression*s permit parameter types to be omitted and inferred whereas *anonymous_method_expression*s require parameter types to be explicitly stated.
 - The body of a *lambda_expression* can be an expression or a block whereas the body of an *anonymous_method_expression* shall be a block.
 - Only *lambda_expression*s have conversions to compatible expression tree types ([§8.6](types.md#86-expression-tree-types)).
-- Only *lambda_expression* parameters may contain ‘scoped’.
 - Only *lambda_expression*s may have *attributes* and explicit return types.
 - An *anonymous_method_expression* may not contain any *default_argument*s or *parameter_collection*s.
 
@@ -6280,7 +6403,7 @@ The contextual keyword `var` shall not be used as an explicit return type in a *
 
 ### 12.22.2 Anonymous function signatures
 
-In an anonymous function parameter list, if two or more of the *identifier*s occurring directly in its *explicit_anonymous_function_parameter*s or *implicit_anonymous_function_parameter*s are *discard_token*s, each corresponding parameter is a ***discard parameter*** ([§9.2.9.2](variables.md#9292-discards)). All other parameters are non-discard parameters, whose names are specified by their *identifier*s.
+In an anonymous function parameter list, if two or more of the *identifier*s occurring directly in its *fixed_parameter*s, *parameter_array*s or *implicit_anonymous_function_parameter*s are *discard_token*s, each corresponding parameter is a ***discard parameter*** ([§9.2.9.2](variables.md#9292-discards)). A single *discard_token* occurring directly in its *fixed_parameter*, *parameter_array*, or *implicit_anonymous_function_parameter* is an *identifier*. All other parameters are non-discard parameters, whose names are specified by their *identifier*s.
 
 The *anonymous_function_signature* of an anonymous function defines the names of the non-discard parameters and optionally the types and *attributes* of all the parameters for the anonymous function. The scope of the non-discard parameters of the anonymous function is the *anonymous_function_body* ([§7.6](basic-concepts.md#76-scopes)) and `nameof` expressions in attributes placed on the anonymous function or its parameters. Together with the parameter list (if given) the anonymous-method-body constitutes a declaration space ([§7.2](basic-concepts.md#72-declarations)). It is thus a compile-time error for the name of a non-discard parameter of the anonymous function to match the name of a local variable, local constant or parameter whose scope includes the *anonymous_method_expression* or *lambda_expression*.
 
@@ -6306,7 +6429,7 @@ The *anonymous_function_signature* of an anonymous function defines the names of
 >
 > *end example*
 
-If an anonymous function has an *explicit_anonymous_function_signature*, then the set of compatible delegate types and expression tree types is restricted to those that have the same parameter types and modifiers in the same order ([§10.7](conversions.md#107-anonymous-function-conversions)). In contrast to method group conversions ([§10.8](conversions.md#108-method-group-conversions)), contra-variance of anonymous function parameter types is not supported. If an anonymous function does not have an *anonymous_function_signature*, then the set of compatible delegate types and expression tree types is restricted to those that have no output parameters.
+If an anonymous function has an *explicit_anonymous_function_signature*, then the set of compatible delegate types and expression tree types is restricted to those that have the same parameter types in the same order and compatible parameter modifiers as specified in [§10.7](conversions.md#107-anonymous-function-conversions). In contrast to method group conversions ([§10.8](conversions.md#108-method-group-conversions)), contra-variance of anonymous function parameter types is not supported. If an anonymous function does not have an *anonymous_function_signature*, then the set of compatible delegate types and expression tree types is restricted to those that have no output parameters.
 
 Note that conversion to an expression tree type, even if compatible, may still fail at compile-time ([§8.6](types.md#86-expression-tree-types)).
 
@@ -6316,7 +6439,7 @@ The body (*expression* or *block*) of an anonymous function is subject to the fo
 
 - If the anonymous function includes a signature, the non-discard parameters specified in the signature are available in the body. If the anonymous function has no signature it can be converted to a delegate type or expression type having parameters ([§10.7](conversions.md#107-anonymous-function-conversions)), but the parameters cannot be accessed in the body.
 - Except for by-reference parameters specified in the signature (if any) of the nearest enclosing anonymous function, it is a compile-time error for the body to access a by-reference parameter.
-- Except for parameters specified in the signature (if any) of the nearest enclosing anonymous function, it is a compile-time error for the body to access a parameter of a `ref struct` type.
+- Except for parameters specified in the signature (if any) of the nearest enclosing anonymous function, it is a compile-time error for the body to access a parameter of a potentially ref-like type ([§8.5](types.md#85-type-parameters)).
 - If the modifier `static` is present, it is a compile-time error for the body to reference `this`, `base`, or any outer variable, except as an operand of a `nameof` expression.
 - If the modifier `static` is absent, when the type of `this` is a struct type, it is a compile-time error for the body to access `this`. This is true whether the access is explicit (as in `this.x`) or implicit (as in `x` where `x` is an instance member of the struct). This rule only prohibits such access and does not affect whether member lookup results in a member of the struct.
 - If the modifier `static` is absent, the body has access to the outer variables ([§12.22.6](expressions.md#12226-outer-variables)) of the anonymous function. Access of an outer variable will reference the instance of the variable that is active at the time the *lambda_expression* or *anonymous_method_expression* is evaluated ([§12.22.7](expressions.md#12227-evaluation-of-anonymous-function-expressions)).
@@ -6674,11 +6797,11 @@ An anonymous function `F` shall always be converted to a delegate type `D` or 
 
 ### 12.22.8 Anonymous function type
 
-The natural type of an anonymous function expression or method group is called an ***anonymous function type***. An anonymous function type represents a method signature: the parameter types and ref kinds, default values, `params` modifiers, and the return type and ref kind. An anonymous function type exists only at compile time and does not appear in source or metadata. Anonymous function expressions or method groups with the same signature have the same anonymous function type.
+The natural type of an anonymous function expression or method group is called an ***anonymous function type***. An anonymous function type represents a signature consisting of the parameter types and ref kinds, whether each parameter is required or optional, default values, `params` modifiers, and the return type and ref kind. An anonymous function type exists only at compile time and does not appear in source or metadata. Anonymous function expressions or method groups with the same signature have the same anonymous function type.
 
 An anonymous function expression has a ***natural type*** if its parameter list is present, its parameter types are explicit, and its return type is either explicit or can be inferred ([§12.6.3.14](expressions.md#126314-inferred-return-type)). For this purpose, a non-async anonymous function whose body is an expression classified as nothing, or a block with no `return` statements specifying expressions, has inferred return type `void`.
 
-A method group has a natural type if all candidate methods (including extension methods) in the method group have a common signature including default values and `params` modifiers.
+A method group's natural type is determined by the scope-by-scope process below. Signature comparisons in that process include default values and `params` modifiers.
 
 An anonymous function type is determined independently of a conversion. When a delegate type is needed, the corresponding delegate type is determined from this signature as specified below. In particular, that delegate type, not the anonymous function type, is used as the type of an implicitly typed local variable ([§13.6.2.2](statements.md#13622-implicitly-typed-local-variable-declarations)).
 
@@ -6708,13 +6831,14 @@ Method groups may also initialize implicitly typed local variables:
 
 The following steps are taken to determine if a method group has a natural type; they involve going scope-by-scope and eliminating candidates that cannot succeed as early as possible (just as with overload resolution):
 
-- For each scope, the set of all candidate methods is constructed:
-  - For the initial scope, methods on the relevant type with arity matching the provided type arguments and satisfying constraints with the provided type arguments are in the set if they are static and the receiver is a type, or if they are non-static and the receiver is a value.
-  - For subsequent scopes, extension methods in that scope that can be substituted with the provided type arguments and reduced using the value of the receiver while satisfying constraints are in the set:
-    1. If there are candidates in the given scope, proceed to the next scope.
-    1. If the signatures of all the candidates do not match, then the method group doesn't have a natural type.
-    1. Otherwise, the resulting signature is used as the natural type.
-- If the scopes are exhausted, then the method group doesn't have a natural type.
+1. For each scope:
+   1. Construct the set of all candidate methods:
+      - For the initial scope, methods on the relevant type with arity matching the provided type arguments and satisfying constraints with the provided type arguments are in the set if they are static and the receiver is a type, or if they are non-static and the receiver is a value.
+      - For subsequent scopes, extension methods in that scope that can be substituted with the provided type arguments and reduced using the value of the receiver while satisfying constraints are in the set.
+   1. If there are no candidates in the given scope, proceed to the next scope.
+   1. If the signatures of all the candidates do not match, then the method group doesn't have a natural type, and the process ends.
+   1. Otherwise, the method group has the natural type corresponding to the common signature, and the process ends.
+1. If the scopes are exhausted, then the method group doesn't have a natural type.
 
 ```csharp
 var read = Console.Read;   // Just one overload; Func<int> inferred
@@ -6744,7 +6868,7 @@ The delegate type for the anonymous function or method group with parameter type
 
 > *Note*: A future version of this specification might allow more signatures to bind to `System.Action<>` and `System.Func<>` types (e.g., if `ref struct` types are allowed type arguments). *end note*
 
-If two anonymous functions or method groups in the same compilation require synthesized delegate types with the same parameter types and modifiers, and the same return type and modifiers, the compiler shall use the same synthesized delegate type.
+If two anonymous functions or method groups in the same compilation require synthesized delegate types with the same parameter types and modifiers (including `params`), corresponding parameters that are either both required or both optional with the same default values, and the same return type and modifiers, the compiler shall use the same synthesized delegate type. Parameter names do not affect this comparison.
 
 > *Example*: Explicit return types can provide bounds even when parameter types have not yet been inferred. Anonymous function types can also provide bounds when there is no target delegate type:
 >
@@ -6986,6 +7110,8 @@ The same technique applied here to capture local variables can also be used when
 ### 12.23.1 General
 
 ***Query expressions*** provide a language-integrated syntax for queries that is similar to relational and hierarchical query languages such as SQL and XQuery.
+
+A type parameter shall not be used as the source expression of a query expression.
 
 ```ANTLR
 query_expression
@@ -7768,9 +7894,9 @@ assignment
 
 If the input can be syntactically recognised as both a *deconstructing_assignment* and any of the other alternatives then the *deconstructing_assignment* shall be chosen.
 
-> *Note*: ANTLR grammar semantics enforce this requirement due to the ordering of the alternatives. *Semantically* there is no overlap between the four alternatives, this is a syntactic disambiguation.
+> *Note*: ANTLR grammar semantics enforce this requirement due to the ordering of the alternatives. *Semantically* there is no overlap between the alternatives; this is a syntactic disambiguation.
 
-The *simple_assignment* and *compound_assignment* expressions assign a new value to a variable, a property, or an indexer element. Event assignment ([§12.24.6](expressions.md#12246-event-assignment)), a subset of *compound_assignment*, assigns a new value to an event. The *ref_assignment* expression assigns a variable reference ([§9.5](variables.md#95-variable-references)) to a reference variable ([§9.7](variables.md#97-reference-variables-and-returns)). The *deconstructing_assignment* assigns values to the non-discard targets of a *deconstructor*. *null_conditional_assignment* provides a mechanism for simple and compound assignment to have a null conditional target.
+The *simple_assignment* and *compound_assignment* expressions assign a new value to a variable, a property, or an indexer element. Event assignment ([§12.24.6](expressions.md#12246-event-assignment)), a subset of *compound_assignment*, assigns a new value to an event. The *ref_assignment* expression assigns a variable reference ([§9.5](variables.md#95-variable-references)) to a reference variable ([§9.7](variables.md#97-reference-variables-and-returns)). The *deconstructing_assignment* assigns values to the non-discard targets of a *deconstructor*. A *null_conditional_assignment* performs simple, compound, or null-coalescing assignment within a null-conditional access.
 
 The target of a *simple_assignment*, *ref_assignment*, or any target of a *deconstructing_assignment* may be a discard ([§9.2.9.2](variables.md#9292-discards)). The left operand of a *compound_assignment* shall not be a discard. When the left operand of an assignment is a discard, the corresponding right-side expression is evaluated but no value is stored.
 
@@ -7955,7 +8081,7 @@ then in each case the former shall be chosen.
 For backward compatibility if any *deconstructor_element* is a *discard_token* then:
 
 - If name lookup ([§12.8.4](expressions.md#1284-simple-names)) for “`_`” finds an associated declaration then the *discard_token* is reclassified as a *simple_name*, which is syntactically a *variable_reference*.
-- Otherwise the *discard token* is a simple discard ([§12.20](expressions.md#1220-declaration-expressions)).
+- Otherwise the *discard_token* is a simple discard ([§12.20](expressions.md#1220-declaration-expressions)).
 
 It is a compile time error if any *variable_reference*, including any reclassified *discard_token*s, occurring as a *deconstructor_element* is not writeable.
 
@@ -8091,6 +8217,8 @@ The operator `= ref`  is called the ***ref assignment operator***. The expressio
 
 The left operand shall be an expression that binds to a reference variable ([§9.7](variables.md#97-reference-variables-and-returns)), a reference parameter (other than `this`), an output parameter, an input parameter, or a discard. When the left operand is a discard, the right operand is evaluated but no variable reference is stored. Otherwise, the right operand shall be an expression that yields a *variable_reference* ([§9.5](variables.md#95-variable-references)) designating a value of the same type as the left operand.
 
+When the left operand designates a ref field, ref assignment is subject to the readonly-field restrictions in [§16.8.8.2](structs.md#16882-ref-fields). An identity conversion ([§10.2.2](conversions.md#1022-identity-conversion)) shall exist from the type of the right operand to the field type.
+
 The ref-safe-context of the right operand shall be at least as wide as the ref-safe-context of the left operand, and the left operand shall have the same safe-context as the right operand ([§9.7.2](variables.md#972-ref-safe-contexts)).
 
 > *Note*: This requirement exists because the lifetime of the value pointed to by a ref location is invariant. The indirection prevents one from allowing any kind of variance here, even to narrower lifetimes. *end note*
@@ -8099,7 +8227,7 @@ The right operand shall be definitely assigned at the point of the ref assignmen
 
 When the left operand binds to an output parameter, it is an error if that output parameter has not been definitely assigned at the beginning of the ref assignment operator.
 
-If the left operand is a writeable ref (i.e., it designates anything other than a `ref readonly` local or  input parameter), then the right operand shall be a writeable *variable_reference*. If the right operand variable is writeable, the left operand may be a writeable or read-only ref.
+If the left operand designates a writable referent (rather than a `ref readonly` local, a `ref readonly` field, or an input parameter), then the right operand shall be a writeable *variable_reference*. If the right operand variable is writeable, the left operand may designate a writable or read-only referent.
 
 The operation makes the left operand an alias of the right operand variable. The alias may be made read-only even if the right operand variable is writeable.
 
@@ -8142,7 +8270,7 @@ The ref assignment operator shall not read the storage location referenced by th
 
 #### 12.24.5.1 General
 
-[Explicit compound assignment operator overload handling is discussed later in this subsection.]
+Compound assignment operator overload resolution is specified in [§12.24.5.2](expressions.md#122452-compound-assignment-operator-overload-resolution).
 
 ```ANTLR
 compound_assignment
@@ -8162,25 +8290,29 @@ The left operand of a compound assignment operator shall not be a discard ([§9.
 
 The `+=` and `-=` operators with an event access expression as the left operand are called the ***event assignment operator***s. No other compound assignment operator is valid with an event access as the left operand. The event assignment operators are described in [§12.24.6](expressions.md#12246-event-assignment).
 
+For an operation other than `??=`, if either operand has compile-time type `dynamic`, the operation is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)).
+
 If the left operand of a compound assignment is of the form `E.P` or `E[Eᵢ]` where `E` has the compile-time type `dynamic`, then the assignment is dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)). In this case, the compile-time type of the assignment expression is `dynamic`, and the resolution described below will take place at run-time based on the run-time type of `E`. If the left operand is of the form `E[Eᵢ]` where at least one element of `Eᵢ` has the compile-time type `dynamic`, and the compile-time type of `E` is not an array, the resulting indexer access is dynamically bound, but with limited compile-time checking ([§12.6.5](expressions.md#1265-compile-time-checking-of-dynamic-member-invocation)).
 
 The expression `a ??= b` is equivalent to `(T) (a ?? (a = b))`, except that `a` is evaluated only once, where `T` is the type of `a` when the type of `b` is dynamic and otherwise `T` is the type of `a ?? b`.
 
 > *Note*: From the definition of `??` ([§12.18](expressions.md#1218-the-null-coalescing-operator)) `b` is only evaluated if the value of `a` is `null`.
 
-Otherwise, an operation of the form `x «op»= y` is processed by applying binary operator overload resolution ([§12.4.5](expressions.md#1245-binary-operator-overload-resolution)) as if the operation was written `x «op» y`. Then
+Otherwise, for a statically bound operation `x «op»= y`, compound assignment operator overload resolution ([§12.24.5.2](expressions.md#122452-compound-assignment-operator-overload-resolution)) is attempted when `x` is classified as a variable. If an instance operator is selected, the operation is evaluated as specified in [§12.4.5](expressions.md#1245-evaluation-of-instance-increment-and-compound-assignment-operators).
+
+The following binary-operator processing applies when instance resolution was not attempted or yielded no result without a binding-time error. Binary operator overload resolution ([§12.4.6](expressions.md#1246-binary-operator-overload-resolution)) is applied as if the operation was written `x «op» y`. When this requires extension operator lookup, that lookup considers the compound assignment as a whole ([§15.14.6](classes.md#15146-extension-operators)). A selected instance extension operator uses the binding and evaluation rules for the corresponding ordinary instance operator, invoking its implementation method instead. When a binary operator is selected, the following rules apply:
 
 - If the return type of the selected operator is implicitly convertible to the type of `x`, the operation is evaluated as `x = x «op» y`, except that `x` is evaluated only once.
 - Otherwise, if the selected operator is a predefined operator, if the return type of the selected operator is explicitly convertible to the type of `x` , and if `y` is implicitly convertible to the type of `x`  or the operator is a shift operator, then the operation is evaluated as `x = (T)(x «op» y)`, where `T` is the type of `x`, except that `x` is evaluated only once.
 - Otherwise, the compound assignment is invalid, and a binding-time error occurs.
 
-The term “evaluated only once” means that in the evaluation of `x «op» y`, the results of any constituent expressions of `x` are temporarily saved and then reused when performing the assignment to `x`.
+The term “evaluated only once” means that in the evaluation of `x «op» y`, the results of any constituent expressions of `x` are temporarily saved and then reused when performing the assignment to `x`. For an indexer access in expanded form, a constructed non-array parameter collection is also saved and reused as specified in [§12.6.2.3](expressions.md#12623-run-time-evaluation-of-argument-lists).
 
 > *Example*: In the assignment `A()[B()] += C()`, where `A` is a method returning `int[]`, and `B` and `C` are methods returning `int`, the methods are invoked only once, in the order `A`, `B`, `C`. *end example*
 
-When the left operand of a compound assignment is a property access or indexer access, the property or indexer shall have both a get accessor and a set or init accessor. If this is not the case, a binding-time error occurs.
+For the binary-operator form of compound assignment, when the left operand is a property access or indexer access, the property or indexer shall have both a get accessor and a set or init accessor. If this is not the case, a binding-time error occurs.
 
-The second rule above permits `x «op»= y` to be evaluated as `x = (T)(x «op» y)` in certain contexts. The rule exists such that the predefined operators can be used as compound operators when the left operand is of type `sbyte`, `byte`, `short`, `ushort`, or `char`. Even when both arguments are of one of those types, the predefined operators produce a result of type `int`, as described in [§12.4.7.3](expressions.md#12473-binary-numeric-promotions). Thus, without a cast it would not be possible to assign the result to the left operand.
+The second rule above permits `x «op»= y` to be evaluated as `x = (T)(x «op» y)` in certain contexts. The rule exists such that the predefined operators can be used as compound operators when the left operand is of type `sbyte`, `byte`, `short`, `ushort`, or `char`. Even when both arguments are of one of those types, the predefined operators produce a result of type `int`, as described in [§12.4.8.3](expressions.md#12483-binary-numeric-promotions). Thus, without a cast it would not be possible to assign the result to the left operand.
 
 The intuitive effect of the rule for predefined operators is simply that `x «op»= y` is permitted if both of `x «op» y` and `x = y` are permitted.
 
@@ -8205,33 +8337,14 @@ The intuitive effect of the rule for predefined operators is simply that `x «op
 <!-- markdownlint-disable MD028 -->
 
 <!-- markdownlint-enable MD028 -->
-> *Note*: This also means that compound assignment operations support lifted operators. Since a compound assignment `x «op»= y` is evaluated as either `x = x «op» y` or `x = (T)(x «op» y)`, the rules of evaluation implicitly cover lifted operators. *end note*
-
-The following discusses the case when an explicit compound assignment operator is declared:
-
-If `x` in `x «op»= y` is classified as a variable, priority is given to compound assignment operators ([§15.10.6](classes.md#15106-compound-assignment-operators)), as follows.
-
-First, an attempt is made to process an operation of the form `x «op»= y` by applying
-compound assignment operator overload resolution ([§12.24.5.2](expressions.md#122452-compound-assignment-operator-overload-resolution)). If the process produces no result and no error, then the operation is processed by applying binary operator overload resolution as the earlier part of this subclause specifies.
-
-Otherwise, the operation is evaluated as follows:
-
-- If the type of `x` is known to be a reference type, `x` is evaluated to get an instance `x₀`, the operator method is invoked on that instance with `y` as the argument, and `x₀` is returned as result of the compound assignment.
-- If `x₀` is `null`, the operator method invocation shall throw a `NullReferenceException`.
-
-If the type of `x` is not known to be a reference type:
-
-- If the result of compound assignment is used, the `x` is evaluated to get an instance `x₀`, the operator method is invoked on that instance with `y` as the argument, `x₀` is assigned to `x` and `x₀` is returned as the result of the compound assignment.
-- Otherwise, the operator method is invoked on `x` with `y` as the argument.
-
-Side effects in `x` are evaluated only once in the process.
+> *Note*: Compound assignment operations using the binary-operator processing above support lifted operators. Since such an operation `x «op»= y` is evaluated as either `x = x «op» y` or `x = (T)(x «op» y)`, the rules of evaluation implicitly cover lifted operators. *end note*
 
 #### 12.24.5.2 Compound assignment operator overload resolution
 
 An operation of the form `x «op»= y`, where `«op»=` is an overloadable compound assignment operator, `x` is an expression of type `X` is processed as follows:
 
 - The set of candidate user-defined operators provided by `X` for the operation `operator «op»=(y)` is determined using the rules of candidate compound assignment operators ([§12.24.5.3](expressions.md#122453-candidate-compound-assignment-operators)).
-- If at least one candidate user-defined operator in the set is applicable to the argument list `(y)`, then this becomes the set of candidate operators for the operation. Otherwise, the overload resolution yields no result.
+- If at least one candidate user-defined operator in the set is applicable to the argument list `(y)`, then this becomes the set of candidate operators for the operation. Otherwise, overload resolution yields no result and the process stops.
 - The overload resolution rules ([§12.6.4](expressions.md#1264-overload-resolution)) are applied to the set of candidate operators to select the best operator with respect to the argument list `(y)`, and this operator becomes the result of the overload resolution process. If overload resolution fails to select a single best operator, a binding-time error occurs.
 
 #### 12.24.5.3 Candidate compound assignment operators
@@ -8239,7 +8352,7 @@ An operation of the form `x «op»= y`, where `«op»=` is an overloadable compo
 Given a type `T` and an operation `«op»=`, where `«op»=` is an overloadable compound assignment operator, the set of candidate user-defined operators provided by `T` is determined as follows:
 
 - In an unchecked evaluation context, it is a group of operators that would be produced
-  by the member lookup process ([§12.5.1](expressions.md#1251-general)) process when only instance `operator «op»=(Y)` operators were considered matching the target name `N`.
+  by the member lookup process ([§12.5.1](expressions.md#1251-general)) when only instance `operator «op»=(Y)` operators were considered matching the target name `N`.
 - In a checked evaluation context, it is a group of operators that would be produced
   by the member lookup process when only instance `operator «op»=(Y)` and instance `operator checked «op»=(Y)` operators were considered matching the target name `N`. The `operator «op»=(Y)` operators that have pair-wise matching `operator checked «op»=(Y)`
   declarations are excluded from the group.
@@ -8254,32 +8367,34 @@ An event assignment is a subset of *compound_assignment* where the left operand 
 
 An event assignment expression does not yield a value. Thus, an event assignment expression is valid only in the context of a *statement_expression* ([§13.7](statements.md#137-expression-statements)).
 
-### 12.24.7 Null conditional assignment
+### 12.24.7 Null-conditional assignment
 
-*null_conditional_assignment* provides a mechanism for simple and compound assignment to have a null conditional target ([§12.8.8](expressions.md#1288-null-conditional-member-access) and [§12.8.13](expressions.md#12813-null-conditional-element-access)).
+A *null_conditional_assignment* performs an assignment in the non-null continuation of a null-conditional member access ([§12.8.8](expressions.md#1288-null-conditional-member-access)) or element access ([§12.8.13](expressions.md#12813-null-conditional-element-access)).
 
 ```ANTLR
 null_conditional_assignment
-    : null_conditional_member_access '=' expression
-    | null_conditional_member_access compound_assignment_operator expression
-    | null_conditional_element_access '=' expression
-    | null_conditional_element_access compound_assignment_operator expression
+    : null_conditional_member_access
+      ('=' | compound_assignment_operator) expression
+    | null_conditional_element_access
+      ('=' | compound_assignment_operator) expression
     ;
 ```
 
-When a *null_conditional_assignment* appears in an *expression_statement*, its semantics are, as follows:
+A null-conditional assignment is of the form `P?A «op» B`, where `A` is the remainder of the conditional access, starting with `.` or `[` and including its *dependent_access*es, and `«op»` is one of the assignment operators admitted by the grammar above. Let `X` denote the concatenation of `P` and `A`, or of `P.Value` and `A` when `P` has a nullable value type.
 
-- `P?.A = B` is equivalent to `if (P is not null) P.A = B;`, except that `P` is only evaluated once.
-- `P?[A] = B` is equivalent to `if (P is not null) P[A] = B`, except that `P` is only evaluated once.
+The receiver and dependent accesses are processed according to the corresponding conditional-access rules, with the entire ordinary assignment `X «op» B` forming the final non-null operation:
 
-Otherwise, its semantics are, as follows:
+- The receiver `P` is evaluated once. Its null test and any nullable-value unwrapping are those of the corresponding conditional access.
+- When the receiver is null, the remaining target expressions and `B` are not evaluated, and no assignment is performed.
+- When the receiver is non-null, the entire ordinary assignment is processed, including target classification, operator selection, conversions, accessor invocations, and evaluation order, as specified for simple assignment ([§12.24.2](expressions.md#12242-simple-assignment)), compound assignment ([§12.24.5](expressions.md#12245-compound-assignment)), or event assignment ([§12.24.6](expressions.md#12246-event-assignment)). References to `P` in `X` denote the already evaluated receiver. The target's index and invocation arguments and `B` are evaluated only as required by that ordinary operation. In particular, `??=` evaluates `B` only when the non-null branch's target value is null.
 
-- `P?.A = B` is equivalent to `(P is null) ? (T?)null : (P.A = B)`, where `T` is the result type of `P.A = B`, except that `P` is only evaluated once.
-- `P?[A] = B` is equivalent to `(P is null) ? (T?)null : (P[A] = B)`, where `T` is the result type of `P[A] = B`, except that `P` is only evaluated once.
+For a sequence of conditional accesses, this processing applies to each non-null continuation, so that the entire assignment occurs only within the final non-null continuation. Assignment operators retain their right associativity ([§12.24.1](expressions.md#12241-general)).
 
-*expression* is only evaluated when the receiver of the conditional access is non-null.
+The target shall satisfy the requirements of the ordinary assignment before conditional result lifting is applied. This includes targets supplied by ref-returning invocations among the *dependent_access*es. Conditional accesses retain their existing expression classification ([§12.2](expressions.md#122-expression-classifications)).
 
-If the result of the *null_conditional_assignment* is used, its type shall be known to be of a value type or a reference type.
+If the ordinary operation yields no value, the null-conditional assignment is classified as nothing and has the same permitted statement-expression contexts as that operation. In particular, an event assignment yields no value.
+
+Otherwise, when the result is used, the null-conditional assignment is classified as a value. Let `T` be the type of the ordinary assignment in the non-null continuation. The result type shall be permitted by, and is determined from `T` using, the conditional-access result-type rules ([§12.8.8](expressions.md#1288-null-conditional-member-access), [§12.8.13](expressions.md#12813-null-conditional-element-access)). In the null branch the result is null of that type. In the non-null branch the result is the ordinary assignment's value, converted to the conditional result type.
 
 ## 12.25 Expression
 
@@ -8340,7 +8455,7 @@ Only the following constructs are permitted in constant expressions:
 - The `?:` conditional operator.
 - The `!` null-forgiving operator ([§12.8.9](expressions.md#1289-null-forgiving-expressions)).
 - `sizeof` expressions, provided the unmanaged-type is one of the types specified in [§24.6.9](unsafe-code.md#2469-the-sizeof-operator) for which `sizeof` returns a constant value.
-- Default value expressions, provided the type is one of the types listed above, a reference type, or a type parameter that is known to be a reference type ([§12.8.21](expressions.md#12821-default-value-expressions)).
+- Default value expressions, provided the type is one of the types listed above, a reference type, or a type parameter that is known to be a reference type ([§12.8.22](expressions.md#12822-default-value-expressions)).
 
 The following conversions are permitted in constant expressions:
 
@@ -8381,7 +8496,7 @@ If the run-time evaluation of a constant expression would throw an exception, a 
 
 > *Note*: These rules mean that an expression involving native integers which is superficially valid as a *constant_expression* may only be valid as an *expression* evaluated at runtime using the full implementation-defined native integer precision.
 
-Unless a constant expression is explicitly placed in an `unchecked` context, overflows that occur in integral-type arithmetic operations and conversions during the compile-time evaluation of the expression always cause compile-time errors ([§12.8.20](expressions.md#12820-the-checked-and-unchecked-operators)).
+Unless a constant expression is explicitly placed in an `unchecked` context, overflows that occur in integral-type arithmetic operations and conversions during the compile-time evaluation of the expression always cause compile-time errors ([§12.8.21](expressions.md#12821-the-checked-and-unchecked-operators)).
 
 Constant expressions are required in the contexts listed below and this is indicated in the grammar by using *constant_expression*. In these contexts, a compile-time error occurs if an expression cannot be fully evaluated at compile-time.
 
@@ -8390,7 +8505,7 @@ Constant expressions are required in the contexts listed below and this is indic
 - Default arguments of parameter lists ([§15.6.2](classes.md#1562-method-parameters))
 - `case` labels of a `switch` statement ([§13.8.3](statements.md#1383-the-switch-statement)).
 - `goto case` statements ([§13.10.4](statements.md#13104-the-goto-statement))
-- Dimension lengths in an array creation expression ([§12.8.17.4](expressions.md#128174-array-creation-expressions)) that includes an initializer.
+- Dimension lengths in an array creation expression ([§12.8.18.4](expressions.md#128184-array-creation-expressions)) that includes an initializer.
 - Attributes ([§23](attributes.md#23-attributes))
 - In a *constant_pattern* ([§11.2.3](patterns.md#1123-constant-pattern))
 

@@ -25,7 +25,7 @@ Implicit support for the model is provided for types which do not directly suppo
 For the purposes of this clause the following terms are defined:
 
 - A ***collection*** is a type which represents a group of ***element***s.
-- A ***countable collection*** is one which provides a ***countable property*** an `int`-valued instance property whose value is the number of elements currently in the group. This property shall be named either `Length` or `Count`. The former is chosen if both exist.
+- A ***countable collection*** is one which provides a ***countable property***, an `int`-valued instance property found by member lookup ([§12.5](expressions.md#125-member-lookup)) in the collection type, whose value is the number of elements currently in the group. This property shall be named either `Length` or `Count`. The former is chosen if both exist.
 - A ***sequence*** or ***indexable type*** is a collection:
   - which is countable;
   - where every element can be accessed using an *element_access* expression with a single required `int` argument, the ***from-start index***, additional optional arguments are allowed;

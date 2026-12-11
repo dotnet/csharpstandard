@@ -213,16 +213,16 @@ keyword
 
 // Source: §6.4.4 Keywords
 contextual_keyword
-    : 'add'      | 'alias'      | 'allows'     | 'and'       | 'ascending'
-    | 'async'    | 'await'      | 'by'         | 'Cdecl'     | 'descending'
-    | 'dynamic'  | 'equals'     | 'extension'  | 'field'     | 'Fastcall'
-    | 'file'     | 'from'       | 'get'        | 'global'    | 'group'
-    | 'init'     | 'into'       | 'join'       | 'let'       | 'managed'
-    | 'nameof'   | 'nint'       | 'not'        | 'notnull'   | 'nuint'
-    | 'on'       | 'or'         | 'orderby'    | 'partial'   | 'record'
-    | 'remove'   | 'required'   | 'scoped'     | 'select'    | 'set'
-    | 'Stdcall'  | 'Thiscall'   | 'unmanaged'  | 'value'     | 'var'
-    | 'when'     | 'where'      | 'yield'
+    : 'add'         | 'alias'       | 'allows'      | 'and'         | 'ascending'
+    | 'async'       | 'await'       | 'by'          | 'Cdecl'       | 'descending'
+    | 'dynamic'     | 'equals'      | 'extension'   | 'field'       | 'Fastcall'
+    | 'file'        | 'from'        | 'get'         | 'global'      | 'group'
+    | 'init'        | 'into'        | 'join'        | 'let'         | 'managed'
+    | 'nameof'      | 'nint'        | 'not'         | 'notnull'     | 'nuint'
+    | 'on'          | 'or'          | 'orderby'     | 'partial'     | 'record'
+    | 'remove'      | 'required'    | 'scoped'      | 'select'      | 'set'
+    | 'Stdcall'     | 'Thiscall'    | 'unmanaged'   | 'value'       | 'var'
+    | 'when'        | 'where'       | 'yield'
     ;
 
 // Source: §6.4.5.1 General
@@ -395,13 +395,17 @@ fragment Raw_String_Literal_Delimiter
     ;
 
 fragment Raw_String_Literal_Content
+    : Raw_String_Literal_Character+
+    ;
+
+fragment Raw_String_Literal_Character
     // anything except New_Line
     : ~[\u000D\u000A\u0085\u2028\u2029]
     ;
 
 fragment Multi_Line_Raw_String_Literal
     : Raw_String_Literal_Delimiter Whitespace* New_Line
-      (Raw_String_Literal_Content | New_Line)* New_Line
+      (Raw_String_Literal_Content? New_Line)+
       Whitespace* Raw_String_Literal_Delimiter
     ;
 
@@ -972,9 +976,10 @@ argument_name
 
 argument_value
     : expression
-    | 'in' 'scoped'? variable_reference
-    | 'ref' 'scoped'? variable_reference
-    | 'out' 'scoped'? variable_reference
+    | 'in' variable_reference
+    | 'ref' variable_reference
+    | 'out' variable_reference
+    | 'out' declaration_expression
     ;
 
 // Source: §12.8.1 General
@@ -990,6 +995,7 @@ primary_expression
     | element_access
     | null_conditional_element_access
     | this_access
+    | field_expression
     | base_access
     | post_increment_expression
     | post_decrement_expression
@@ -1076,8 +1082,8 @@ fragment Interpolated_Regular_String_Element
 
 fragment Interpolated_Regular_String_Character
     // Any character except " (U+0022), \\ (U+005C),
-    // { (U+007B), and } (U+007D).
-    : ~["\\{}]
+    // { (U+007B), } (U+007D), and New_Line_Character.
+    : ~["\\{}\u000D\u000A\u0085\u2028\u2029]
     ;
 
 // interpolated verbatim string expressions
@@ -1157,7 +1163,7 @@ Interpolated_Raw_String_Start
 // the following two lexical rules are context sensitive, see details below
 
 Interpolated_Raw_String_Mid
-    : Raw_String_Literal_Content+
+    : Raw_String_Literal_Character+
     ;
 
 Interpolated_Raw_String_End
@@ -1182,12 +1188,12 @@ raw_interpolation_end
 
 Raw_Interpolation_Format
     : ':' Interpolated_Raw_String_Character+
-;
+    ;
 
 fragment Interpolated_Raw_String_Character
-    // Any character except " (U+0022), \\ (U+005C),
+    // Any character except " (U+0022),
     // { (U+007B), } (U+007D), and New_Line_Character.
-    : ~["\\{}\u000D\u000A\u0085\u2028\u2029]
+    : ~["{}\u000D\u000A\u0085\u2028\u2029]
     ;
 
 multi_line_interpolated_raw_string_expression
@@ -1280,13 +1286,18 @@ this_access
     : 'this'
     ;
 
-// Source: §12.8.15 Base access
+// Source: §12.8.15 Backing field access
+field_expression
+    : 'field'
+    ;
+
+// Source: §12.8.16 Base access
 base_access
     : 'base' '.' identifier type_argument_list?
     | 'base' '[' argument_list ']'
     ;
 
-// Source: §12.8.16 Postfix increment and decrement operators
+// Source: §12.8.17 Postfix increment and decrement operators
 post_increment_expression
     : primary_expression '++'
     ;
@@ -1295,7 +1306,7 @@ post_decrement_expression
     : primary_expression '--'
     ;
 
-// Source: §12.8.17.2.1 General
+// Source: §12.8.18.2.1 General
 object_creation_expression
     : 'new' type '(' argument_list? ')' object_or_collection_initializer?
     | 'new' type object_or_collection_initializer
@@ -1311,7 +1322,7 @@ object_or_collection_initializer
     | collection_initializer
     ;
 
-// Source: §12.8.17.2.2 Object initializers
+// Source: §12.8.18.2.2 Object initializers
 object_initializer
     : '{' member_initializer_list? '}'
     | '{' member_initializer_list ',' '}'
@@ -1322,7 +1333,7 @@ member_initializer_list
     ;
 
 member_initializer
-    : initializer_target '=' 'ref'? initializer_value
+    : initializer_target '=' initializer_value
     ;
 
 initializer_target
@@ -1331,11 +1342,12 @@ initializer_target
     ;
 
 initializer_value
-    : 'ref'? expression
+    : expression
+    | 'ref' variable_reference
     | object_or_collection_initializer
     ;
 
-// Source: §12.8.17.2.3 Collection initializers
+// Source: §12.8.18.2.3 Collection initializers
 collection_initializer
     : '{' element_initializer_list '}'
     | '{' element_initializer_list ',' '}'
@@ -1354,7 +1366,7 @@ expression_list
     : expression (',' expression)*
     ;
 
-// Source: §12.8.17.3 Anonymous object creation expressions
+// Source: §12.8.18.3 Anonymous object creation expressions
 anonymous_object_creation_expression
     : 'new' anonymous_object_initializer
     ;
@@ -1376,7 +1388,7 @@ member_declarator
     | identifier '=' expression
     ;
 
-// Source: §12.8.17.4 Array creation expressions
+// Source: §12.8.18.4 Array creation expressions
 array_creation_expression
     : 'new' non_array_type '[' expression_list ']' rank_specifier*
       array_initializer?
@@ -1384,12 +1396,12 @@ array_creation_expression
     | 'new' rank_specifier array_initializer
     ;
 
-// Source: §12.8.17.5 Delegate creation expressions
+// Source: §12.8.18.5 Delegate creation expressions
 delegate_creation_expression
     : 'new' delegate_type '(' expression ')'
     ;
 
-// Source: §12.8.18 The typeof operator
+// Source: §12.8.19 The typeof operator
 typeof_expression
     : 'typeof' '(' type ')'
     | 'typeof' '(' unbound_type_name ')'
@@ -1416,12 +1428,12 @@ comma
     ;
 
 
-// Source: §12.8.19 The sizeof operator
+// Source: §12.8.20 The sizeof operator
 sizeof_expression
     : 'sizeof' '(' unmanaged_type ')'
     ;
 
-// Source: §12.8.20 The checked and unchecked operators
+// Source: §12.8.21 The checked and unchecked operators
 checked_expression
     : 'checked' '(' expression ')'
     ;
@@ -1430,7 +1442,7 @@ unchecked_expression
     : 'unchecked' '(' expression ')'
     ;
 
-// Source: §12.8.21 Default value expressions
+// Source: §12.8.22 Default value expressions
 default_value_expression
     : explicitly_typed_default
     | default_literal
@@ -1444,7 +1456,7 @@ default_literal
     : 'default'
     ;
 
-// Source: §12.8.22 Stack allocation
+// Source: §12.8.23 Stack allocation
 stackalloc_expression
     : 'stackalloc' unmanaged_type '[' expression ']'
     | 'stackalloc' unmanaged_type? '[' constant_expression? ']' stackalloc_initializer
@@ -1462,7 +1474,7 @@ stackalloc_element_initializer
     : expression
     ;
 
-// Source: §12.8.23 The nameof operator
+// Source: §12.8.24 The nameof operator
 nameof_expression
     : 'nameof' '(' named_entity ')'
     ;
@@ -1480,9 +1492,9 @@ named_entity_target
     | qualified_alias_member
     ;
 
-// Source: §12.8.25 Collection expressions
+// Source: §12.8.26 Collection expressions
 collection_expression
-    : '[' (collection_element (',' collection_element)*)? ']'
+    : '[' (collection_element (',' collection_element)* ','?)? ']'
     ;
 
 collection_element
@@ -1687,7 +1699,7 @@ explicit_anonymous_function_signature
 
 implicit_anonymous_function_signature
     : '(' implicit_anonymous_function_parameter_list? ')'
-    | implicit_anonymous_function_parameter
+    | identifier
     ;
 
 implicit_anonymous_function_parameter_list
@@ -1841,12 +1853,12 @@ compound_assignment_operator
     | unsigned_right_shift_assignment
     ;
 
-// Source: §12.24.7 Null conditional assignment
+// Source: §12.24.7 Null-conditional assignment
 null_conditional_assignment
-    : null_conditional_member_access '=' expression
-    | null_conditional_member_access compound_assignment_operator expression
-    | null_conditional_element_access '=' expression
-    | null_conditional_element_access compound_assignment_operator expression
+    : null_conditional_member_access
+      ('=' | compound_assignment_operator) expression
+    | null_conditional_element_access
+      ('=' | compound_assignment_operator) expression
     ;
 
 // Source: §12.25 Expression
@@ -2127,7 +2139,7 @@ foreach_statement
       'foreach' '(' 'scoped'? ref_kind? local_variable_type identifier 'in' expression ')'
           embedded_statement
     | // asynchronous foreach
-      'await' 'foreach' '(' 'scoped'? ref_kind? local_variable_type identifier 'in' expression ')'
+      'await' 'foreach' '(' local_variable_type identifier 'in' expression ')'
           embedded_statement
     | // deconstructing foreach
       'await'? 'foreach' '(' deconstructor 'in' expression ')'
@@ -2443,15 +2455,19 @@ constructor_constraint
 
 anti_constraints_clause
     : 'allows' anti_constraints
+    ;
 
 anti_constraints
     : anti_constraint (',' anti_constraint)*
+    ;
 
 anti_constraint
     : ref_struct_clause
+    ;
 
 ref_struct_clause
     : 'ref' 'struct'
+    ;
 
 // Source: §15.2.6 Class body
 class_body
@@ -2625,7 +2641,7 @@ parameter_mode_modifier
     ;
 
 parameter_collection
-    : attributes? 'params' type identifier
+    : attributes? 'params' 'scoped'? type identifier
     ;
 
 // Source: §15.7.1 General
@@ -2811,7 +2827,8 @@ operator_declarator
     ;
 
 unary_operator_declarator
-    : type 'operator' overloadable_unary_operator '(' fixed_parameter ')'
+    : type (interface_type '.')? 'operator' overloadable_unary_operator
+      '(' fixed_parameter ')'
     ;
 
 logical_negation_operator
@@ -2823,18 +2840,18 @@ overloadable_unary_operator
     ;
 
 binary_operator_declarator
-    : type 'operator' overloadable_binary_operator
+    : type (interface_type '.')? 'operator' overloadable_binary_operator
         '(' fixed_parameter ',' fixed_parameter ')'
     ;
 
 overloadable_binary_operator
     : 'checked'? '+'  | 'checked'? '-'  | 'checked'? '*'  | 'checked'? '/'  | '%'  | '&' | '|' | '^'  | '<<'
-    | right_shift | unsigned_right_shift | '==' | '!=' | '>' | '<' | '>=' | '<='
+      | right_shift | unsigned_right_shift | '==' | '!=' | '>' | '<' | '>=' | '<='
     ;
 
 conversion_operator_declarator
-    : 'implicit' 'operator' type '(' fixed_parameter ')'
-    | 'explicit' 'operator' 'checked'? type '(' fixed_parameter ')'
+    : 'implicit' (interface_type '.')? 'operator' type '(' fixed_parameter ')'
+    | 'explicit' (interface_type '.')? 'operator' 'checked'? type '(' fixed_parameter ')'
     ;
 
 increment_operator_declarator
@@ -3028,8 +3045,21 @@ record_struct_declaration
 
 // Source: §16.8.8.2 Ref fields
 struct_field_declaration
-    : attributes? field_modifier* ('readonly'? 'ref' 'readonly'?)? type
-      variable_declarators ';'
+    : field_declaration
+    | attributes? field_modifier* 'ref' 'readonly'? type
+      ref_field_declarators ';'
+    ;
+
+ref_field_declarators
+    : ref_field_declarator (',' ref_field_declarator)*
+    ;
+
+ref_field_declarator
+    : identifier ('=' ref_field_initializer)?
+    ;
+
+ref_field_initializer
+    : 'ref' variable_reference
     ;
 
 // Source: §17.7 Array initializers

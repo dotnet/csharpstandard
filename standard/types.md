@@ -96,7 +96,7 @@ A reference type value is a reference to an ***instance*** of the type, the latt
 
 ### 8.2.2 Class types
 
-A class type defines a data structure that contains ***data member***s (constants and fields), ***function member***s (methods, properties, events, indexers, operators, instance constructors, finalizers, and static constructors), and nested types. Class types support inheritance, a mechanism whereby derived classes can extend and specialize base classes. Instances of class types are created using *object_creation_expression*s ([§12.8.17.2](expressions.md#128172-object-creation-expressions)).
+A class type defines a data structure that contains ***data member***s (constants and fields), ***function member***s (methods, properties, events, indexers, operators, instance constructors, finalizers, and static constructors), and nested types. Class types support inheritance, a mechanism whereby derived classes can extend and specialize base classes. Instances of class types are created using *object_creation_expression*s ([§12.8.18.2](expressions.md#128182-object-creation-expressions)).
 
 Class types are described in [§15](classes.md#15-classes).
 
@@ -246,12 +246,12 @@ Every value type has a ***default value***, which is independent of any explicit
   - For `decimal`, the default value is `0m` (that is, value zero with scale 0).
   - For `bool`, the default value is `false`.
   - For an *enum_type* `E`, the default value is `0`, converted to the type `E`.
-- For a *struct_type*, the default value is the value produced by setting all value type fields to their default value and all reference type fields to `null`.
+- For a *struct_type*, the default value is the value produced by setting all instance fields to their default values ([§9.3](variables.md#93-default-values)), including null references for fields that are reference variables.
 - For a *nullable_value_type* the default value is an instance for which the `HasValue` property is false. The default value is also known as the ***null value*** of the nullable value type. Attempting to read the `Value` property of such a value causes an exception of type `System.InvalidOperationException` to be thrown ([§8.3.12](types.md#8312-nullable-value-types)).
 
 All value types have a public parameterless instance constructor. For a value type that does not explicitly declare one, an implicit parameterless instance constructor, called the ***default constructor***, produces the default value and does not execute instance field initializers. An explicitly declared parameterless instance constructor is not required to produce the default value.
 
-The `new` operator invokes the public parameterless instance constructor when its argument list is empty. A default value expression ([§12.8.21](expressions.md#12821-default-value-expressions)) produces the default value without invoking an explicitly declared instance constructor.
+The `new` operator invokes the public parameterless instance constructor when its argument list is empty. A default value expression ([§12.8.22](expressions.md#12822-default-value-expressions)) produces the default value without invoking an explicitly declared instance constructor.
 
 > *Note*: An implementation need not generate a constructor call for an implicit default constructor. For a struct type `S` that declares a parameterless instance constructor, `default(S)` and `new S()` may produce different values. *end note*
 <!-- markdownlint-disable MD028 -->
@@ -338,6 +338,8 @@ The simple types are aliases for predefined `struct` types in the `System` names
   `bool`    |   `System.Boolean`
   `decimal` |   `System.Decimal`
 
+An implementation shall support the predefined conversions and operators specified for `nint` and `nuint` on their aliased types.
+
 Every simple type has members. Each simple type has its aliased struct type’s members.
 
 > *Example*: `int` has any implementation-specific members declared in `System.Int32` and the members (required and implementation specific) inherited from `System.Object`, and the following statements are permitted:
@@ -381,7 +383,7 @@ C# supports the following integral types, with the sizes and value ranges, as sh
   
 All signed integral types are represented using two’s complement format.
 
-The *integral_type* unary and binary operators always operate with signed 32-bit precision, unsigned 32-bit precision, signed 64-bit precision, unsigned 64-bit precision, native signed precision, or native unsigned precision, as detailed in [§12.4.7](expressions.md#1247-numeric-promotions).
+The *integral_type* unary and binary operators always operate with signed 32-bit precision, unsigned 32-bit precision, signed 64-bit precision, unsigned 64-bit precision, native signed precision, or native unsigned precision, as detailed in [§12.4.8](expressions.md#1248-numeric-promotions).
 
 > *Note*: Native precision means 32-bit on 32-bit platforms and 64-bit on 64-bit platforms. Operators on `nint` and `nuint` use native precision rather than being promoted to a larger type. *end note*
 
@@ -394,7 +396,7 @@ The `char` type is classified as an integral type, but it differs from the other
 > `(char)10` is the same as `'\x000A'`.
 > *end example*
 
-The `checked` and `unchecked` operators and statements are used to control overflow checking for integral-type arithmetic operations and conversions ([§12.8.20](expressions.md#12820-the-checked-and-unchecked-operators)). In a `checked` context, an overflow produces a compile-time error or causes a `System.OverflowException` to be thrown. In an `unchecked` context, overflows are ignored and any high-order bits that do not fit in the destination type are discarded.
+The `checked` and `unchecked` operators and statements are used to control overflow checking for integral-type arithmetic operations and conversions ([§12.8.21](expressions.md#12821-the-checked-and-unchecked-operators)). In a `checked` context, an overflow produces a compile-time error or causes a `System.OverflowException` to be thrown. In an `unchecked` context, overflows are ignored and any high-order bits that do not fit in the destination type are discarded.
 
 ### 8.3.7 Floating-point types
 
@@ -412,7 +414,7 @@ The `float` type can represent values ranging from approximately 1.5 × 10⁻⁴
 
 The `double` type can represent values ranging from approximately 5.0 × 10⁻³²⁴ to 1.7 × 10³⁰⁸ with a precision of 15-16 digits.
 
-If either operand of a binary operator is a floating-point type then standard numeric promotions are applied, as detailed in [§12.4.7](expressions.md#1247-numeric-promotions), and the operation is performed with `float` or `double` precision.
+If either operand of a binary operator is a floating-point type then standard numeric promotions are applied, as detailed in [§12.4.8](expressions.md#1248-numeric-promotions), and the operation is performed with `float` or `double` precision.
 
 The floating-point operators, including the assignment operators, never produce exceptions. Instead, in exceptional situations, floating-point operations produce zero, infinity, or NaN, as described below:
 
@@ -434,7 +436,7 @@ The finite set of values of type `decimal` are of the form (–1)ᵛ × *c* × 1
 
 A `decimal` is represented as an integer scaled by a power of ten. For `decimal`s with an absolute value less than `1.0m`, the value is exact to at least the 28th decimal place. For `decimal`s with an absolute value greater than or equal to `1.0m`, the value is exact to at least 28 digits. Contrary to the `float` and `double` data types, decimal fractional numbers such as `0.1` can be represented exactly in the decimal representation. In the `float` and `double` representations, such numbers often have non-terminating binary expansions, making those representations more prone to round-off errors.
 
-If either operand of a binary operator is of `decimal` type then standard numeric promotions are applied, as detailed in [§12.4.7](expressions.md#1247-numeric-promotions), and the operation is performed with `decimal` precision.
+If either operand of a binary operator is of `decimal` type then standard numeric promotions are applied, as detailed in [§12.4.8](expressions.md#1248-numeric-promotions), and the operation is performed with `decimal` precision.
 
 The result of an operation on values of type `decimal` is that which would result from calculating an exact result (preserving scale, as defined for each operator) and then rounding to fit the representation. Results are rounded to the nearest representable value, and, when a result is equally close to two representable values, to the value that has an even number in the least significant digit position (this is known as “banker’s rounding”). That is, results are exact to at least the 28th decimal place. Note that rounding may produce a zero value from a non-zero value.
 
@@ -470,7 +472,7 @@ Element names within a tuple type shall be distinct. A tuple element name of the
 
 Identity conversions ([§10.2.2](conversions.md#1022-identity-conversion)) exist between tuples of the same arity with identity-convertible sequences of element types.
 
-Tuple values can be created from tuple literals ([§12.8.6](expressions.md#1286-tuple-literals)), or by creating a value using the underlying runtime representation ([§8.3.11.3](types.md#83113-runtime-representation)) directly. The tuple type syntax `(T1, ..., Tn)` cannot be used with the `new` operator [§12.8.17.2](expressions.md#128172-object-creation-expressions).
+Tuple values can be created from tuple literals ([§12.8.6](expressions.md#1286-tuple-literals)), or by creating a value using the underlying runtime representation ([§8.3.11.3](types.md#83113-runtime-representation)) directly. The tuple type syntax `(T1, ..., Tn)` cannot be used with the `new` operator [§12.8.18.2](expressions.md#128182-object-creation-expressions).
 
 Tuple elements are public fields with the names `Item1` … `ItemN`, where `N` is the tuple arity and the numbers have no leading zeros, and can be accessed via a member access on a tuple value ([§12.8.7](expressions.md#1287-member-access). Additionally, if the tuple type has a name for a given element, that name can be used to access the element in question.
 
@@ -571,7 +573,7 @@ Any attempt to use a `System.ValueTuple<...>` value as a tuple which does not me
 > ValueTuple<int, string> pair7 = (7, "Seven");
 > ```
 >
-> The declarations for `pair6` and `pair7` demonstrate that tuple types and expressions are generally interchangeable with `ValueTuple<...>` types and object creation expressions ([§12.8.17.2](expressions.md#128172-object-creation-expressions)).
+> The declarations for `pair6` and `pair7` demonstrate that tuple types and expressions are generally interchangeable with `ValueTuple<...>` types and object creation expressions ([§12.8.18.2](expressions.md#128182-object-creation-expressions)).
 >
 > *end example*
 <!-- markdownlint-disable MD028 -->
@@ -635,7 +637,7 @@ The nullable value type `T?` implements no interfaces ([§19](interfaces.md#19-i
 
 ### 8.3.13 Boxing and unboxing
 
-The concept of boxing and unboxing provide a bridge between *value_type*s and *reference_type*s by permitting any value of a *value_type* to be converted to and from type `object`. Boxing and unboxing enables a unified view of the type system wherein a value of any type can ultimately be treated as an `object`.
+The concept of boxing and unboxing provides a bridge between *value_type*s and *reference_type*s by permitting values of value types other than ref struct types to be converted to and from type `object`. Values of potentially ref-like types ([§8.5](types.md#85-type-parameters)) cannot be boxed.
 
 Boxing is described in more detail in [§10.2.9](conversions.md#1029-boxing-conversions) and unboxing is described in [§10.3.7](conversions.md#1037-unboxing-conversions).
 
@@ -643,7 +645,7 @@ Boxing is described in more detail in [§10.2.9](conversions.md#1029-boxing-conv
 
 ### 8.4.1 General
 
-A generic type declaration, by itself, denotes an ***unbound generic type*** that is used as a “blueprint” to form many different types, by way of applying ***type argument***s. The type arguments are written within angle brackets (`<` and `>`) immediately following the name of the generic type. A type that includes at least one type argument is called a ***constructed type***. A constructed type can be used in most places in the language in which a type name can appear. An unbound generic type can only be used within a *typeof_expression* ([§12.8.18](expressions.md#12818-the-typeof-operator)).
+A generic type declaration, by itself, denotes an ***unbound generic type*** that is used as a “blueprint” to form many different types, by way of applying ***type argument***s. The type arguments are written within angle brackets (`<` and `>`) immediately following the name of the generic type. A type that includes at least one type argument is called a ***constructed type***. A constructed type can be used in most places in the language in which a type name can appear. The contexts in which an unbound generic type can be referenced are specified in [§8.4.4](types.md#844-bound-and-unbound-types).
 
 Constructed types can also be used in expressions as simple names ([§12.8.4](expressions.md#1284-simple-names)) or when accessing a member ([§12.8.7](expressions.md#1287-member-access)).
 
@@ -708,6 +710,10 @@ type_argument
 
 Each type argument shall satisfy any constraints on the corresponding type parameter ([§15.2.5](classes.md#1525-type-parameter-constraints)). A reference type argument whose nullability does not match the nullability of the type parameter satisfies the constraint; however a warning may be issued.
 
+An interface type argument shall satisfy the most specific implementation requirement for static abstract and virtual members ([§19.4.10](interfaces.md#19410-most-specific-implementation)).
+
+A potentially ref-like type ([§8.5](types.md#85-type-parameters)) shall be used as a type argument only if the corresponding type parameter has the `allows ref struct` anti-constraint.
+
 ### 8.4.3 Open and closed types
 
 A type is either an ***open type*** or a ***closed type***. An open type is a type that involves type parameters. More specifically:
@@ -726,13 +732,13 @@ Two closed constructed types are identity convertible ([§10.2.2](conversions.md
 
 The term ***unbound type*** refers to a non-generic type or an unbound generic type. The term ***bound type*** refers to a non-generic type or a constructed type.
 
-An unbound type refers to the entity declared by a type declaration. An unbound generic type is not itself a type, and cannot be used as the type of a variable, argument or return value, or as a base type. The only construct in which an unbound generic type can be referenced is the `typeof` expression ([§12.8.18](expressions.md#12818-the-typeof-operator)).
+An unbound type refers to the entity declared by a type declaration. An unbound generic type is not itself a type, and cannot be used as the type of a variable, argument or return value, or as a base type. An unbound generic type can be referenced within a *typeof_expression* ([§12.8.19](expressions.md#12819-the-typeof-operator)) or a *nameof_expression* ([§12.8.24](expressions.md#12824-the-nameof-operator)).
 
 ### 8.4.5 Satisfying constraints
 
 Whenever a constructed type or generic method is referenced, the supplied type arguments are checked against the type parameter constraints declared on the generic type or method ([§15.2.5](classes.md#1525-type-parameter-constraints)). For each `where` clause, the type argument `A` that corresponds to the named type parameter is checked against each constraint as follows:
 
-- If the constraint is a `class` type, an interface type, or a type parameter, let `C` represent that constraint with the supplied type arguments substituted for any type parameters that appear in the constraint. To satisfy the constraint, it shall be the case that type `A` is convertible to type `C` by one of the following:
+- If the constraint is a `class` type, an interface type, or a type parameter, let `C` represent that constraint with the supplied type arguments substituted for any type parameters that appear in the constraint. To satisfy the constraint, type `A` shall either satisfy it without a conversion as specified below, or be convertible to type `C` by one of the following:
   - An identity conversion ([§10.2.2](conversions.md#1022-identity-conversion))
   - An implicit reference conversion ([§10.2.8](conversions.md#1028-implicit-reference-conversions))
   - A boxing conversion ([§10.2.9](conversions.md#1029-boxing-conversions)), provided that type `A` is a non-nullable value type.
@@ -745,7 +751,7 @@ Whenever a constructed type or generic method is referenced, the supplied type a
   - `A` is a `struct` type or `enum` type, but not a nullable value type.
   > *Note*: `System.ValueType` and `System.Enum` are reference types that do not satisfy this constraint. *end note*
   - `A` is a type parameter having the value type constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
-- If the constraint is the constructor constraint `new()`, the type `A` shall not be `abstract`, it shall not have a required member list ([§15.7.1](classes.md#1571-general)), and it shall have a public parameterless constructor. This is satisfied if one of the following is true:
+- If the constraint is the constructor constraint `new()`, the type `A` shall not be `abstract`, and it shall have a public parameterless constructor. If `A` is a class or struct type with required members ([§15.7.1](classes.md#1571-general)), that constructor shall be decorated with the `SetsRequiredMembers` attribute ([§23.5.12.1](attributes.md#235121-the-setsrequiredmembers-attribute)). The public parameterless constructor requirement is satisfied if one of the following is true:
   - `A` is a value type, since all value types have a public parameterless instance constructor ([§8.3.3](types.md#833-default-constructors)).
   - `A` is a type parameter having the constructor constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
   - `A` is a type parameter having the value type constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
@@ -753,6 +759,10 @@ Whenever a constructed type or generic method is referenced, the supplied type a
   - `A` is not `abstract` and has a default constructor ([§15.11.5](classes.md#15115-default-constructors)).
 
 A compile-time error occurs if one or more of a type parameter’s constraints are not satisfied by the given type arguments.
+
+For an interface constraint `C`, a ref struct type `A` satisfies the constraint without boxing if it implements an interface having an identity or implicit reference conversion to `C`. A type parameter `A` with the `allows ref struct` anti-constraint satisfies the constraint without boxing if an interface in its effective interface set ([§15.2.5](classes.md#1525-type-parameter-constraints)) has an identity or implicit reference conversion to `C`. These rules do not introduce a conversion from `A` to an interface type.
+
+A type parameter `A` with the `allows ref struct` anti-constraint also satisfies a type constraint `C` without a conversion if one of its type constraints satisfies `C` according to the rules of this subclause. This does not cause another type parameter to inherit the anti-constraint.
 
 Since type parameters are not inherited, constraints are never inherited either.
 
@@ -779,15 +789,54 @@ type_parameter
 
 Since a type parameter can be instantiated with many different type arguments, type parameters have slightly different operations and restrictions than other types.
 
+A ***potentially ref-like type*** is a ref struct type ([§16.2.3](structs.md#1623-ref-modifier)) or a type parameter with the `allows ref struct` anti-constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)). Such a type parameter is not necessarily a value type; it may also be instantiated with a reference type or a non-ref struct type.
+
+A potentially ref-like type shall not be the element type of an array, the type of a tuple element, or the declared type of a static field or of an instance field in a class or a non-ref struct. A variable of such a type shall not be captured by an anonymous function or local function, or be the receiver of an instance method group converted to a delegate. A value of such a type shall not be boxed. Variables of such types may be declared `scoped` ([§9.7.3](variables.md#973-the-scoped-modifier)) and their safe-contexts are determined by [§16.8.15](structs.md#16815-safe-context-constraint). These restrictions apply based on the compile-time type, regardless of the type argument supplied at run-time.
+
+> *Example*: The restrictions apply even if a caller would supply `int`:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"PotentiallyRefLikeRestrictions", expectedErrors:["CS8345","CS8345","CS0611","CS0029","CS9108","CS8352"]} -->
+> ```csharp
+> using System;
+>
+> class Storage<T> where T : allows ref struct
+> {
+>     public T Field = default;               // Error: heap storage
+>     public static T StaticField = default;  // Error: static storage
+> }
+>
+> class C
+> {
+>     static void Array<T>() where T : allows ref struct
+>     {
+>         T[] values = null;                  // Error: array element type
+>         _ = values;
+>     }
+>
+>     static object Box<T>(T value) where T : allows ref struct
+>         => value;                          // Error: boxing
+>
+>     static Func<int> Capture<T>(T value) where T : allows ref struct
+>         => () => { _ = value; return 0; };  // Error: capture
+>
+>     static T Escape<T>(scoped T value) where T : allows ref struct
+>         => value;                          // Error: escape
+> }
+> ```
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
 > *Note*: These include:
 >
 > - A type parameter cannot be used directly to declare a base class ([§15.2.4.2](classes.md#15242-base-classes)) or interface ([§19.2.4](interfaces.md#1924-base-interfaces)).
 > - The rules for member lookup on type parameters depend on the constraints, if any, applied to the type parameter. They are detailed in [§12.5](expressions.md#125-member-lookup).
 > - The available conversions for a type parameter depend on the constraints, if any, applied to the type parameter. They are detailed in [§10.2.12](conversions.md#10212-implicit-conversions-involving-type-parameters) and [§10.3.8](conversions.md#1038-explicit-conversions-involving-type-parameters).
-> - The literal `null` cannot be converted to a type given by a type parameter, except if the type parameter is known to be a reference type ([§10.2.12](conversions.md#10212-implicit-conversions-involving-type-parameters)). However, a default expression ([§12.8.21](expressions.md#12821-default-value-expressions)) can be used instead. In addition, a value with a type given by a type parameter *can* be compared with null using `==` and `!=` ([§12.15.7](expressions.md#12157-reference-type-equality-operators)) unless the type parameter has the value type constraint.
-> - A `new` expression ([§12.8.17.2](expressions.md#128172-object-creation-expressions)) can only be used with a type parameter if the type parameter is constrained by a *constructor_constraint* or the value type constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
-> - A type parameter cannot be used anywhere within an attribute ([§23.2.1](attributes.md#2321-general)).
-> - A type parameter cannot be used in a member access ([§12.8.7](expressions.md#1287-member-access)) or type name ([§7.7](basic-concepts.md#77-namespace-and-type-names)) to identify a static member or a nested type.
+> - The literal `null` cannot be converted to a type given by a type parameter, except if the type parameter is known to be a reference type ([§10.2.12](conversions.md#10212-implicit-conversions-involving-type-parameters)). However, a default expression ([§12.8.22](expressions.md#12822-default-value-expressions)) can be used instead. In addition, a value with a type given by a type parameter *can* be compared with null using `==` and `!=` ([§12.15.7](expressions.md#12157-reference-type-equality-operators)) unless the type parameter has the value type constraint.
+> - A `new` expression ([§12.8.18.2](expressions.md#128182-object-creation-expressions)) can only be used with a type parameter if the type parameter is constrained by a *constructor_constraint* or the value type constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
+> - A type parameter cannot be used within an attribute ([§23.2.1](attributes.md#2321-general)), except within a `nameof` expression in which that type parameter is in scope ([§7.6.1](basic-concepts.md#761-general)).
+> - A type parameter can identify a static abstract or virtual interface member in a member access as specified in [§12.8.7](expressions.md#1287-member-access). It cannot identify other static members or nested types.
 > - A type parameter can only be used as an *unmanaged_type* ([§8.8](types.md#88-unmanaged-types)) if the type parameter is constrained by the unmanaged constraint ([§15.2.5](classes.md#1525-type-parameter-constraints)).
 > - Except when a type parameter is explicitly constrained to value types, the nullable type annotation (`?`) can only be applied to an occurrence of a type parameter when the nullable annotations flag is enabled ([§6.5.9](lexical-structure.md#659-nullable-directive), [§15.2.5](classes.md#1525-type-parameter-constraints)).
 >
@@ -846,7 +895,7 @@ The type `dynamic` is considered identical to `object` except in the following r
 - Operations on expressions of type `dynamic` can be dynamically bound ([§12.3.3](expressions.md#1233-dynamic-binding)).
 - Type inference ([§12.6.3](expressions.md#1263-type-inference)) will prefer `dynamic` over `object` if both are candidates.
 - `dynamic` cannot be used as
-  - the type in an *object_creation_expression* ([§12.8.17.2](expressions.md#128172-object-creation-expressions))
+  - the type in an *object_creation_expression* ([§12.8.18.2](expressions.md#128182-object-creation-expressions))
   - a *class_base* ([§15.2.4](classes.md#1524-class-base-specification))
   - a *predefined_type* in a *member_access* ([§12.8.7.1](expressions.md#12871-general))
   - the operand of the `typeof` operator
@@ -875,11 +924,11 @@ unmanaged_type
     ;
 ```
 
-An *unmanaged_type* is any type that is neither a *reference_type* nor a *type_parameter* that is not constrained to be unmanaged, and contains no instance fields whose type is not an *unmanaged_type*. In other words, an *unmanaged_type* is one of the following:
+An *unmanaged_type* is any type that is neither a *reference_type* nor a *type_parameter* that is not constrained to be unmanaged, and contains neither instance fields that are reference variables nor instance fields whose type is not an *unmanaged_type*. In other words, an *unmanaged_type* is one of the following:
 
 - `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `nint`, `nuint`, `long`, `ulong`, `char`, `float`, `double`, `decimal`, or `bool`.
 - Any *enum_type*.
-- Any user-defined *struct_type* that contains instance fields of *unmanaged_type*s only.
+- Any user-defined *struct_type* that contains instance fields of *unmanaged_type*s only, none of which are reference variables.
 - Any type parameter which is constrained to be unmanaged.
 - Any *pointer_type* ([§24.3](unsafe-code.md#243-pointer-types)).
 
@@ -1038,7 +1087,7 @@ Every expression has one of three ***null state***s:
 The ***default null state*** of an expression is determined by its type, and the state of the annotations flag when it is declared:
 
 - The default state of the `null` literal ([§6.4.5.7](lexical-structure.md#6457-the-null-literal)) is maybe null.
-- The default state of a default value expression ([§12.8.21](expressions.md#12821-default-value-expressions)) is not null when the type is a non-nullable value type, otherwise maybe null.
+- The default state of a default value expression ([§12.8.22](expressions.md#12822-default-value-expressions)) is not null when the type is a non-nullable value type, otherwise maybe null.
 - For all other expressions:
   - The default null state of an expression whose type is a nullable reference type is:
     - Maybe null when its declaration is in text where the annotations flag is enabled.

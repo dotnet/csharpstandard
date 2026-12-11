@@ -303,13 +303,14 @@
       - [§12.4.4.1](expressions.md#12441-general)  General
       - [§12.4.4.2](expressions.md#12442-instance-increment-operator-overload-resolution)  Instance increment operator overload resolution
       - [§12.4.4.3](expressions.md#12443-candidate-instance-increment-operators)  Candidate instance increment operators
-    - [§12.4.5](expressions.md#1245-binary-operator-overload-resolution)  Binary operator overload resolution
-    - [§12.4.6](expressions.md#1246-candidate-user-defined-operators)  Candidate user-defined operators
-    - [§12.4.7](expressions.md#1247-numeric-promotions)  Numeric promotions
-      - [§12.4.7.1](expressions.md#12471-general)  General
-      - [§12.4.7.2](expressions.md#12472-unary-numeric-promotions)  Unary numeric promotions
-      - [§12.4.7.3](expressions.md#12473-binary-numeric-promotions)  Binary numeric promotions
-    - [§12.4.8](expressions.md#1248-lifted-operators)  Lifted operators
+    - [§12.4.5](expressions.md#1245-evaluation-of-instance-increment-and-compound-assignment-operators)  Evaluation of instance increment and compound assignment operators
+    - [§12.4.6](expressions.md#1246-binary-operator-overload-resolution)  Binary operator overload resolution
+    - [§12.4.7](expressions.md#1247-candidate-user-defined-operators)  Candidate user-defined operators
+    - [§12.4.8](expressions.md#1248-numeric-promotions)  Numeric promotions
+      - [§12.4.8.1](expressions.md#12481-general)  General
+      - [§12.4.8.2](expressions.md#12482-unary-numeric-promotions)  Unary numeric promotions
+      - [§12.4.8.3](expressions.md#12483-binary-numeric-promotions)  Binary numeric promotions
+    - [§12.4.9](expressions.md#1249-lifted-operators)  Lifted operators
   - [§12.5](expressions.md#125-member-lookup)  Member lookup
     - [§12.5.1](expressions.md#1251-general)  General
     - [§12.5.2](expressions.md#1252-base-types)  Base types
@@ -380,25 +381,26 @@
       - [§12.8.12.5](expressions.md#128125-indexer-access)  Indexer access
     - [§12.8.13](expressions.md#12813-null-conditional-element-access)  Null Conditional Element Access
     - [§12.8.14](expressions.md#12814-this-access)  This access
-    - [§12.8.15](expressions.md#12815-base-access)  Base access
-    - [§12.8.16](expressions.md#12816-postfix-increment-and-decrement-operators)  Postfix increment and decrement operators
-    - [§12.8.17](expressions.md#12817-the-new-operator)  The new operator
-      - [§12.8.17.1](expressions.md#128171-general)  General
-      - [§12.8.17.2](expressions.md#128172-object-creation-expressions)  Object creation expressions
-        - [§12.8.17.2.1](expressions.md#1281721-general)  General
-        - [§12.8.17.2.2](expressions.md#1281722-object-initializers)  Object initializers
-        - [§12.8.17.2.3](expressions.md#1281723-collection-initializers)  Collection initializers
-      - [§12.8.17.3](expressions.md#128173-anonymous-object-creation-expressions)  Anonymous object creation expressions
-      - [§12.8.17.4](expressions.md#128174-array-creation-expressions)  Array creation expressions
-      - [§12.8.17.5](expressions.md#128175-delegate-creation-expressions)  Delegate creation expressions
-    - [§12.8.18](expressions.md#12818-the-typeof-operator)  The typeof operator
-    - [§12.8.19](expressions.md#12819-the-sizeof-operator)  The sizeof operator
-    - [§12.8.20](expressions.md#12820-the-checked-and-unchecked-operators)  The checked and unchecked operators
-    - [§12.8.21](expressions.md#12821-default-value-expressions)  Default value expressions
-    - [§12.8.22](expressions.md#12822-stack-allocation)  Stack allocation
-    - [§12.8.23](expressions.md#12823-the-nameof-operator)  The nameof operator
-    - [§12.8.24](expressions.md#12824-anonymous-method-expressions)  Anonymous method expressions
-    - [§12.8.25](expressions.md#12825-collection-expressions)  Collection expressions
+    - [§12.8.15](expressions.md#12815-backing-field-access)  Backing field access
+    - [§12.8.16](expressions.md#12816-base-access)  Base access
+    - [§12.8.17](expressions.md#12817-postfix-increment-and-decrement-operators)  Postfix increment and decrement operators
+    - [§12.8.18](expressions.md#12818-the-new-operator)  The new operator
+      - [§12.8.18.1](expressions.md#128181-general)  General
+      - [§12.8.18.2](expressions.md#128182-object-creation-expressions)  Object creation expressions
+        - [§12.8.18.2.1](expressions.md#1281821-general)  General
+        - [§12.8.18.2.2](expressions.md#1281822-object-initializers)  Object initializers
+        - [§12.8.18.2.3](expressions.md#1281823-collection-initializers)  Collection initializers
+      - [§12.8.18.3](expressions.md#128183-anonymous-object-creation-expressions)  Anonymous object creation expressions
+      - [§12.8.18.4](expressions.md#128184-array-creation-expressions)  Array creation expressions
+      - [§12.8.18.5](expressions.md#128185-delegate-creation-expressions)  Delegate creation expressions
+    - [§12.8.19](expressions.md#12819-the-typeof-operator)  The typeof operator
+    - [§12.8.20](expressions.md#12820-the-sizeof-operator)  The sizeof operator
+    - [§12.8.21](expressions.md#12821-the-checked-and-unchecked-operators)  The checked and unchecked operators
+    - [§12.8.22](expressions.md#12822-default-value-expressions)  Default value expressions
+    - [§12.8.23](expressions.md#12823-stack-allocation)  Stack allocation
+    - [§12.8.24](expressions.md#12824-the-nameof-operator)  The nameof operator
+    - [§12.8.25](expressions.md#12825-anonymous-method-expressions)  Anonymous method expressions
+    - [§12.8.26](expressions.md#12826-collection-expressions)  Collection expressions
   - [§12.9](expressions.md#129-unary-operators)  Unary operators
     - [§12.9.1](expressions.md#1291-general)  General
     - [§12.9.2](expressions.md#1292-unary-plus-operator)  Unary plus operator
@@ -492,7 +494,7 @@
       - [§12.24.5.2](expressions.md#122452-compound-assignment-operator-overload-resolution)  Compound assignment operator overload resolution
       - [§12.24.5.3](expressions.md#122453-candidate-compound-assignment-operators)  Candidate compound assignment operators
     - [§12.24.6](expressions.md#12246-event-assignment)  Event assignment
-    - [§12.24.7](expressions.md#12247-null-conditional-assignment)  Null conditional assignment
+    - [§12.24.7](expressions.md#12247-null-conditional-assignment)  Null-conditional assignment
   - [§12.25](expressions.md#1225-expression)  Expression
   - [§12.26](expressions.md#1226-constant-expressions)  Constant expressions
   - [§12.27](expressions.md#1227-boolean-expressions)  Boolean expressions
@@ -684,9 +686,11 @@
   - [§15.13](classes.md#1513-finalizers)  Finalizers
   - [§15.14](classes.md#1514-extension-members)  Extension members
     - [§15.14.1](classes.md#15141-general)  General
-    - [§15.14.2](classes.md#15142-extension-methods)  Extension methods
-    - [§15.14.3](classes.md#15143-extension-properties)  Extension properties
-    - [§15.14.4](classes.md#15144-extension-operators)  Extension operators
+    - [§15.14.2](classes.md#15142-implementation-methods)  Implementation methods
+    - [§15.14.3](classes.md#15143-extension-member-lookup)  Extension member lookup
+    - [§15.14.4](classes.md#15144-extension-methods)  Extension methods
+    - [§15.14.5](classes.md#15145-extension-properties)  Extension properties
+    - [§15.14.6](classes.md#15146-extension-operators)  Extension operators
   - [§15.15](classes.md#1515-async-functions)  Async Functions
     - [§15.15.1](classes.md#15151-general)  General
     - [§15.15.2](classes.md#15152-task-type-builder-pattern)  Task-type builder pattern

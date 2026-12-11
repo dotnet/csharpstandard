@@ -58,7 +58,7 @@ The productions for:
 - *member_access* ([§12.8.7](expressions.md#1287-member-access)),
 - *null_conditional_member_access* ([§12.8.8](expressions.md#1288-null-conditional-member-access)),
 - *dependent_access* ([§12.8.8](expressions.md#1288-null-conditional-member-access)),
-- *base_access* ([§12.8.15](expressions.md#12815-base-access)) and
+- *base_access* ([§12.8.16](expressions.md#12816-base-access)) and
 - *pointer_member_access* ([§24.6.3](unsafe-code.md#2463-pointer-member-access));
 
 (the “disambiguated productions”) can give rise to ambiguities in the grammar for expressions.
@@ -85,7 +85,7 @@ If a sequence of tokens can be parsed, in context, as one of the disambiguated p
 
 then the *type_argument_list* shall be retained as part of the disambiguated production and any other possible parse of the sequence of tokens discarded. Otherwise, the tokens parsed as a *type_argument_list* shall not be considered to be part of the disambiguated production, even if there is no other possible parse of those tokens.
 
-> *Note*: These disambiguation rules shall not be applied when parsing other productions even if they similarly end in “`identifier type_argument_list?`”; such productions shall be parsed as normal. Examples include: *namespace_or_type_name* ([§7.7](basic-concepts.md#77-namespace-and-type-names)); *named_entity* ([§12.8.23](expressions.md#12823-the-nameof-operator)); *null_conditional_projection_initializer* ([§12.8.8](expressions.md#1288-null-conditional-member-access)); and *qualified_alias_member* ([§14.9.1](namespaces.md#1491-general)). *end note*
+> *Note*: These disambiguation rules shall not be applied when parsing other productions even if they similarly end in “`identifier type_argument_list?`”; such productions shall be parsed as normal. Examples include: *namespace_or_type_name* ([§7.7](basic-concepts.md#77-namespace-and-type-names)); *named_entity* ([§12.8.24](expressions.md#12824-the-nameof-operator)); *null_conditional_projection_initializer* ([§12.8.8](expressions.md#1288-null-conditional-member-access)); and *qualified_alias_member* ([§14.9.1](namespaces.md#1491-general)). *end note*
 <!-- markdownlint-disable MD028 -->
 
 <!-- markdownlint-enable MD028 -->
@@ -137,7 +137,7 @@ then the *type_argument_list* shall be retained as part of the disambiguated pro
 
 When recognising a *relational_expression* ([§12.15.1](expressions.md#12151-general)) if both the “*relational_expression* `is` *type*” and “*relational_expression* `is` *pattern*” alternatives are applicable, and *type* resolves to an accessible type, then the “*relational_expression* `is` *type*” alternative shall be chosen.
 
-To differentiate a collection initializer ([§12.8.17.2.3](expressions.md#1281723-collection-initializers)) with an element assignment, from a collection initializer with a lambda expression, the parser shall look ahead. Consider the following:
+To differentiate a collection initializer ([§12.8.18.2.3](expressions.md#1281823-collection-initializers)) with an element assignment, from a collection initializer with a lambda expression, the parser shall look ahead. Consider the following:
 
 ```csharp
 var y = new C { [A] = x };    // OK: y[A] = x
@@ -623,20 +623,22 @@ A ***contextual keyword*** is an identifier-like sequence of characters that has
 
 ```ANTLR
 contextual_keyword
-    : 'add'      | 'alias'      | 'allows'     | 'and'       | 'ascending'
-    | 'async'    | 'await'      | 'by'         | 'Cdecl'     | 'descending'
-    | 'dynamic'  | 'equals'     | 'extension'  | 'field'     | 'Fastcall'
-    | 'file'     | 'from'       | 'get'        | 'global'    | 'group'
-    | 'init'     | 'into'       | 'join'       | 'let'       | 'managed'
-    | 'nameof'   | 'nint'       | 'not'        | 'notnull'   | 'nuint'
-    | 'on'       | 'or'         | 'orderby'    | 'partial'   | 'record'
-    | 'remove'   | 'required'   | 'scoped'     | 'select'    | 'set'
-    | 'Stdcall'  | 'Thiscall'   | 'unmanaged'  | 'value'     | 'var'
-    | 'when'     | 'where'      | 'yield'
+    : 'add'         | 'alias'       | 'allows'      | 'and'         | 'ascending'
+    | 'async'       | 'await'       | 'by'          | 'Cdecl'       | 'descending'
+    | 'dynamic'     | 'equals'      | 'extension'   | 'field'       | 'Fastcall'
+    | 'file'        | 'from'        | 'get'         | 'global'      | 'group'
+    | 'init'        | 'into'        | 'join'        | 'let'         | 'managed'
+    | 'nameof'      | 'nint'        | 'not'         | 'notnull'     | 'nuint'
+    | 'on'          | 'or'          | 'orderby'     | 'partial'     | 'record'
+    | 'remove'      | 'required'    | 'scoped'      | 'select'      | 'set'
+    | 'Stdcall'     | 'Thiscall'    | 'unmanaged'   | 'value'       | 'var'
+    | 'when'        | 'where'       | 'yield'
     ;
 ```
 
 It is an error for a type or alias to be named `extension`.
+
+The contexts in which `field` denotes a property’s backing field are specified in [§12.8.15](expressions.md#12815-backing-field-access). In other contexts, it is an identifier.
 
 > *Note*: The rules *keyword* and *contextual_keyword* are parser rules as they do not introduce new token kinds. All keywords and contextual keywords are defined by implicit lexical rules as they occur as literal strings in the grammar ([§6.2.3](lexical-structure.md#623-lexical-grammar)). *end note*
 
@@ -647,6 +649,8 @@ In certain cases the grammar is not enough to distinguish contextual keyword usa
 Another example such disambiguation is the contextual keyword `await` ([§12.9.9.1](expressions.md#12991-general)), which is considered a keyword only when inside a method declared `async`, but can be used as an identifier elsewhere.
 
 Just as with keywords, contextual keywords can be used as ordinary identifiers by prefixing them with the `@` character.
+
+The recognition of `not`, `and`, and `or` as pattern operators is specified in [Logical pattern](patterns.md#11210-logical-pattern).
 
 > *Note*: When used as contextual keywords, these identifiers cannot contain *Unicode_Escape_Sequence*s. *end note*
 
@@ -989,13 +993,17 @@ fragment Raw_String_Literal_Delimiter
     ;
 
 fragment Raw_String_Literal_Content
+    : Raw_String_Literal_Character+
+    ;
+
+fragment Raw_String_Literal_Character
     // anything except New_Line
     : ~[\u000D\u000A\u0085\u2028\u2029]
     ;
 
 fragment Multi_Line_Raw_String_Literal
     : Raw_String_Literal_Delimiter Whitespace* New_Line
-      (Raw_String_Literal_Content | New_Line)* New_Line
+      (Raw_String_Literal_Content? New_Line)+
       Whitespace* Raw_String_Literal_Delimiter
     ;
 ```
@@ -1008,7 +1016,7 @@ For any *Raw_String_Literal*:
   > *Example*: The string `""" """` is well-formed; it has 3-character start and end delimiters, and its content is a single space. However, the string `""""""` is ill-formed, as it is seen as a 6-character start delimiter, with no content, and no end delimiter, not as 3-character start and end delimiters and empty content. *end example*
 - The beginning and end delimiters shall have the same raw string literal delimiter length.
   > *Example*: The string `""""X""""` is well-formed; it has 4-character start and end delimiters. However, the strings `"""X""""` and `""""X"""` are ill-formed, as the start and end delimiters in each pair do not have the same length. *end example*
-- A *Raw_String_Literal_Content* shall not contain a set of contiguous `"` characters whose length is equal to or greater than the raw string literal delimiter length.
+- Each sequence of contiguous `"` characters within a *Raw_String_Literal_Content* shall be shorter than the raw string literal delimiter length.
   > *Example*: The strings `"""" """ """"` and `""""""" """""" """"" """" """ """""""`are well-formed. However, the strings `""" """ """` and `""" """" """` are ill-formed. *end example*
 - As text sequences that have the form of *Comment*s are not processed within string literals ([§6.3.3](lexical-structure.md#633-comments)), they appear verbatim in their corresponding *Raw_String_Literal_Content*.
 
@@ -1020,11 +1028,12 @@ For a *Single_Line_Raw_String_Literal* only:
 
 For a *Multi_Line_Raw_String_Literal* only:
 
-- If *Whitespace* precedes the end delimiter on the same line, the exact number and kind of whitespace characters (e.g., spaces vs. tabs) shall exist at the beginning of each *Raw_String_Literal_Content*, and that leading whitespace shall be discarded from those *Raw_String_Literal_Content*s.
-- A *Raw_String_Literal_Content* shall not appear on the same line as a start or end delimiter.
-- A *Multi_Line_Raw_String_Literal* can be empty (by having no *Raw_String_Literal_Content*s and one or more *New_Line*s).
-- A *Raw_String_Literal_Content* can begin or end with `"`.
-- The value of the literal is the lexical concatenation of all of its *Raw_String_Literal_Content*s and *New_Line*s after any whitespace at the beginning of each *Raw_String_Literal_Content* has been discarded based on whitespace preceding the ending delimiter. Whitespace following the start delimiter and preceding the end delimiter are not included.
+- The start delimiter is followed only by *Whitespace* before the first *New_Line*. The end delimiter is preceded only by *Whitespace* on its line. This latter sequence of whitespace characters is the ***indentation whitespace***.
+- The initial *Whitespace*\* *New_Line* and the final *New_Line* *Whitespace*\* are excluded from the value. These are distinct *New_Line*s, even when the value is empty.
+- The remaining text is divided into content lines at each *New_Line*, preserving those *New_Line*s exactly.
+- Each content line containing a non-whitespace character shall begin with the entire indentation whitespace, matching its characters exactly. That prefix is removed from the content line.
+- For a whitespace-only content line, the shorter of the line and the indentation whitespace shall be a prefix of the longer. Their longest common prefix is removed from the content line, and any remaining whitespace is retained.
+- The value is the concatenation, in textual order, of the resulting content lines and the preserved *New_Line*s. If the remaining text is empty, the value is the empty string.
 
 > *Example*: The example
 >
@@ -1114,7 +1123,7 @@ A *String_Literal* that contains a *Utf8_Suffix* is a ***UTF-8 string literal***
 <!-- markdownlint-disable MD028 -->
 
 <!-- markdownlint-enable MD028 -->
-> *Note*: Because `ReadOnlySpan<byte>` is a ref struct type, the value of a UTF-8 string literal cannot be implicitly converted to `object`, nor can `ReadOnlySpan<byte>` be used as a type argument ([§16.2.3](structs.md#1623-ref-modifier)). *end note*
+> *Note*: Because `ReadOnlySpan<byte>` is a ref struct type, the value of a UTF-8 string literal cannot be implicitly converted to `object`. `ReadOnlySpan<byte>` can be used as a type argument only if the corresponding type parameter has the `allows ref struct` anti-constraint ([§8.4.2](types.md#842-type-arguments)). *end note*
 <!-- markdownlint-disable MD028 -->
 
 <!-- markdownlint-enable MD028 -->
@@ -1127,7 +1136,7 @@ A *String_Literal* that contains a *Utf8_Suffix* is a ***UTF-8 string literal***
 >
 > *end example*
 
-Each string literal does not necessarily result in a new string instance. When two or more string literals that are equivalent according to the string equality operator ([§12.15.8](expressions.md#12158-string-equality-operators)), appear in the same assembly, these string literals refer to the same string instance.
+Each UTF-16 string literal does not necessarily result in a new string instance. When two or more UTF-16 string literals that are equivalent according to the string equality operator ([§12.15.8](expressions.md#12158-string-equality-operators)), appear in the same assembly, these UTF-16 string literals refer to the same string instance.
 
 > *Example*: For instance, the output produced by
 >
@@ -1205,7 +1214,7 @@ unsigned_right_shift_assignment
 
 > *Note*: *right_shift* and *right_shift_assignment* are parser rules as they do not introduce a new token kind but represent a sequence of two tokens. Similarly, *unsigned_right_shift* and *unsigned_right_shift_assignment* are parser rules as they do not introduce a new token kind but represent a sequence of three tokens. The *operator_or_punctuator* rule exists for descriptive purposes only and is not used elsewhere in the grammar. *end note*
 
-*right_shift* is made up of the two tokens `>` and `>`, and *unsigned_right_shift* is made up of the three tokens `>`, `>`, and `>`. Similarly, *right_shift_assignment* is made up of the two tokens `>` and `>=`, and *unsigned_right_shift_assignment* is made up of the three tokens `>`, `>`, and `>=`. Unlike other productions in the syntactic grammar, no characters of any kind (not even whitespace) are allowed between the two tokens in each of these productions. These productions are treated specially in order to enable the correct handling of *type_parameter_lists* ([§15.2.3](classes.md#1523-type-parameters)).
+*right_shift* is made up of the two tokens `>` and `>`, and *unsigned_right_shift* is made up of the three tokens `>`, `>`, and `>`. Similarly, *right_shift_assignment* is made up of the two tokens `>` and `>=`, and *unsigned_right_shift_assignment* is made up of the three tokens `>`, `>`, and `>=`. Unlike other productions in the syntactic grammar, no characters of any kind (not even whitespace) are allowed between the tokens in any of these productions. These productions are treated specially in order to enable the correct handling of *type_parameter_lists* ([§15.2.3](classes.md#1523-type-parameters)).
 
 > *Note*: Prior to the addition of generics to C#, `>>` and `>>=` were both single tokens. However, the syntax for generics uses the `<` and `>` characters to delimit type parameters and type arguments. It is often desirable to use nested constructed types, such as `List<Dictionary<string, int>>`. Rather than requiring the programmer to separate the `>` and `>` by a space, the definition of the two *operator_or_punctuator*s was changed. *end note*
 
@@ -1752,7 +1761,7 @@ For mapping a source span whose start is in the scope of an enhanced directive, 
 
 All line and column numbers in the following rules are 1-based. Source spans and mapped spans use an inclusive start position and an exclusive end position. Column numbers and the offset are measured in UTF-16 code units.
 
-If a source span starts on line *F* at a column less than or equal to *O*, the entire source span maps to the span from (*startLine*, *startColumn*) to (*endLine*, *endColumn* + 1), regardless of the source span's end position.
+If a source span starts on line *F* at a column less than or equal to *O*, the entire source span maps to the span from (*startLine*, *startColumn*) to (*endLine*, *endColumn* + 1), regardless of the source span’s end position.
 
 Otherwise, the start and end positions of the source span are each mapped as follows. A position (*l*, *c*) maps to:
 
@@ -1880,4 +1889,4 @@ PP_IgnoredToken
     ;
 ```
 
-Ignored directives shall occur before the first *token* in a *compilation_unit*.
+Ignored directives shall occur either in conditional sections that are skipped ([§6.5.5](lexical-structure.md#655-conditional-compilation-directives)) or before both the first *token* and the first `#if` directive in a *compilation_unit*.
