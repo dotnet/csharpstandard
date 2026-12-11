@@ -276,6 +276,8 @@ In an unsafe context, several constructs are available for operating on data poi
 
 A ***function pointer*** is a pointer capable of containing the address of a static method.
 
+Null-conditional accesses yielding a function pointer are specified in [§24.6.1](unsafe-code.md#2461-general).
+
 ```ANTLR
 funcptr_type
     : 'delegate' '*' calling_convention_specifier?
@@ -543,6 +545,8 @@ The variables `a`, `i0`, `i1`, … `in` are not visible to or accessible to `x` 
 ### 24.6.1 General
 
 In an unsafe context, an expression may yield a result of a pointer type, but outside an unsafe context, it is a compile-time error for an expression to be of a pointer type. In precise terms, outside an unsafe context a compile-time error occurs if any *simple_name* ([§12.8.4](expressions.md#1284-simple-names)), *member_access* ([§12.8.7](expressions.md#1287-member-access)), *invocation_expression* ([§12.8.10](expressions.md#12810-invocation-expressions)), or *element_access* ([§12.8.12](expressions.md#12812-element-access)) is of a pointer type.
+
+In an unsafe context, for a null-conditional member access ([§12.8.8](expressions.md#1288-null-conditional-member-access)) or element access ([§12.8.13](expressions.md#12813-null-conditional-element-access)) whose non-null continuation has a pointer type `T`, the result type is `T`. If the receiver is null, the result is a null pointer of type `T`; otherwise, the result is the value of the non-null continuation.
 
 In an unsafe context, the *primary_expression* ([§12.8](expressions.md#128-primary-expressions)) and *unary_expression* ([§12.9](expressions.md#129-unary-operators)) productions permit additional constructs, which are described in the following subclauses.
 
