@@ -183,7 +183,7 @@ An instance member definition or accessor of an instance property, indexer, or e
 - The member shall not reassign the value of an instance field-like event ([§15.8.2](classes.md#1582-field-like-events)) of the receiver.
 - If a readonly member invokes a non-readonly member, the structure referred to by `this` must be copied to use a writable reference for the `this` argument.
 
-> *Note:* Instance fields include the hidden backing field used for automatically implemented properties ([§15.7.4](classes.md#1574-automatically-implemented-properties)). *end note*
+> *Note:* Instance fields include the backing fields of instance field-backed properties (§field-backed-property). *end note*
 <!-- markdownlint-disable MD028 -->
 
 <!-- markdownlint-enable MD028 -->
@@ -1083,9 +1083,9 @@ For a property accessor expression, `s.P`:
 - It is a compile-time error if `s.P` invokes the set accessor `M` of type `T` when the process in [§12.6.6.1](expressions.md#12661-general) would create a temporary copy of `s`.
 - If `s.P` invokes the get accessor of type `T`, the process in [§12.6.6.1](expressions.md#12661-general) is followed, including creating a temporary copy of `s` if required.
 
-Automatically implemented properties ([§15.7.4](classes.md#1574-automatically-implemented-properties)) use hidden backing fields, which are only accessible to the property accessors.
+An auto get accessor ([§15.7.3.1](classes.md#15731-general)) of an instance struct property is implicitly `readonly`, including when the property has a full set or init accessor.
 
-> *Note*: Because the backing field of an auto-property of a struct type is implicitly initialized to its default value in the initialization phase of an instance constructor that does not assign it ([§12.8.14](expressions.md#12814-this-access)), an explicit constructor initializer is not required in order to satisfy the definite-assignment rules for that backing field. *end note*
+> *Note*: The backing field of an instance field-backed property (§field-backed-property) is subject to the same implicit default-initialization rules as an explicitly declared field ([§12.8.14](expressions.md#12814-this-access)). Invoking a full accessor follows the usual rules for accessing `this`; assigning through an auto accessor or directly to the backing field is handled by the assignment rules ([§9.4.4.25](variables.md#94425-simple-and-deconstructing-assignment-expressions)). *end note*
 
 ### 16.8.12 Methods
 
