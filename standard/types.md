@@ -37,6 +37,7 @@ reference_type
 
 non_nullable_reference_type
     : class_type
+    | record_class_type
     | interface_type
     | array_type
     | delegate_type
@@ -47,6 +48,10 @@ class_type
     : type_name
     | 'object'
     | 'string'
+    ;
+
+record_class_type
+    : type_name
     ;
 
 interface_type
@@ -66,6 +71,7 @@ non_array_type
 non_array_non_nullable_type
     : non_nullable_value_type
     | class_type
+    | record_class_type
     | interface_type
     | delegate_type
     | 'dynamic'
@@ -91,6 +97,8 @@ nullable_type_annotation
 ```
 
 *pointer_type* is available only in unsafe code ([§24.3](unsafe-code.md#243-pointer-types)). *nullable_reference_type* is discussed further in [§8.9](types.md#89-reference-types-and-nullability).
+
+A *record_class_type* is the type of a record class (§rec-class-general).
 
 A reference type value is a reference to an ***instance*** of the type, the latter known as an object. The special value `null` is compatible with all reference types and indicates the absence of an instance.
 

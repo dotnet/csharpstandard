@@ -186,7 +186,7 @@ interface_type_list
 
 #### 15.2.4.2 Base classes
 
-When a *class_type* is included in the *class_base* or *record_class_base*, it specifies the direct base class of the class being declared. If a non-partial class declaration has no base specification, or if the base specification lists only interface types, the direct base class is assumed to be `object`. When a partial class declaration includes a base class specification, that base class specification shall reference the same type as all other parts of that partial type that include a base class specification. If no part of a partial class includes a base class specification, the base class is `object`. A class inherits members from its direct base class, as described in [§15.3.4](classes.md#1534-inheritance).
+When a *class_type* is included in a *class_base*, or a *record_base_type* is included in a *record_class_base*, it specifies the direct base class of the class being declared. If a non-partial class declaration has no base specification, or if the base specification lists only interface types, the direct base class is assumed to be `object`. When a partial class declaration includes a base class specification, that base class specification shall reference the same type as all other parts of that partial type that include a base class specification. If no part of a partial class includes a base class specification, the base class is `object`. A class inherits members from its direct base class, as described in [§15.3.4](classes.md#1534-inheritance).
 
 The direct base class of a record class shall be `object` or another record class. A class whose direct base class is a record class shall itself be a record class.
 
@@ -5662,7 +5662,7 @@ An asynchronous enumerable object provides an implementation of the `GetAsyncEnu
 
 ### §rec-class-general General
 
-A ***record class*** is a class declared using `record`. The rules for classes apply, subject to the provisions of this subclause. Record classes provide built-in functionality for storing data, such as value-based equality and support for immutability.
+A ***record class*** is a specialized class type declared using `record`. The rules for classes apply, subject to the provisions of this subclause. Record classes provide built-in functionality for storing data, such as value-based equality and support for immutability.
 
 ```ANTLR
 record_class_declaration
@@ -5692,6 +5692,8 @@ All declarations contributing to a partial record class shall use the keyword `r
 > record R4() {}
 > record R5() {};
 > record R6();
+> public record R7(int Number, string Message) : object;
+> record R8 : System.Object;
 > record Base<T>(T Value);
 > record Derived<T>(T Value) : Base<T>(Value);
 > partial record Part(int Value);
@@ -5716,9 +5718,14 @@ Parameters in *delimited_parameter_list* shall not have `ref`, `out` or `this` m
 
 ```ANTLR
 record_class_base
-    : ':' class_type base_argument_list?
+    : ':' record_base_type base_argument_list?
     | ':' interface_type_list
-    | ':' class_type base_argument_list? ',' interface_type_list
+    | ':' record_base_type base_argument_list? ',' interface_type_list
+    ;
+
+record_base_type
+    : type_name
+    | 'object'
     ;
 
 base_argument_list
