@@ -681,8 +681,6 @@
       - [§15.15.6.2](classes.md#151562-the-getenumerator-or-getasyncenumerator-method)  The GetEnumerator or GetAsyncEnumerator method
   - [§15.16](classes.md#1516-record-classes)  Record classes
     - [§15.16.1](classes.md#15161-general)  General
-    - [§15.16.2](classes.md#15162-class-base-specification)  Class base specification
-    - [§15.16.3](classes.md#15163-record-class-body)  Record class body
     - [§15.16.4](classes.md#15164-class-members)  Class members
     - [§15.16.5](classes.md#15165-instance-constructors)  Instance constructors
     - [§15.16.6](classes.md#15166-implicit-record-class-members)  Implicit record class members
@@ -712,7 +710,6 @@
   - [§16.4](structs.md#164-record-structs)  Record structs
     - [§16.4.1](structs.md#1641-general)  General
     - [§16.4.2](structs.md#1642-struct-members)  Struct members
-    - [§16.4.3](structs.md#1643-record-struct-body)  Record struct body
     - [§16.4.4](structs.md#1644-implicit-record-struct-members)  Implicit record struct members
       - [§16.4.4.1](structs.md#16441-general)  General
       - [§16.4.4.2](structs.md#16442-equality-members)  Equality members
