@@ -8,7 +8,7 @@ Rex started with a set of [MS proposals](https://github.com/dotnet/csharplang/tr
 
 Feature | PR | Status | Effort | Annotation | Notes
 ------- | -- | ------ | ------ | ---------- | -----
-record class ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/record-structs.md))	| [1536](https://github.com/dotnet/csharpstandard/pull/1536) | SPEC'D | trivial | N/A | |
+record class ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/record-structs.md))	| [1536](https://github.com/dotnet/csharpstandard/pull/1536) | Merged | trivial | N/A | |
 record struct ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/record-structs.md))	| [1556](https://github.com/dotnet/csharpstandard/pull/1556) | SPEC'D | medium/large | Done | |
 Enhanced #line directives ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/enhanced-line-directives.md))	| [1564](https://github.com/dotnet/csharpstandard/pull/1564) | SPEC'D | small/medium | pending | |
 CallerArgumentExpression attribute diagnostics ([MS Proposal](https://github.com/dotnet/csharplang/blob/main/proposals/csharp-10.0/caller-argument-expression.md))	| [1535](https://github.com/dotnet/csharpstandard/pull/1535)  | SPEC'D | small | Done ||
