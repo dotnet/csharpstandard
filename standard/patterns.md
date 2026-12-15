@@ -418,7 +418,7 @@ The order in which subpatterns are matched at runtime is unspecified, and a fail
 
 <!-- -->
 
-> *Example*: Bare tuple-looking syntax matches the elements, rather than testing for the corresponding tuple type. An outer designation preserves the input tuple's names and unwraps a nullable tuple:
+> *Example*: Bare tuple-looking syntax matches the elements, rather than testing for the corresponding tuple type. An outer designation preserves the input tuple’s names and unwraps a nullable tuple:
 >
 > <!-- Example: {template:"standalone-console", name:"TuplePatternRecognition", inferOutput:true} -->
 > ```csharp
@@ -443,7 +443,7 @@ The order in which subpatterns are matched at runtime is unspecified, and a fail
 >
 > *end example*
 >
-> *Example*: An explicit pattern type determines the outer variable's type; deconstruction does not construct a tuple to assign to it:
+> *Example*: An explicit pattern type determines the outer variable’s type; deconstruction does not construct a tuple to assign to it:
 >
 > <!-- Example: {template:"standalone-console", name:"PositionalPatternOuterType", inferOutput:true} -->
 > ```csharp
@@ -1063,16 +1063,16 @@ The definite-assignment effects of patterns are specified in [§9.4.4.34](variab
 
 The *narrowed type* of a pattern `P` is defined as follows:
 
-- If `P` is a type pattern, the *narrowed type* is the type of the type pattern's type.
-- Otherwise, if `P` is a declaration pattern, the *narrowed type* is the type of the declaration pattern's type.
+- If `P` is a type pattern, the *narrowed type* is the type of the type pattern’s type.
+- Otherwise, if `P` is a declaration pattern, the *narrowed type* is the type of the declaration pattern’s type.
 - Otherwise, if `P` specifies a *type* and is either a *positional_pattern* or a *property_pattern*, the *narrowed type* is that type.
 - Otherwise, if `P` is matched via the rules for `ITuple` in a *positional_pattern* ([§11.2.5](patterns.md#1125-positional-pattern)), the *narrowed type* is the type `System.Runtime.CompilerServices.ITuple`.
-- Otherwise, if `P` is a constant pattern where the constant is not the null constant, the *narrowed type* is the type of expression `R` obtained using the expression-conversion steps in [Relational pattern](patterns.md#1129-relational-pattern), with the constant pattern's expression as `E` and its input type as `T`. Only the steps determining `R` are used here.
+- Otherwise, if `P` is a constant pattern where the constant is not the null constant, the *narrowed type* is the type of expression `R` obtained using the expression-conversion steps in [Relational pattern](patterns.md#1129-relational-pattern), with the constant pattern’s expression as `E` and its input type as `T`. Only the steps determining `R` are used here.
 - Otherwise, if `P` is a relational pattern, the *narrowed type* is its comparison type ([Relational pattern](patterns.md#1129-relational-pattern)).
 - Otherwise, if `P` is an `or` pattern, the *narrowed type* is the common type of the *narrowed type* of the subpatterns if such a common type exists. For this purpose, the common type algorithm considers only identity, boxing, and implicit reference conversions, and it considers all subpatterns of a sequence of `or` patterns (ignoring parenthesized patterns).
 - Otherwise, if `P` is an `and` pattern, the *narrowed type* is the *narrowed type* of the right pattern.
 - Otherwise, if `P` is a parenthesized pattern, its *narrowed type* is determined as specified in [§11.2.1](patterns.md#1121-general).
-- Otherwise the *narrowed type* of `P` is `P`'s input type.
+- Otherwise the *narrowed type* of `P` is `P`’s input type.
 
 > *Example*: Narrowing accounts for numeric conversion of a constant and retains its type before boxing. The generic method below prints the inferred type of its argument, rather than its runtime type:
 >
