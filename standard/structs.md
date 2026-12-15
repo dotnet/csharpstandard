@@ -1162,7 +1162,7 @@ The `scoped` modifier restricts the contributions in (1) as specified in [§9.7.
 The safe-context of a declaration variable explicitly declared `scoped` is declaration-block. Otherwise, for a declaration variable from an `out` argument (`M(x, out var y)`) or deconstruction (`(var x, var y) = M()`), it is the narrowest of the following:
 
 - caller-context.
-- If the out variable's type is a `ref struct`, consider all arguments to the containing invocation, including the receiver:
+- If the out variable’s type is a `ref struct`, consider all arguments to the containing invocation, including the receiver:
   - The safe-context contributed by any argument where its corresponding parameter has safe-context of return-only or wider.
   - The ref-safe-context contributed by any argument where its corresponding parameter has ref-safe-context of return-only or wider.
 
