@@ -394,7 +394,7 @@ The order in which subpatterns are matched at runtime is unspecified, and a fail
 >
 > *Example*: Neither a named outer designation nor a property clause is permitted for ITuple fallback. Both methods below produce compile-time errors:
 >
-> <!-- Example: {template:"standalone-lib-without-using", name:"ITupleFallbackRestrictions", expectedErrors:["CS1061", "CS8129", "CS1061", "CS8129"]} -->
+> <!-- Example: {template:"standalone-lib-without-using", name:"ITupleFallbackRestrictions", expectedErrors:["CS0411", "CS8129", "CS0411", "CS8129"]} -->
 > ```csharp
 > using System.Runtime.CompilerServices;
 >
@@ -409,7 +409,9 @@ The order in which subpatterns are matched at runtime is unspecified, and a fail
 > ```
 >
 > *end example*
->
+
+<!-- -->
+
 > *Example*: Bare tuple-looking syntax matches the elements, rather than testing for the corresponding tuple type. An outer designation preserves the input tuple's names and unwraps a nullable tuple:
 >
 > <!-- Example: {template:"standalone-console", name:"TuplePatternRecognition", inferOutput:true} -->
