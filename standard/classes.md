@@ -7696,11 +7696,12 @@ The job of a ***collection-creation method*** is to create and initialize an ins
 
 First, the set of applicable collection-creation methods `CM` is determined.  It consists of methods that meet the following requirements:
 
+- Have the name specified in the `CollectionBuilder` attribute
 - Be directly declared in the builder type
 - Be static
 - Be accessible at its point of use
 - Its arity shall match that of the collection type
-- It shall have a single parameter of type `System.ReadOnlySpan<E>`, passed by value.
+- It shall have one or more parameters with the final parameter having type `System.ReadOnlySpan<E>`, passed by value. (This allows multiple overloads.)
 - There shall be an implicit identity conversion ([§10.2.2](conversions.md#1022-identity-conversion)), an implicit reference conversion ([§10.2.8](conversions.md#1028-implicit-reference-conversions)), or a boxing conversion ([§10.2.9](conversions.md#1029-boxing-conversions)) from the method return type to the collection type.
 - It shall return an instance of the collection being built, which contains a copy of the data from the span parameter.
 
@@ -7732,7 +7733,7 @@ If the target type is a struct or class type that implements `System.Collections
 
 - The elements are evaluated in order. Some or all elements may be evaluated during the steps below rather than before.
 - The compiler may determine the known length of the collection expression by invoking countable properties ([§18.1](ranges.md#181-general)) or equivalent properties from well-known interfaces or types, on each *spread_element*’s *expression*.
-- The constructor that is applicable with no arguments is invoked.
+- The constructor that is applicable (that is, after matching any *target_with*’s *argument_list*) is invoked.
 - For each *collection_element*, in order:
 
   - If the *collection_element* is an *expression_element*, the applicable `Add` instance or extension method is invoked with the *element_expression* as the argument. (Unlike classic collection initializer behavior ([§12.8.17.2.3](expressions.md#1281723-collection-initializers)), element evaluation and `Add` calls are not necessarily interleaved.)
@@ -7765,7 +7766,13 @@ If the target type is an array, a `Span` or `ReadOnlySpan`, a type with a collec
     - An applicable `CopyTo` instance or extension method is invoked on the *spread_element*’s *expression* with the initialization instance and `int` index as arguments.
 
 - If intermediate storage was allocated for the collection, a collection instance is allocated with the actual collection length and the values from the initialization instance are copied to the collection instance, or if a span is required the compiler may use a span of the actual collection length from the intermediate storage. Otherwise, the initialization instance is the collection instance.
-- If the target type has a collection-creation method, that method is invoked with the span instance.
+- If the target type has a collection-creation method, then
+
+  - Overload resolution is used to determine the best create method from the candidates.
+  - For each create method for the target type, a projection method is defined having a signature identical to the create method but without the final parameter.
+  - The set of candidate projection methods is the projection methods that are applicable with respect to the *target_with*’s *argument_list*, where an omitted *target_with* implies a *target_with* of `with()`.
+  - If a best projection method is found, the corresponding create method is invoked with the *argument_list* followed by a `ReadOnlySpan<T>` containing the elements.
+  - Otherwise, a binding error is reported.
 
 > *Note:* The compiler might delay adding elements to the collection (or delay iterating through *spread_element*s) until after evaluating subsequent elements. (When subsequent *spread_element*s have countable properties that would allow calculating the expected length of the collection before allocating the collection.) Conversely, the compiler might eagerly add elements to the collection (and eagerly iterate through *spread_element*s) when there is no advantage to delaying.
 >
@@ -7791,6 +7798,8 @@ If the target type is an array, a `Span` or `ReadOnlySpan`, a type with a collec
 > ```
 >
 > *end note*
+
+If the target type is a well-known interface, the underlying collection type is unspecified; however, that type shall have an accessible constructor that can be called with no arguments (as happens when *target_with* is omitted or is `with()`.)
 
 ## 15.19 Record class and non-record class differences
 
