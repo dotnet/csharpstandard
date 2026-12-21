@@ -4195,11 +4195,12 @@ An *anonymous_method_expression* is one of two ways of defining an anonymous fun
 
 ### 12.8.25 Collection expressions
 
-A ***collection expression*** is a `[]`-delimited, comma-separated set of zero or more *collection_element*s that together represent a collection.
+A ***collection expression*** is a `[]`-delimited, comma-separated set of zero or more *collection_element*s that together represent a collection. Although a *collection_expression* may contain a leading *target_with* that *target_with* is not used to determine the collection’s set of elements; instead, it is used to determine the collection’s target type and to optionally pass one or more arguments to a constructor or create method of that type.
 
 ```ANTLR
 collection_expression
     : '[' (collection_element (',' collection_element)*)? ']'
+    | '[' target_with (',' collection_element)* ']'
     ;
 
 collection_element
@@ -4214,7 +4215,25 @@ expression_element
 spread_element
     : '..' expression
     ;
+
+target_with
+    : 'with' argument_list
+    ;
 ```
+
+A *target_with* of `with()` is equivalent to omitting *target_with*.
+
+It is a compile-time error if an *argument* in *argument_list* has type `dynamic`.
+
+The target type for a *collection_expression* containing a *target_with* may not be an array type, `Span<T>`, or `ReadOnlySpan<T>`.
+
+There is a syntactic ambiguity between *target_with* and *expression_element*. Specifically, `with(…)` is not only an instance of *target_with*, it is also reachable through
+
+*expression_element* `->` *expression* `->` … `->` *invocation_expression*
+
+To resolve this, if the token sequence immediately following the `[` begin `with (`, they are treated as a *target_with*.
+
+If a *target_with* is present, its *argument_list* is evaluated before any *collection_element*s that follow, which are in turn evaluated left-to-right.
 
 On its own, a *collection_expression* has no type, but, rather, it is target-typed; that is, depending on the context in which it is used, it is converted ([§10.2.22](conversions.md#10222-implicit-collection-expression-conversions)) to the type of the target (presuming such a conversion is permitted). Any type that supports a *collection_initializer* ([§12.8.17.2.3](expressions.md#1281723-collection-initializers)) may be a target type for a *collection_expression*. A type designated with `CollectionBuilderAttribute` may also be a target type ([§15.18.1](classes.md#15181-general)).
 
@@ -4233,7 +4252,7 @@ The *expression* of a *collection_element* need not be a constant. A *collection
 >
 > In the case of `colors`, the collection expression is converted to a `string[]` having `Length` 3. For `counts`, the collection expression is converted to a `List<int>` having `Count` 4. For `list`, the collection expression is converted to a `Span<double>` having `Length` 4, with the *expression*s being converted implicitly to `double`, as necessary. For `items`, the collection expression is converted to a `ReadOnlySpan<object>` having `Length` 4, with the *expression*s being boxed. *end example*
 
-The *collection_expression* `[]` represents an empty collection. The conversion of such an expression results in a collection having a `Count` or `Length` of 0, with any property `isEmpty` returning `true`.
+A *collection_expression* having no *collection_element*s represents an empty collection. The conversion of such an expression results in a collection having a `Count` or `Length` of 0, with any property `isEmpty` returning `true`.
 
 A *spread_element* causes the set of *collection_element*s designated by *expression* to be copied to the new collection starting at the location of that *spread_element*. *expression* shall designate an entity that is enumerable using a `foreach` statement.
 
@@ -4254,7 +4273,29 @@ A *spread_element* causes the set of *collection_element*s designated by *expres
 >
 > `colors2` contains five elements: `"black"`, `"red"`, `"white"`, `"blue"`, and `"yellow"`. `words` is created from two elements of type `string` plus all the elements of a `string[]` and a `List<string>`, in the order shown. And `things` is created from an `int`, a `double`, and all the elements of a `List<string>`. As shown, the types of the container from which a collection is copied is immaterial. And in the case of `numbers`, the element types need not be the same. *end example*
 
-If the *expression* in a *spread_element* is `[]`, that *spread_element* may be ignored, as it contributes no elements.
+If the *expression* in a *spread_element* is a *collection_expression* having no *collection_element*s, that *spread_element* shall be ignored, as it contributes no elements.
+
+> *Example*: Consider the following:
+> ```csharp
+> IList<int> coll1 = [5, 10, 15];
+> IList<int> coll2 = [with(), 5, 10, 15];
+> IList<int> coll3 = [with(10), 5, 10, 15];
+> IList<int> coll4 = [with(capacity: 10), 5, 10, 15];
+> ```
+>
+> As `coll1` has no *target_with*, according to the collection-expression conversion rules, one possible outcome is that the underlying collection type has a constructor that can be invoked without any arguments. `coll2` results in the same handling, as *argument_list* is empty. `In the case of `coll3`, the underlying collection type has a constructor that can be invoked with one `int` argument. `coll4` results in the same handling, provided that constructor’s corresponding parameter is called `capacity`.
+>
+> Consider the following, which uses a collection-builder approach ([§15.18](classes.md#1518-declaring-a-collection-type)):
+>
+> ```csharp
+> CustomCollection<int> cc1 = [3, 6, 9];
+> CustomCollection<int> cc2 = [with(), 3, 6, 9];
+> CustomCollection<int> cc3 = [with(tag: "label", size: 3), 3, 6, 9];
+> CustomCollection<string> cc4 = [with(StringComparer.OrdinalIgnoreCase),
+>     "Hello", "HELLO", "hello"];
+> ```
+>
+> As `cc1` has no *target_with*, according to the collection-expression conversion rules, one possible outcome is that the underlying collection type, `CustomCollection`, has a create method that has only one parameter, of type `ReadOnlySpan<T>`. `cc2` results in the same handling, as *argument_list* is empty. With `cc3`, a create method callable by passing arguments to two named parameters, as well as a `ReadOnlySpan<T>`, is invoked. The conversion for `cc4` might result in a collection that uses some sort of dictionary-entry comparison operation, in which case, the comparer for that operation is passed, along with a `ReadOnlySpan<T>`. Given that case is being ignored, presumably the resulting collection contains only one element. *end example*
 
 ## 12.9 Unary operators
 
