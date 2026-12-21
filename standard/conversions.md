@@ -486,12 +486,13 @@ A warning shall be issued for an implicit conversion of a method group to `objec
 
 An implicit collection expression conversion exists from a collection expression to the following types:
 
-- A single-dimensional array type `T[]`, in which case, the element type is `T`.
-- `System.Span<T>` and `System.ReadOnlySpan<T>`, in which cases, the element type is `T`.
+- Provided *collection_expression* does not contain a *target_with*
+  - A single-dimensional array type `T[]`, in which case, the element type is `T`.
+  - `System.Span<T>` and `System.ReadOnlySpan<T>`, in which cases, the element type is `T`.
 - A type with an appropriate collection-creation method ([§15.18.1](classes.md#15181-general)), in which case, the element type is the iteration type ([§13.9.5](statements.md#1395-the-foreach-statement)) determined from a `GetEnumerator` instance method or enumerable interface, not from an extension method.
 - A struct or class type that implements `System.Collections.IEnumerable` where:
 
-  - The type has an applicable ([§12.6.4.2](expressions.md#12642-applicable-function-member)) constructor that can be invoked with no arguments, and the constructor is accessible at the location of the collection expression.
+  - The collection expression has no *target_with* and the type has an applicable constructor that can be invoked with no arguments, accessible at the location of the collection expression; or the collection expression has a *target_with* and the type has at least one applicable constructor accessible at the location of the collection expression.(To be applicable, the constructor shall be callable with the *target_with*’s *argument_list* as its argument list. Collection construction is discussed in [§15.18.2]( classes.md#15182-collection-construction).
   - If the collection expression has any elements, the type has an instance or extension method `Add` where:
 
     - The method can be invoked with a single value argument.
@@ -525,6 +526,8 @@ The following additional implicit conversions exist from a collection expression
 - To a reference type `T` where there is a collection-creation method associated with `T` that returns a type `U` and there is an implicit reference conversion from `U` to `T`. The conversion is a collection expression conversion to `U` followed by an implicit reference conversion from `U` to `T`.
 
 - To an interface type `I` where there is a collection-creation method associated with `I` that returns a type `V` and there is an implicit boxing conversion from `V` to `I`. The conversion is a collection expression conversion to `V` followed by an implicit boxing conversion from `V` to `I`.
+
+For all other target types, a binding error shall occur.
 
 When a collection expression is converted to a ref struct type, all ref safety requirements ([§9.7.2](variables.md#972-ref-safe-contexts), [§16.8.15](structs.md#16815-safe-context-constraint)) shall be met.
 
