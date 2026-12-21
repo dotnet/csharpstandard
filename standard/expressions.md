@@ -4276,6 +4276,7 @@ A *spread_element* causes the set of *collection_element*s designated by *expres
 If the *expression* in a *spread_element* is a *collection_expression* having no *collection_element*s, that *spread_element* shall be ignored, as it contributes no elements.
 
 > *Example*: Consider the following:
+>
 > ```csharp
 > IList<int> coll1 = [5, 10, 15];
 > IList<int> coll2 = [with(), 5, 10, 15];
@@ -4283,7 +4284,7 @@ If the *expression* in a *spread_element* is a *collection_expression* having no
 > IList<int> coll4 = [with(capacity: 10), 5, 10, 15];
 > ```
 >
-> As `coll1` has no *target_with*, according to the collection-expression conversion rules, one possible outcome is that the underlying collection type has a constructor that can be invoked without any arguments. `coll2` results in the same handling, as *argument_list* is empty. `In the case of `coll3`, the underlying collection type has a constructor that can be invoked with one `int` argument. `coll4` results in the same handling, provided that constructor’s corresponding parameter is called `capacity`.
+> As `coll1` has no *target_with*, according to the collection-expression conversion rules, one possible outcome is that the underlying collection type has a constructor that can be invoked without any arguments. `coll2` results in the same handling, as *argument_list* is empty. In the case of `coll3`, the underlying collection type has a constructor that can be invoked with one `int` argument. `coll4` results in the same handling, provided that constructor’s corresponding parameter is called `capacity`.
 >
 > Consider the following, which uses a collection-builder approach ([§15.18](classes.md#1518-declaring-a-collection-type)):
 >
