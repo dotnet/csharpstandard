@@ -4424,7 +4424,7 @@ equality_expression
 ```
 
 <!--
-[TODO] PR#1428 recommended changing *pattern* on the RHS of 'is' above to restrict constant_pattern to relational_pattern to
+[TODO] PR#1428 recommended changing *pattern* on the RHS of 'is' above to restrict constant_pattern to relational_expression to
 avoid precedence issues, this was not done. This might be required for a certain compiler but ANTLR grammar semantics does the
 right thing, maybe not obviously for some, and so no change was made – making the change in the grammar is effectively harmless
 as it does not effect the resulting parse at all, but the prose gets messier. For C#9 this decision should be checked to be
