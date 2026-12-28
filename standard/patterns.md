@@ -250,6 +250,8 @@ constant_pattern
 
 A constant pattern `P` is *applicable to* a type `T` if there is an implicit conversion from the constant expression of `P` to the type `T`.
 
+For a numeric constant, if the input type is, implements, or inherits a constructed `System.Numerics.INumberBase<TSelf>` interface ([§C.3](standard-library.md#c3-standard-library-types-not-defined-in-isoiec-23271)), or is a type parameter whose effective interface set includes such an interface, there shall be an identity conversion, implicit numeric conversion, or implicit constant expression conversion from the constant expression to the input type.
+
 For a constant pattern `P`, its *converted value* is
 
 - if the pattern input value’s type is an integral type or an enum type, the pattern’s constant value converted to that type; otherwise
@@ -808,6 +810,7 @@ The ***comparison type*** `C` is the type of `R`, and the converted constant val
 A *relational_pattern* is *applicable to* its input type `T` if all of the following conditions hold:
 
 - The conversions required above exist, and `R` has a type and a constant value.
+- If `T` is, implements, or inherits a constructed `System.Numerics.INumberBase<TSelf>` interface ([§C.3](standard-library.md#c3-standard-library-types-not-defined-in-isoiec-23271)), or is a type parameter whose effective interface set includes such an interface, an identity conversion, an implicit numeric conversion, or an implicit constant expression conversion exists from `E` to `T`.
 - `C` is one of `sbyte`, `byte`, `short`, `ushort`, `int`, `uint`, `long`, `ulong`, `char`, `float`, `double`, `decimal`, `nint`, `nuint`, or an enum type.
 - `T` is pattern compatible with `C` ([§11.2.2](patterns.md#1122-declaration-pattern)) and is neither an open class type nor an open ref struct type ([§16.2.3](structs.md#1623-ref-modifier)).
 - If `T` is an enum type, `C` is an enum type.
