@@ -626,11 +626,11 @@ The ***scope*** of a name is the region of program text within which it is possi
 - The scope of a parameter declared in an *anonymous_method_expression* ([§12.21](expressions.md#1221-anonymous-function-expressions)) is the *block* of that *anonymous_method_expression*.
 - The scope of a label declared in a *labeled_statement* ([§13.5](statements.md#135-labeled-statements)) is the *block* in which the declaration occurs.
 - The scope of a local variable declared in a *local_variable_declaration* ([§13.6.2](statements.md#1362-local-variable-declarations)) is the *block* in which the declaration occurs.
-- The scope of a local variable, other than an expression variable, declared in a *switch_block* of a `switch` statement ([§13.8.3](statements.md#1383-the-switch-statement)) is the *switch_block*.
+- The scope of a local variable declared in a *switch_block* of a `switch` statement ([§13.8.3](statements.md#1383-the-switch-statement)), other than one whose scope is specified in §pattern-and-declaration-expression-scopes, is the *switch_block*.
 - The scope of a local variable declared in a *for_initializer* of a `for` statement ([§13.9.4](statements.md#1394-the-for-statement)) is the *for_initializer*, *for_condition*, *for_iterator*, and *embedded_statement* of the `for` statement.
 - The scope of a local constant declared in a *local_constant_declaration* ([§13.6.3](statements.md#1363-local-constant-declarations)) is the *block* in which the declaration occurs. It is a compile-time error to refer to a local constant in a textual position that precedes its *constant_declarator*.
-- The scope of a variable, other than an expression variable, declared as part of a *foreach_statement*, *using_statement* or *query_expression* is determined by the expansion of the given construct.
-- The scope of an expression variable ([§9.2.9.1](variables.md#9291-general)) is specified in §expression-variable-scopes.
+- The scope of a variable declared as part of a *foreach_statement*, *using_statement* or *query_expression*, other than one whose scope is specified in §pattern-and-declaration-expression-scopes, is determined by the expansion of the given construct.
+- The scope of a local variable declared by a *pattern* ([§11](patterns.md#11-patterns-and-pattern-matching)) or a *declaration_expression* ([§12.19](expressions.md#1219-declaration-expressions)) is specified in §pattern-and-declaration-expression-scopes.
 
 Within the scope of a namespace, class, struct, or enumeration member it is possible to refer to the member in a textual position that precedes the declaration of the member.
 
@@ -713,30 +713,32 @@ Within the scope of a local variable, it is a compile-time error to refer to the
 >
 > *end note*
 
-### §expression-variable-scopes Scopes of expression variables
+### §pattern-and-declaration-expression-scopes Scopes of variables declared by patterns and declaration expressions
 
-The name of an expression variable ([§9.2.9.1](variables.md#9291-general)) is introduced into the innermost local variable declaration space ([§7.2](basic-concepts.md#72-declarations)) that contains its declaration, except that a name declared directly within the *statement_list* of a *switch_section* is introduced into the local variable declaration space of the enclosing *switch_block*. The scope of an expression variable is the whole of the program text over which that local variable declaration space extends, including any local variable declaration spaces nested within it.
+The scope of a local variable declared by a *declaration_expression* ([§12.19](expressions.md#1219-declaration-expressions)) in the *deconstructor* of a *foreach_statement* is determined by the expansion of that statement ([§13.9.5.4](statements.md#13954-deconstructing-foreach)). The remainder of this subclause applies to every other local variable declared by a *declaration_expression* or a *pattern* ([§11](patterns.md#11-patterns-and-pattern-matching)).
+
+The name of such a variable is introduced into the innermost local variable declaration space ([§7.2](basic-concepts.md#72-declarations)) that contains its declaration, except that a name declared directly within the *statement_list* of a *switch_section* is introduced into the local variable declaration space of the enclosing *switch_block*. The scope of the variable is the whole of the program text over which that local variable declaration space extends, including any local variable declaration spaces nested within it.
 
 > *Note*: The following are consequences of this rule and of the constructs that create local variable declaration spaces:
 >
-> - An expression variable declared in the *boolean_expression* of an `if` statement, the *selector_expression* of a `switch` statement, or the *expression* of a `lock` statement has the same scope as one declared in an expression statement in the same position. In particular, its scope is not limited to that `if`, `switch`, or `lock` statement.
-> - The scope of an expression variable declared in an *embedded_statement* that is not a *block*, such as a branch of an `if` statement, does not extend beyond that *embedded_statement*.
-> - The scope of an expression variable declared in the parenthesized part of a `while`, `do`, `for`, `foreach`, `using`, or `fixed` statement does not extend beyond that statement. In a `for` statement, the scope of one declared in the *for_condition* excludes the *for_initializer*, and the scope of one declared in the *for_iterator* is only the *for_iterator*. In a `do` statement, the scope of one declared in the *boolean_expression* includes the *embedded_statement*, but any reference to it there is an error, as the reference precedes the declaration.
-> - The scope of an expression variable declared in a *switch_label* is the *switch_section* containing that label, including any other *switch_label*s of that section.
-> - The scope of an expression variable declared in a *switch_expression_arm* is that *switch_expression_arm*.
-> - The scope of an expression variable declared in an *exception_filter* is the *specific_catch_clause* containing that filter.
-> - The scope of an expression variable declared in a *constructor_initializer* includes the *constructor_body*.
-> - The scope of an expression variable declared in the initializer of a field, property, or event is only that initializer. It does not include the initializers of other variables in the same declaration.
-> - The scope of an expression variable declared in an expression that is the body of an anonymous function, local function, or function member is that body. This includes the bodies of anonymous functions resulting from the translation of a *query_expression*.
-> - Operators do not create local variable declaration spaces, so the scope of an expression variable declared in any operand of `&&`, `||`, `??`, or `?:` is not limited to that operand.
+> - Such a variable declared in the *boolean_expression* of an `if` statement, the *selector_expression* of a `switch` statement, or the *expression* of a `lock` statement has the same scope as one declared in an expression statement in the same position. In particular, its scope is not limited to that `if`, `switch`, or `lock` statement.
+> - The scope of such a variable declared in an *embedded_statement* that is not a *block*, such as a branch of an `if` statement, does not extend beyond that *embedded_statement*.
+> - The scope of such a variable declared in the parenthesized part of a `while`, `do`, `for`, `foreach`, `using`, or `fixed` statement does not extend beyond that statement. In a `for` statement, the scope of one declared in the *for_condition* excludes the *for_initializer*, and the scope of one declared in the *for_iterator* is only the *for_iterator*. In a `do` statement, the scope of one declared in the *boolean_expression* includes the *embedded_statement*, but any reference to it there is an error, as the reference precedes the declaration.
+> - The scope of such a variable declared in a *switch_label* is the *switch_section* containing that label, including any other *switch_label*s of that section.
+> - The scope of such a variable declared in a *switch_expression_arm* is that *switch_expression_arm*.
+> - The scope of such a variable declared in an *exception_filter* is the *specific_catch_clause* containing that filter.
+> - The scope of such a variable declared in a *constructor_initializer* includes the *constructor_body*.
+> - The scope of such a variable declared in the initializer of a field, property, or event is only that initializer. It does not include the initializers of other variables in the same declaration.
+> - The scope of such a variable declared in an expression that is the body of an anonymous function, local function, or function member is that body. This includes the bodies of anonymous functions resulting from the translation of a *query_expression*.
+> - Operators do not create local variable declaration spaces, so the scope of such a variable declared in any operand of `&&`, `||`, `??`, or `?:` is not limited to that operand.
 >
-> An expression variable that is in scope is not necessarily definitely assigned ([§9.4](variables.md#94-definite-assignment)). *end note*
+> A variable that is in scope is not necessarily definitely assigned ([§9.4](variables.md#94-definite-assignment)). *end note*
 <!-- markdownlint-disable MD028 -->
 
 <!-- markdownlint-enable MD028 -->
-> *Example*: The following shows the scopes of expression variables declared in various statements:
+> *Example*: The following shows the scopes of variables declared by patterns and declaration expressions in various statements:
 >
-> <!-- Example: {template:"standalone-lib-without-using", name:"ExpressionVariableScopes1", expectedErrors:["CS0103","CS0103","CS0103"]} -->
+> <!-- Example: {template:"standalone-lib-without-using", name:"PatternAndDeclarationExpressionScopes1", expectedErrors:["CS0103","CS0103","CS0103"]} -->
 > ```csharp
 > class A
 > {
@@ -779,9 +781,9 @@ The name of an expression variable ([§9.2.9.1](variables.md#9291-general)) is i
 <!-- markdownlint-disable MD028 -->
 
 <!-- markdownlint-enable MD028 -->
-> *Example*: The following shows the scopes of expression variables declared in initializers:
+> *Example*: The following shows the scopes of variables declared by declaration expressions in initializers:
 >
-> <!-- Example: {template:"standalone-lib-without-using", name:"ExpressionVariableScopes2", expectedErrors:["CS0103"]} -->
+> <!-- Example: {template:"standalone-lib-without-using", name:"PatternAndDeclarationExpressionScopes2", expectedErrors:["CS0103"]} -->
 > ```csharp
 > class A
 > {
