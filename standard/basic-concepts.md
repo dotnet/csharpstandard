@@ -83,11 +83,13 @@ There are several different types of declaration spaces, as described in the fol
 - Each enumeration declaration creates a new declaration space. Names are introduced into this declaration space through *enum_member_declarations*.
 - Each method declaration, property declaration, property accessor declaration, indexer declaration, indexer accessor declaration, operator declaration, instance constructor declaration, anonymous function, and local function creates a new declaration space called a ***local variable declaration space***. Names are introduced into this declaration space through parameters (*fixed_parameter*s and *parameter_array*s) and *type_parameter*s. The set accessor for a property or an indexer introduces the name `value` as a parameter. The body of the function member, anonymous function, or local function, if any, is considered to be nested within the local variable declaration space. When a local variable declaration space and a nested local variable declaration space contain elements with the same name, within the scope of the nested local name, the outer local name is hidden ([§7.7.1](basic-concepts.md#771-general)) by the nested local name.
 - Additional local variable declaration spaces may occur within member declarations, anonymous functions and local functions. Names are introduced into these declaration spaces through *pattern*s, *declaration_expression*s,  *declaration_statement*s and *exception_specifier*s. Local variable declaration spaces may be nested, but it is an error for a local variable declaration space and a nested local variable declaration space to contain elements with the same name. Thus, within a nested declaration space it is not possible to declare a local variable, local function or constant with the same name as a parameter, type parameter, local variable, local function or constant in an enclosing declaration space. It is possible for two declaration spaces to contain elements with the same name as long as neither declaration space contains the other. Local declaration spaces are created by the following constructs:
-  - Each *variable_initializer* in a field and property declaration introduces its own local variable declaration space, that is not nested within any other local variable declaration space.
+  - Each *variable_initializer* in a field, property, or event declaration introduces its own local variable declaration space, that is not nested within any other local variable declaration space.
   - The body of a function member, anonymous function, or local function, if any, creates a local variable declaration space that is considered to be nested within the function’s local variable declaration space.
   - Each *constructor_initializer* creates a local variable declaration space nested within the instance constructor declaration. The local variable declaration space for the constructor body is in turn nested within this local variable declaration space.
-  - Each *block*, *switch_block*, *specific_catch_clause*, *iteration_statement* and *using_statement* creates a nested local variable declaration space.
-  - Each *embedded_statement* that is not directly part of a *statement_list* creates a nested local variable declaration space.
+  - Each *block*, *switch_block*, *specific_catch_clause*, *iteration_statement*, *using_statement* and *fixed_statement* creates a nested local variable declaration space.
+  - The *for_condition*, *for_iterator* and *embedded_statement* of a *for_statement* together create a local variable declaration space nested within that of the *for_statement*. The *for_iterator* creates a further local variable declaration space nested within this one.
+  - Each *embedded_statement* that is not directly part of a *statement_list* or *labeled_statement* creates a nested local variable declaration space.
+  - Each *switch_expression_arm* creates a nested local variable declaration space.
   - Each *switch_section* creates a nested local variable declaration space. However, variables declared directly within the *statement_list* of the *switch_section* (but not within a nested local variable declaration space inside the *statement_list*) are added directly to the local variable declaration space of the enclosing *switch_block*, instead of that of the *switch_section*.
   - The syntactic translation of a *query_expression* ([§12.22.3](expressions.md#12223-query-expression-translation)) may introduce one or more lambda expressions. As anonymous functions, each of these creates a local variable declaration space as described above.
 - Each *block* or *switch_block* creates a separate declaration space for labels. Names are introduced into this declaration space through *labeled_statement*s, and the names are referenced through *goto_statement*s. The ***label declaration space*** of a block includes any nested blocks. Thus, within a nested block it is not possible to declare a label with the same name as a label in an enclosing block.
@@ -624,10 +626,11 @@ The ***scope*** of a name is the region of program text within which it is possi
 - The scope of a parameter declared in an *anonymous_method_expression* ([§12.21](expressions.md#1221-anonymous-function-expressions)) is the *block* of that *anonymous_method_expression*.
 - The scope of a label declared in a *labeled_statement* ([§13.5](statements.md#135-labeled-statements)) is the *block* in which the declaration occurs.
 - The scope of a local variable declared in a *local_variable_declaration* ([§13.6.2](statements.md#1362-local-variable-declarations)) is the *block* in which the declaration occurs.
-- The scope of a local variable declared in a *switch_block* of a `switch` statement ([§13.8.3](statements.md#1383-the-switch-statement)) is the *switch_block*.
+- The scope of a local variable declared in a *switch_block* of a `switch` statement ([§13.8.3](statements.md#1383-the-switch-statement)), other than one whose scope is specified in §pattern-and-declaration-expression-scopes, is the *switch_block*.
 - The scope of a local variable declared in a *for_initializer* of a `for` statement ([§13.9.4](statements.md#1394-the-for-statement)) is the *for_initializer*, *for_condition*, *for_iterator*, and *embedded_statement* of the `for` statement.
 - The scope of a local constant declared in a *local_constant_declaration* ([§13.6.3](statements.md#1363-local-constant-declarations)) is the *block* in which the declaration occurs. It is a compile-time error to refer to a local constant in a textual position that precedes its *constant_declarator*.
-- The scope of a variable declared as part of a *foreach_statement*, *using_statement*, *lock_statement* or *query_expression* is determined by the expansion of the given construct.
+- The scope of a variable declared as part of a *foreach_statement*, *using_statement* or *query_expression*, other than one whose scope is specified in §pattern-and-declaration-expression-scopes, is determined by the expansion of the given construct.
+- The scope of a local variable declared by a *pattern* ([§11](patterns.md#11-patterns-and-pattern-matching)) or a *declaration_expression* ([§12.19](expressions.md#1219-declaration-expressions)) is specified in §pattern-and-declaration-expression-scopes.
 
 Within the scope of a namespace, class, struct, or enumeration member it is possible to refer to the member in a textual position that precedes the declaration of the member.
 
@@ -709,6 +712,104 @@ Within the scope of a local variable, it is a compile-time error to refer to the
 > the name `A` is used in an expression context to refer to the local variable `A` and in a type context to refer to the class `A`.
 >
 > *end note*
+
+### §pattern-and-declaration-expression-scopes Scopes of variables declared by patterns and declaration expressions
+
+The scope of a local variable declared by a *declaration_expression* ([§12.19](expressions.md#1219-declaration-expressions)) in the *deconstructor* of a *foreach_statement* is determined by the expansion of that statement ([§13.9.5.4](statements.md#13954-deconstructing-foreach)). The remainder of this subclause applies to every other local variable declared by a *declaration_expression* or a *pattern* ([§11](patterns.md#11-patterns-and-pattern-matching)).
+
+The name of such a variable is introduced into the innermost local variable declaration space ([§7.2](basic-concepts.md#72-declarations)) that contains its declaration, except that a name declared directly within the *statement_list* of a *switch_section* is introduced into the local variable declaration space of the enclosing *switch_block*. The scope of the variable is the whole of the program text over which that local variable declaration space extends, including any local variable declaration spaces nested within it.
+
+> *Note*: The following are consequences of this rule and of the constructs that create local variable declaration spaces:
+>
+> - Such a variable declared in the *boolean_expression* of an `if` statement, the *selector_expression* of a `switch` statement, or the *expression* of a `lock` statement has the same scope as one declared in an expression statement in the same position. In particular, its scope is not limited to that `if`, `switch`, or `lock` statement.
+> - The scope of such a variable declared in an *embedded_statement* that is not a *block*, such as a branch of an `if` statement, does not extend beyond that *embedded_statement*.
+> - The scope of such a variable declared in the parenthesized part of a `while`, `do`, `for`, `foreach`, `using`, or `fixed` statement does not extend beyond that statement. In a `for` statement, the scope of one declared in the *for_condition* excludes the *for_initializer*, and the scope of one declared in the *for_iterator* is only the *for_iterator*. In a `do` statement, the scope of one declared in the *boolean_expression* includes the *embedded_statement*, but any reference to it there is an error, as the reference precedes the declaration.
+> - The scope of such a variable declared in a *switch_label* is the *switch_section* containing that label, including any other *switch_label*s of that section.
+> - The scope of such a variable declared in a *switch_expression_arm* is that *switch_expression_arm*.
+> - The scope of such a variable declared in an *exception_filter* is the *specific_catch_clause* containing that filter.
+> - The scope of such a variable declared in a *constructor_initializer* includes the *constructor_body*.
+> - The scope of such a variable declared in the initializer of a field, property, or event is only that initializer. It does not include the initializers of other variables in the same declaration.
+> - The scope of such a variable declared in an expression that is the body of an anonymous function, local function, or function member is that body. This includes the bodies of anonymous functions resulting from the translation of a *query_expression*.
+> - Operators do not create local variable declaration spaces, so the scope of such a variable declared in any operand of `&&`, `||`, `??`, or `?:` is not limited to that operand.
+>
+> A variable that is in scope is not necessarily definitely assigned ([§9.4](variables.md#94-definite-assignment)). *end note*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
+> *Example*: The following shows the scopes of variables declared by patterns and declaration expressions in various statements:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"PatternAndDeclarationExpressionScopes1", expectedErrors:["CS0103","CS0103","CS0103"]} -->
+> ```csharp
+> class A
+> {
+>     static bool TryGet(out int result)
+>     {
+>         result = 1;
+>         return true;
+>     }
+>
+>     static void F(bool b, object o)
+>     {
+>         if (!(o is int i))
+>         {
+>             return;
+>         }
+>         i++;         // Ok, i is in scope and definitely assigned
+>
+>         if (b)
+>             TryGet(out int j);
+>         j = 1;       // Error, j is not in scope
+>
+>         while (TryGet(out int k))
+>         {
+>             k++;     // Ok
+>         }
+>         k = 1;       // Error, k is not in scope
+>
+>         string s = o switch
+>         {
+>             int n when n > 0 => "positive",
+>             int n => n.ToString(), // Ok, a different variable n
+>             _ => ""
+>         };
+>         n = 1;       // Error, n is not in scope
+>     }
+> }
+> ```
+>
+> *end example*
+<!-- markdownlint-disable MD028 -->
+
+<!-- markdownlint-enable MD028 -->
+> *Example*: The following shows the scopes of variables declared by declaration expressions in initializers:
+>
+> <!-- Example: {template:"standalone-lib-without-using", name:"PatternAndDeclarationExpressionScopes2", expectedErrors:["CS0103"]} -->
+> ```csharp
+> class A
+> {
+>     static int Get(out int result) => result = 1;
+>
+>     int a = Get(out int x) + x; // Ok
+>     int b = Get(out int y),
+>         c = y;                  // Error, y is not in scope
+>
+>     A(int value) {}
+>
+>     A() : this(Get(out int z))
+>     {
+>         z++;                    // Ok
+>     }
+>
+>     void F()
+>     {
+>         int d = Get(out int w),
+>             e = w;              // Ok
+>         w++;                    // Ok
+>     }
+> }
+> ```
+>
+> *end example*
 
 ### 7.7.2 Name hiding
 

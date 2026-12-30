@@ -40,7 +40,7 @@ If the input can be syntactically recognised as both a *constant_pattern* and a 
 
 > *Note*: ANTLR makes the specified choice automatically due to the ordering of *constant_pattern* before *positional_pattern* in the alternatives of *pattern*. *end note*
 
-Some *pattern*s can result in the declaration of a local variable.
+Some *pattern*s can result in the declaration of a local variable. The scope of such a variable is specified in §pattern-and-declaration-expression-scopes.
 
 Each pattern form defines the set of types for input values that the pattern may be applied to. A pattern `P` is *applicable to* a type `T` if `T` is among the types whose values the pattern may match. It is a compile-time error if a pattern `P` appears in a program to match a pattern input value ([§11.1](patterns.md#111-general)) of type `T` if `P` is not applicable to `T`.
 
